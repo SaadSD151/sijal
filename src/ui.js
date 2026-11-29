@@ -336,9 +336,7 @@ function cloudSync(){
     return fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok,{method:'PATCH',body:JSON.stringify(body)}).then(r=>{if(!r.ok){UI.noUsers=1;return null;}return fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok).then(r=>r.json());}).then(u=>{
       if(UI.noUsers&&!u)return flat();
       if(!u||(p.fb||{}).uid!==uid)return;histMerge(p,u.hist,hSent,uid,f.tok);if(u.av!=null&&p.avatar==null)p.avatar=u.av|0;if(u.dl>(p.dLast|0)){p.dLast=u.dl;p.dStreak=u.ds|0;}if(u.dd>(p.dailyDone|0))p.dailyDone=u.dd;if(u.pv&&typeof u.pv==='object'){let ch=0;const P=p.polls||(p.polls={});for(const k in u.pv)if(!P[k]&&/^[abc]$/.test(u.pv[k])){P[k]=u.pv[k];ch=1;}if(ch&&UI.screen==='menu')setTimeout(renderMenu,0);}const d=p.pend||{};for(const k in SK){d[k]=(d[k]||0)-(sent[k]||0);if(Math.abs(d[k])<1)d[k]=0;p[k]=(u[SK[k]]||0)+d[k];}
-      fetch(LB_DB+'/grants/'+uid+'.json?auth='+f.tok).then(r=>r.ok?r.json():null).then(gr=>{if(gr&&(p.passT==null?-1:p.passT)<PASS.length){p.passT=PASS.length;p.supporter=1;saveProf();toast(t('supOn'),'prop',6000);fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok,{method:'PATCH',body:JSON.stringify({pt:PASS.length})}).catch(()=>{});}}).catch(()=>{});
-      const cpt=u.pt!=null?u.pt|0:-1;if(cpt>(p.passT==null?-1:p.passT))p.passT=cpt;saveProf();
-      if((p.passT==null?-1:p.passT)>cpt)fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok,{method:'PATCH',body:JSON.stringify({pt:p.passT})}).catch(()=>{});
+      passFetch(f.tok);
       return fetch(LB_DB+'/lb/'+uid+'.json?auth='+f.tok,{method:'PUT',body:JSON.stringify({pf:myPf(p),n:body.n,w:u.w|0,h:Math.round(u.ms||0),g:u.g|0,b:hasBadge(p)?1:0,r:rankShow(p),av:p.avatar|0,lk:p.lvLook==null?null:p.lvLook,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,t:{'.sv':'timestamp'}})});});})
     .then(()=>{UI.lbPushed=Date.now();if(UI.screen==='menu')renderMenu();}).catch(()=>{}).then(()=>{UI.syncing=null;});
 }
@@ -347,7 +345,9 @@ const lbPush=cloudSync;
 const accMail=u=>u.toLowerCase()+'@players.sijal.game';
 function accErr(j){const m=(j&&j.error&&j.error.message)||'';return /EMAIL_EXISTS/.test(m)?'taken':/WEAK_PASSWORD/.test(m)?'weak':/TOO_MANY/.test(m)?'many':/OPERATION_NOT_ALLOWED|ADMIN_ONLY/.test(m)?'off':/INVALID|NOT_FOUND|PASSWORD/.test(m)?'bad':'net';}
 const isMail=s=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
-function accForm(login){const u=(($('#inUser')||{}).value||'').trim(),pw=($('#inPass')||{}).value||'',m=login&&isMail(u);if(!m&&!/^[A-Za-z0-9_]{3,16}$/.test(u))return null;if(pw.length<6)return'pw';return{u:m?'':u,mail:m?u.toLowerCase():'',pw};}
+// new passwords: at least 8 characters, not the username and not one of the passwords everybody tries first
+const weakPw=(pw,u)=>{const l=pw.toLowerCase();return l===u.toLowerCase()||/^(.)\1+$/.test(pw)||/^(0?123456789?0?|987654321?0?|password\d*|qwerty\w*|abc12345\d*|11223344|iloveyou|sijal\w*|asdfghjk\w*)$/.test(l);};
+function accForm(login){const u=(($('#inUser')||{}).value||'').trim(),pw=($('#inPass')||{}).value||'',m=login&&isMail(u);if(!m&&!/^[A-Za-z0-9_]{3,16}$/.test(u))return null;if(pw.length<(login?6:8)||(!login&&weakPw(pw,u)))return'pw';return{u:m?'':u,mail:m?u.toLowerCase():'',pw};}
 function accDone(code){UI.accMsg=code;if(code==='made'&&!UI.prof.name)UI.accTab='look';loading(false);renderAccount();if(code==='made'&&!UI.prof.name)setTimeout(()=>{const i=$('#inName');if(i){i.focus();i.scrollIntoView({block:'center'});}},120);}
 const AUTH='https://identitytoolkit.googleapis.com/v1/accounts:';
 function accReq(kind,F){return fetch(AUTH+kind+'?key='+LB_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:F.mail||accMail(F.u),password:F.pw,returnSecureToken:true})}).then(r=>r.json());}
@@ -360,7 +360,7 @@ function accEnter(j,F,okMsg){
   const drop=guest&&gTok?Promise.all(['lb','users'].map(k=>fetch(LB_DB+'/'+k+'/'+gUid+'.json?auth='+gTok,{method:'DELETE'}).catch(()=>{}))):Promise.resolve();
   return drop.then(()=>fetch(LB_DB+'/users/'+j.localId+'.json?auth='+j.idToken)).then(r=>r.json()).then(u=>{
     p.fb={tok:j.idToken,rt:j.refreshToken,uid:j.localId,exp:Date.now()+(+j.expiresIn||3600)*1000,user:F.u||(u&&u.u)||(F.mail||'player').split('@')[0].replace(/[^A-Za-z0-9_]/g,'').slice(0,16)||'player'};p.cloudInit=1;setTimeout(adminCheck,500);
-    const gpt=p.passT==null?-1:p.passT;p.passT=Math.max(guest?gpt:-1,u&&u.pt!=null?u.pt|0:-1);
+    p.passT=-1;if(guest&&gTok)UI.passG=gTok;
     for(const k in SK)p[k]=(u&&u[SK[k]])||0;if(u&&u.n)p.name=badName(u.n)?'':u.n;p.pend=guest||{};if(guest)p.histPend=(p.hist||[]).slice();else{p.hist=[];p.histPend=[];}for(const k in SK)p[k]+=(p.pend[k]||0);saveProf();return cloudSync().then(()=>{accDone(okMsg);renderMenu();});});
 }
 function accRegister(){
@@ -576,12 +576,20 @@ function startDemo(){G=newGame({w:200,h:128,seed:(Math.random()*2**31)|0,type:'c
 // experience is spent on the season: 10,000 opens it, then each tier takes 1,000, claimed automatically as soon as you have it
 const passTier=p=>UI.owner?PASS.length:p.passT>0?Math.min(PASS.length,p.passT):0;
 // buying is the player's choice: open the season for 10,000, then claim each tier in order for 1,000
+// the pass tier as the server knows it (gifts and PayPal purchases included)
+function passFetch(tok){const p=UI.prof,body={tok};if(UI.passG)body.gtok=UI.passG;
+  return fetch('/api/pass-get',{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).then(j=>{if(!j||!j.ok)return;UI.passG=null;const was=p.passT==null?-1:p.passT;p.passT=j.tier;
+    if(j.gift&&!p.supporter){p.supporter=1;toast(t('supOn'),'prop',6000);}saveProf();if(was!==j.tier&&UI.screen==='help'&&$('.bpbar'))renderPass();}).catch(()=>{});}
+// opening the pass or a tier: the server checks the coins, takes them and records the tier
 function passBuy(){
-  const p=UI.prof;if(p.passT==null)p.passT=-1;const on=p.passT>=0,cost=on?PASS_STEP:PASS_AT;
+  const p=UI.prof,f=p.fb||{};if(p.passT==null)p.passT=-1;const on=p.passT>=0,cost=on?PASS_STEP:PASS_AT;
   if(on&&p.passT>=PASS.length)return;if((p.xp|0)<cost){sfx('err');toast(t('bpNeed',fmt(cost-(p.xp|0))),'bad',2600);return;}
-  addStat('xp',-cost);addStat('xps',cost);p.passT=on?p.passT+1:0;saveProf();sfx('era');toast(on?t('bpGotTier',p.passT):t('bpOpened'),'prop',3500);cloudSync();
-  // redraw without losing where the player had scrolled to
-  const h=$('#help'),hs=h?h.scrollTop:0,ws=window.scrollY;renderPass();if(h)h.scrollTop=hs;window.scrollTo(0,ws);
+  if(!f.uid||!cloudOn())return err('shAcc');loading(true);
+  Promise.resolve(cloudSync()).then(()=>lbAuth()).then(f=>fetch('/api/pass-buy',{method:'POST',body:JSON.stringify({tok:f.tok})})).then(r=>r.json()).then(j=>{loading(false);
+    if(!j||!j.ok)return err(j&&j.why==='poor'?'shCoinPoor':'shFail');p.passT=j.tier;saveProf();sfx('era');toast(on?t('bpGotTier',p.passT):t('bpOpened'),'prop',3500);
+    // redraw without losing where the player had scrolled to
+    const re=()=>{if(UI.screen!=='help'||!$('.bpbar'))return;const h=$('#help'),hs=h?h.scrollTop:0,ws=window.scrollY;renderPass();if(h)h.scrollTop=hs;window.scrollTo(0,ws);};re();cloudSync().then(re);
+  }).catch(()=>{loading(false);err('shFail');});
 }
 const canBuy=p=>{const n=p.passT==null?-1:p.passT;return n<0?(p.xp|0)>=PASS_AT:n<PASS.length&&(p.xp|0)>=PASS_STEP;};
 // store items: bought with gems or coins; either way only the server records ownership (owned/<uid>)

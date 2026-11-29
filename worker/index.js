@@ -39,6 +39,7 @@ export async function claimPass(env, body) {
   if ((pu.custom_id || cap.custom_id) !== uid) return json({ ok: false, why: 'owner' }, 403);
   await db(env, '/paid/' + order, { method: 'PUT', body: JSON.stringify(uid) });
   await db(env, '/grants/' + uid, { method: 'PUT', body: JSON.stringify({ by: 'paypal', order, ts: { '.sv': 'timestamp' } }) });
+  await db(env, '/pass/' + uid, { method: 'PUT', body: JSON.stringify(20) }).catch(() => 0);
   return json({ ok: true });
 }
 
@@ -101,7 +102,7 @@ export async function buyItem(env, body) {
     const r = await fetch(url, { headers: { 'X-Firebase-ETag': 'true' } }), tag = r.headers.get('ETag'), have = (await r.json()) | 0;
     if (have < price) return json({ ok: false, why: 'poor', gems: have }, 402);
     const w = await fetch(url, { method: 'PUT', headers: { 'if-match': tag }, body: JSON.stringify(have - price) });
-    if (w.ok) { await db(env, '/owned/' + uid + '/' + item, { method: 'PUT', body: JSON.stringify({ '.sv': 'timestamp' }) }); return json({ ok: true, gems: have - price }); }
+    if (w.ok) { await spent(env, uid, cost); await db(env, '/owned/' + uid + '/' + item, { method: 'PUT', body: JSON.stringify({ '.sv': 'timestamp' }) }); return json({ ok: true, gems: have - price }); }
     if (w.status !== 412) break;
   }
   return json({ ok: false, why: 'busy' }, 409);
@@ -126,9 +127,48 @@ export async function buyWithCoins(env, body) {
   return json({ ok: false, why: 'busy' }, 409);
 }
 const COIN_RATE = 100;
+// coins that were spent still count toward the player's level
+const spent = (env, uid, cost) => db(env, '/users/' + uid, { method: 'PATCH', body: JSON.stringify({ xs: { '.sv': { increment: cost } } }) }).catch(() => 0);
 
+// ── Season Zero pass: the tier lives in pass/<uid>, which only this server writes ──
+const PASS_N = 20, PASS_AT = 10000, PASS_STEP = 1000;
+// the current tier (-1 = not opened); the first time, old progress is carried over once, and a gift or PayPal purchase opens every tier
+async function passTier(env, uid) {
+  let n = await db(env, '/pass/' + uid).catch(() => null);
+  const gift = await db(env, '/grants/' + uid).catch(() => null);
+  if (!Number.isInteger(n)) { const old = await db(env, '/users/' + uid + '/pt').catch(() => null); n = Number.isInteger(old) ? Math.max(-1, Math.min(PASS_N, old)) : -1; await db(env, '/pass/' + uid, { method: 'PUT', body: JSON.stringify(n) }); }
+  if (gift && n < PASS_N) { n = PASS_N; await db(env, '/pass/' + uid, { method: 'PUT', body: JSON.stringify(n) }); }
+  return { n, gift: !!gift };
+}
+export async function passGet(env, body) {
+  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  let { n, gift } = await passTier(env, uid);
+  // a guest who just made an account brings the pass they opened as a guest
+  const g = body.gtok ? await whoIs(String(body.gtok)) : null;
+  if (g && g !== uid) { const gn = await db(env, '/pass/' + g).catch(() => null); if (Number.isInteger(gn) && gn > n) { n = Math.min(PASS_N, gn); await db(env, '/pass/' + uid, { method: 'PUT', body: JSON.stringify(n) }); } await db(env, '/pass/' + g, { method: 'DELETE' }).catch(() => 0); }
+  return json({ ok: true, tier: n, gift });
+}
+export async function passBuy(env, body) {
+  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const { n } = await passTier(env, uid); if (n >= PASS_N) return json({ ok: true, tier: n, why: 'full' });
+  const cost = n < 0 ? PASS_AT : PASS_STEP, url = DB + '/users/' + uid + '/xp.json?auth=' + encodeURIComponent(env.FIREBASE_DB_SECRET);
+  for (let k = 0; k < 3; k++) {
+    const r = await fetch(url, { headers: { 'X-Firebase-ETag': 'true' } }), tag = r.headers.get('ETag'), have = (await r.json()) | 0;
+    if (have < cost) return json({ ok: false, why: 'poor', coins: have }, 402);
+    const w = await fetch(url, { method: 'PUT', headers: { 'if-match': tag }, body: JSON.stringify(have - cost) });
+    if (w.ok) { await spent(env, uid, cost); await db(env, '/pass/' + uid, { method: 'PUT', body: JSON.stringify(n + 1) }); await db(env, '/coinlog/' + uid + '/' + Date.now(), { method: 'PUT', body: JSON.stringify({ item: 'pass' + (n + 1), cost }) }).catch(() => 0); return json({ ok: true, tier: n + 1, coins: have - cost }); }
+    if (w.status !== 412) break;
+  }
+  return json({ ok: false, why: 'busy' }, 409);
+}
+
+// the same security headers as dist/site/_headers, for the answers this worker gives itself
+const SEC = { 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'content-security-policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'", 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), geolocation=(), payment=(self "https://www.paypal.com"), usb=()', 'cross-origin-opener-policy': 'same-origin-allow-popups' };
+const secure = r => { if (r.status >= 300 && r.status < 400) return r; const o = new Response(r.body, r); for (const k in SEC) if (!o.headers.has(k)) o.headers.set(k, SEC[k]); return o; };
 export default {
-  async fetch(req, env) {
+  async fetch(req, env) { return secure(await route(req, env)); }
+};
+async function route(req, env) {
     const u = new URL(req.url);
     // one address for search engines: www and plain http go to https://sijalwar.com
     if ((u.hostname === 'www.sijalwar.com' || u.protocol === 'http:') && !u.hostname.endsWith('.workers.dev') && u.hostname !== 'localhost') return Response.redirect('https://sijalwar.com' + u.pathname + u.search, 301);
@@ -140,6 +180,10 @@ export default {
     if (u.pathname === '/api/pass' && req.method === 'POST') {
       if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET || !env.FIREBASE_DB_SECRET) return json({ ok: false, why: 'setup' }, 503);
       try { return await claimPass(env, await req.json()); } catch (e) { return json({ ok: false, why: 'error' }, 500); }
+    }
+    if ((u.pathname === '/api/pass-get' || u.pathname === '/api/pass-buy') && req.method === 'POST') {
+      if (!env.FIREBASE_DB_SECRET) return json({ ok: false, why: 'setup' }, 503);
+      try { const b = await req.json(); return await (u.pathname === '/api/pass-get' ? passGet(env, b) : passBuy(env, b)); } catch (e) { return json({ ok: false, why: 'error' }, 500); }
     }
     if (u.pathname === '/api/buy-coins' && req.method === 'POST') {
       if (!env.FIREBASE_DB_SECRET) return json({ ok: false, why: 'setup' }, 503);
@@ -155,5 +199,4 @@ export default {
     }
     if (u.pathname.startsWith('/api/')) return json({ ok: false, why: 'nope' }, 404);
     return env.ASSETS.fetch(req);
-  }
-};
+}
