@@ -45,7 +45,7 @@ function setupNations(g){
   const mc=o.minors==null?60:o.minors==='auto'?Math.max(120,Math.min(g.NM-6-g.nations.length,Math.round(g.M.land/450))):o.minors,tn=shuffle([...Array(600).keys()],rng);
   const spots=tribeSpots(g,mc);
   for(let b=0;b<mc&&b<spots.length&&g.nations.length<g.NM-5;b++){const i=spots[b];
-    const n=addNation(g,{fac:'merchants',pers:'sage',color:[135+((rng()*50)|0),125+((rng()*45)|0),105+((rng()*45)|0)],nameIdx:-2});n.minor=true;n.tribe=tn[b];n.ai.nextWar=60+rng()*120;n.troops=2500;spawn(g,n,i);n.cap.level=1;}
+    const n=addNation(g,{fac:'merchants',pers:'sage',color:[135+((rng()*50)|0),125+((rng()*45)|0),105+((rng()*45)|0)],nameIdx:-2});n.minor=true;n.tribe=tn[b];n.ai.nextWar=60+rng()*120;n.troops=6000;spawn(g,n,i);n.cap.level=1;}
   if(o.mod==='hard')for(const n of g.nations)if(n&&!n.human&&!n.minor)n.troops*=2.5;
   // challenge 'titan': one realm starts as a giant (six times the army, rich, a step ahead in age)
   if(o.mod==='titan'){const M=g.nations.filter(n=>n&&!n.human&&!n.minor);if(M.length){const T=M[(rng()*M.length)|0];T.troops*=6;T.gold+=6000;T.era=Math.max(T.era,2);T.titan=true;}}
@@ -594,6 +594,12 @@ function allyPass(g){
 function propose(g,a,b){
   const A=g.nations[a],B=g.nations[b];if(!A.alive||!B.alive||A.ally[b])return'no';
   if(B.human){if(g.proposals.some(p=>p.from===a&&p.to===b))return'wait';g.proposals.push({from:a,to:b,until:g.tick+250});emit(g,'proposal',{a,b});return'wait';}
+  // a player's request gets an answer after 3 to 5 seconds, as if the realm thought it over
+  if(A.human&&!B.human){const Q=g.allyQ||(g.allyQ=[]);if(Q.some(q=>q.a===a&&q.b===b))return'wait';Q.push({a,b,at:g.tick+30+((g.rng()*21)|0)});emit(g,'allyAsk',{a,b});return'wait';}
+  return allyAnswer(g,a,b);
+}
+function allyAnswer(g,a,b){
+  const A=g.nations[a],B=g.nations[b];if(!A.alive||!B.alive||A.ally[b])return'no';
   if(aiAccepts(g,B,A)){setAlly(g,a,b);return'yes';}let al=0;for(const n of g.nations)if(n&&n.alive&&B.ally[n.id])al++;
   const why=al>=2?'full':g.hegemon===A.id||A.mon?'heg':g.tick-B.lastHit[a]<600?'war':'trust';emit(g,'reject',{a:b,b:a,why});react(g,B,A,{full:6,heg:28,war:11,trust:7}[why]);return'rejected';
 }
@@ -638,13 +644,15 @@ function callArms(g,a,target,only){
 // ── economy, seasons, world ──
 // the army refills at three times the pace its ceiling alone would give (the ceiling comes from cities only)
 const GROW_PACE=3;
+// tribes boom at the start (big armies, fast growth, wide land), then their ceiling drops and they shrink into easy prey
+const TRIBE_BOOM=1500;
 function economy(g){
   const now=g.tick;for(const n of g.nations){if(!n||!n.alive)continue;const f=FAC[n.fac];
     // a realm without a capital crowns its first city again, built or taken
     if(!n.cap&&n.spawned&&now%10===0){let best=null;for(const c of g.structs)if(!c.dead&&c.type==='city'&&c.owner===n.id&&(!best||c.level>best.level))best=c;if(best){best.capital=true;n.cap=best;n.defDirty=true;}}
     const U=n.up||(n.up={sol:0,tank:0,air:0,nav:0,def:0});n.mSpd=(f.spd||1)*(now<n.blitz?.5:1)/(1+.12*U.air);n.mAtk=(1+.08*(n.era-1))*(now<n.blitz?1.25:1)*(1+.1*U.tank);n.mDef=(f.def||1)*(now<n.wall?2.5:1)*(now<n.collapse?.55:1)*(now<(n.traitor|0)?BETRAY_DEF:1)*(1+.1*(U.def|0));
     const x=clamp(n.troops/n.maxT,.04,2),xg=n.human||n.minor?x:Math.max(x,.2);let gr=x<1?n.maxT*GROW_PACE*.0046*xg*(1-xg):-(n.troops-n.maxT)*.02;
-    if(gr>0)gr*=(1+.15*(n.up?n.up.sol:0))*(f.grow||1)*g.sGrow*(n.human?1:g.diff.grow)*(n.minor?.45:1)*(1-clamp((n.tiles/g.M.land-.2)*1.6,0,.6));
+    if(gr>0)gr*=(1+.15*(n.up?n.up.sol:0))*(f.grow||1)*g.sGrow*(n.human?1:g.diff.grow)*(n.minor?(g.tick<TRIBE_BOOM?1.3:.3):1)*(1-clamp((n.tiles/g.M.land-.2)*1.6,0,.6));
     n.troops+=gr;n.gold+=n.income/TPS;
     // custom-battle cheats for the player (solo only, never online)
     const C=g.o.cheats;if(C&&n.human){if(C.gold)n.gold=Math.max(n.gold,1e9);if(C.troops)n.troops=Math.max(n.troops,9999999);if(C.era&&n.era<4)n.era=4;if(C.msl){n.ultAt=0;for(const s of g.structs)if(!s.dead&&s.owner===n.id&&s.type==='silo')s.cd=0;}}}
@@ -661,7 +669,7 @@ function structPass(g){
     else if(s.type==='port'){n._inc+=2*s.level*(FAC[n.fac].port||1);if(g.tick>=(s.tcd||0)){s.tcd=g.tick+Math.max(120,250-30*(s.level-1))+((g.rng()*120)|0);launchTrade(g,s);}}}
   for(const n of ns)if(n&&n.alive){const f=FAC[n.fac];
     // troop ceiling grows with cities only (diminishing returns, so huge empires do not reach millions)
-    n.maxT=18000+9500*Math.sqrt(n._pop);if(n.minor)n.maxT*=.5;if(n.up)n.maxT*=1+.15*n.up.sol;
+    n.maxT=18000+9500*Math.sqrt(n._pop);if(n.minor)n.maxT*=g.tick<TRIBE_BOOM?.9:.3;if(n.up)n.maxT*=1+.15*n.up.sol;
     n.income=(3+n._inc)*(f.gold||1)*g.sGold*(1+.1*(n.era-1))*(n.human?1:g.diff.gold);
     if(n.tiles>n.st.peak)n.st.peak=n.tiles;}
 }
@@ -677,8 +685,19 @@ function statsPass(g){
     if(x<W-1&&ter[i+1]>1){const p=own[i+1];if(p!==o){nb[o*K+p]++;nb[p*K+o]++;}}
     if(y<H-1&&ter[i+W]>1){const p=own[i+W];if(p!==o){nb[o*K+p]++;nb[p*K+o]++;}}
   }
+  const split=[];
   for(const n of ns)if(n&&n.alive&&ct[n.id]){const x=Math.round(sx[n.id]/ct[n.id]),y=Math.round(sy[n.id]/ct[n.id]);
-    if(own[y*W+x]===n.id){n.cx=x;n.cy=y;}else{let f=false;for(let r=2;r<=60&&!f;r+=2)for(let d=0;d<8&&!f;d++){const X=x+DX8[d]*r,Y=y+DY8[d]*r;if(X>=0&&Y>=0&&X<W&&Y<H&&own[Y*W+X]===n.id){n.cx=X;n.cy=Y;f=true;}}if(!f&&n.cap){n.cx=n.cap.x;n.cy=n.cap.y;}}}
+    // (spread thin over a wide box also counts as in pieces, even if the middle lands on a small island of its own)
+    n.lt=0;if(own[y*W+x]===n.id&&ct[n.id]>(n.x1-n.x0+1)*(n.y1-n.y0+1)*.2){n.cx=x;n.cy=y;}else split.push(n);}
+  // a realm in pieces (its middle falls on someone else or the sea): its name goes on its biggest piece, sized to that piece
+  if(split.length){const C=32,cw=Math.ceil(W/C),ids=new Map(split.map((n,j)=>[n.id,j])),H2=split.map(()=>new Map());
+    for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const o=own[i];if(!o)continue;const j=ids.get(o);if(j===undefined)continue;const k=((y/C)|0)*cw+((x/C)|0),m=H2[j];m.set(k,(m.get(k)||0)+1);}
+    split.forEach((n,j)=>{const m=H2[j];let best=-1,bv=-1;for(const[k,v]of m){let t=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)t+=m.get(k+dy*cw+dx)||0;if(t>bv){bv=t;best=k;}}
+      if(best<0)return;n.lt=bv;const bx=(best%cw)*C,by=((best/cw)|0)*C;let sx2=0,sy2=0,c2=0;
+      for(let y=Math.max(0,by-C);y<Math.min(H,by+2*C);y++)for(let x=Math.max(0,bx-C);x<Math.min(W,bx+2*C);x++)if(own[y*W+x]===n.id){sx2+=x;sy2+=y;c2++;}
+      if(!c2)return;let x=Math.round(sx2/c2),y=Math.round(sy2/c2);
+      if(own[y*W+x]!==n.id){let bd=1e9,X=x,Y=y;for(let yy=Math.max(0,by-C);yy<Math.min(H,by+2*C);yy++)for(let xx=Math.max(0,bx-C);xx<Math.min(W,bx+2*C);xx++)if(own[yy*W+xx]===n.id){const d=(xx-x)**2+(yy-y)**2;if(d<bd){bd=d;X=xx;Y=yy;}}x=X;y=Y;}
+      n.cx=x;n.cy=y;});}
 }
 // encirclement: small landlocked enemy pockets and tiny neutral gaps fall to whoever surrounds them
 function pocketPass(g){
@@ -810,7 +829,8 @@ function tickFire(g){
       gen[k]=gi+1;fl.push(k);g.fall[k]=Math.floor(now+F.d*(.6+.4*g.rng())*(1-gi/(F.gen+2)));g.dirty.push(k);}}
 }
 function tick(g){
-  if(g.over||!g.started)return;const now=++g.tick;if(g.lastAt&&now===g.lastAt)lastStrike(g);
+  if(g.over||!g.started)return;const now=++g.tick;
+  if(g.allyQ&&g.allyQ.length){const Q=g.allyQ;for(let j=Q.length-1;j>=0;j--)if(Q[j].at<=now){const q=Q.splice(j,1)[0];allyAnswer(g,q.a,q.b);}}if(g.lastAt&&now===g.lastAt)lastStrike(g);
   seasonTick(g);economy(g);if(now%5===0&&g.fallList.length)tickFire(g);tickAttacks(g);tickBoats(g);tickTrades(g);tickTrains(g);tickFills(g);tickTanks(g);tickMissiles(g);tickPending(g);
   if(now%10===0){
     structPass(g);allyPass(g);if(g.ruins.length&&now%100===0)g.ruins=g.ruins.filter(r=>r.until>now);if(now%50===0)for(const n of g.nations)if(n)n.defDirty=true;const fl=g.fallList;for(let j=fl.length-1;j>=0;j--)if(g.fall[fl[j]]<=now){g.dirty.push(fl[j]);fl[j]=fl[fl.length-1];fl.pop();}

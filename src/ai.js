@@ -11,13 +11,13 @@ function aiAccepts(g,B,A){
 function aiThink(g,n){
   if(n.minor){
     // tribes are simple and greedy: everything above a 1000-man reserve goes on the attack, then they wait a moment to refill
-    const K=g.nations.length,now=g.tick,rng=g.rng,ai=n.ai,spare=n.troops-1000;if(spare<300||now<(ai.nextHit||0))return;ai.nextHit=now+8+((rng()*10)|0);
+    const K=g.nations.length,now=g.tick,rng=g.rng,ai=n.ai,boom=now<TRIBE_BOOM,spare=n.troops-(boom?400:1000);if(spare<300||now<(ai.nextHit||0))return;ai.nextHit=now+(boom?5:8)+((rng()*(boom?6:10))|0);
     const r=spare/n.troops;let cur=null;for(const k of g.attacks)if(k.a===n.id&&!k.naval){cur=k;break;}
     if(cur){launchAttack(g,n.id,cur.d,r,cur.tx,cur.ty,cur.focus);return;}
     if(g.nb[n.id*K]>0){launchAttack(g,n.id,0,r,-1,-1);return;}
-    // no free land left next to them: hit the weakest neighbour (a real realm only now and then, and never a player during the grace period)
+    // no free land left next to them: now and then hit the weakest real realm next door (another tribe only rarely, never a player during the grace period)
     let best=null,bs=1e18;for(const m of g.nations){if(!m||!m.alive||m===n||g.nb[n.id*K+m.id]<1||n.ally[m.id]||now<n.truce[m.id])continue;
-      if(m.human&&now<g.grace)continue;if(!m.minor&&rng()>.35)continue;const s=m.troops/Math.max(1,m.tiles)+rng()*2;if(s<bs){bs=s;best=m;}}
+      if(m.human&&now<g.grace)continue;if(m.minor?rng()>.12:rng()>.35)continue;const s=m.troops/Math.max(1,m.tiles)+rng()*2;if(s<bs){bs=s;best=m;}}
     if(best)launchAttack(g,n.id,best.id,r,-1,-1);
     return;
   }
@@ -147,12 +147,15 @@ function aiDip(g,n){
 }
 function aiNaval(g,n){
   const M=g.M,W=g.W,rng=g.rng,K=g.nations.length,nd=n.troops/Math.max(n.tiles,1),foc=g.tick<n.ai.focusUntil?n.ai.focus:0;let best=-1,bd=1e9;
+  // only shores within reach of its own land: nobody sails across the whole world to start a war
+  const R=Math.max(60,Math.min(W,g.H)*.18);
   for(let t=0;t<140;t++){
-    const i=(rng()*g.N)|0;if(M.coastD[i]!==1||!portOk(g,i))continue;const o=g.owner[i];if(o===n.id)continue;
+    const x=Math.round(n.cx+(rng()*2-1)*R),y=Math.round(n.cy+(rng()*2-1)*R);if(x<0||y<0||x>=W||y>=g.H)continue;
+    const i=y*W+x;if(M.coastD[i]!==1||!portOk(g,i))continue;const o=g.owner[i];if(o===n.id)continue;
     if(o){const m=g.nations[o];if(n.ally[o]||g.tick<n.truce[o])continue;
       if(o!==foc){if(g.nb[n.id*K+o]>0)continue;if(m.troops/Math.max(m.tiles,1)>nd*.7&&g.hegemon!==o&&!m.mon)continue;}}
     else if(g.nb[n.id*K]>0&&rng()<.7)continue;
-    const d=hyp(i%W-n.cx,((i/W)|0)-n.cy)*(o&&o!==foc?1.5:1);if(d<bd){bd=d;best=i;}
+    const d=hyp(i%W-n.cx,((i/W)|0)-n.cy)*(o&&o!==foc?1.5:1);if(d>R*1.5)continue;if(d<bd){bd=d;best=i;}
   }
   if(best>=0)launchBoat(g,n.id,best,.3+rng()*.2);
 }

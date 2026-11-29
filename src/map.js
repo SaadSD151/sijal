@@ -2,6 +2,7 @@
 // a generator, so the loading screen can show real progress between steps; genMap runs it straight through
 function genMap(o){const it=genMapSteps(o);let r=it.next();while(!r.done)r=it.next();return r.value;}
 // the real world's dry and wet belts, as [lat from, lat to, lon from, lon to] (deserts, and thick forests)
+const REAL_CANALS={world:[[31.3,32.3,29.9,32.55],[9.4,-79.9,8.9,-79.5],[41.25,29.1,40.95,28.95],[40.45,26.7,40.0,26.2]]};
 const WDRY=[[15,32,-17,35],[12,32,35,60],[24,38,55,72],[24,29,69,75],[37,46,52,66],[36,46,75,112],[-32,-19,115,142],[-28,-17,12,24],[-28,-16,-71,-68],[25,37,-117,-103],[-50,-40,-71,-65]],
   WWET=[[-15,5,-75,-45],[-8,5,10,30],[-8,22,95,150],[50,63,-130,-60],[52,64,20,140]];
 function* genMapSteps(o){
@@ -10,6 +11,10 @@ function* genMapSteps(o){
   const RT=typeof REAL_MAPS!=='undefined'&&REAL_MAPS[o.type];let RM=null;
   if(RT&&o.thumb){const A=realMask(o.type),w=o.w,h=o.h;RM=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)RM[y*w+x]=A[((y+.5)*RT.H/h|0)*RT.W+((x+.5)*RT.W/w|0)];}
   else if(RT){RM=realMask(o.type);o.w=RT.W;o.h=RT.H;}
+  // waterways too narrow for one tile are cut through by hand, so ships can pass (lat, lon from → to)
+  if(RM&&REAL_CANALS[o.type])for(const[la0,lo0,la1,lo1]of REAL_CANALS[o.type]){const tx=lo=>(lo-RT.lon[0])/(RT.lon[1]-RT.lon[0])*o.w,ty=la=>(RT.lat[1]-la)/(RT.lat[1]-RT.lat[0])*o.h;
+    let x0=tx(lo0),y0=ty(la0),x1=tx(lo1),y1=ty(la1);const L=Math.hypot(x1-x0,y1-y0)||1,ex=(x1-x0)/L*2,ey=(y1-y0)/L*2;x0-=ex;y0-=ey;x1+=ex;y1+=ey;const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*2)+1;
+    for(let k=0;k<=n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);for(const[dx,dy]of[[0,0],[1,0],[0,1]]){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<o.w&&Y<o.h)RM[Y*o.w+X]=0;}}}
   // real heights where we have them (the world map): metres at a tile, smoothed from the coarse grid
   const RE=RT&&typeof realElev==='function'?realElev(o.type):null,mAt=(x,y)=>{const fx=Math.max(0,(x+.5)/o.w*RE.W-.5),fy=Math.max(0,(y+.5)/o.h*RE.H-.5),x0=Math.min(RE.W-1,fx|0),y0=Math.min(RE.H-1,fy|0),x1=Math.min(RE.W-1,x0+1),y1=Math.min(RE.H-1,y0+1),tx=fx-x0,ty=fy-y0,b=v=>v>=128?(v-128)*50:-(127-v)*50,a=RE.a,W0=RE.W;
     return(b(a[y0*W0+x0])*(1-tx)+b(a[y0*W0+x1])*tx)*(1-ty)+(b(a[y1*W0+x0])*(1-tx)+b(a[y1*W0+x1])*tx)*ty;};

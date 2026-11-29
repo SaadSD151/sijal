@@ -402,15 +402,17 @@ function draw(g,dt,ts){
   // nation labels: your realm first, then the largest; each one avoids building icons and every label already placed
   const LB=[],LO=g.nations.filter(n=>n&&n.alive&&n.tiles).sort((a,b)=>(b.id===me)-(a.id===me)||b.tiles-a.tiles),fmax=clamp(Math.min(cw,ch)*.085,22,56);
   for(const n of LO){
-    const nm=natName(n);let fs=Math.min(Math.sqrt(n.tiles)*z*.22,clamp((n.x1-n.x0+1)*z/(nm.length*.62+1),11,fmax));if(fs<9&&n.id!==me)continue;
+    const nm=natName(n);const lt=n.lt||n.tiles,lw=n.lt?Math.sqrt(n.lt)*1.6:n.x1-n.x0+1,lh=n.lt?Math.sqrt(n.lt)*1.2:n.y1-n.y0+1;let fs=Math.min(Math.sqrt(lt)*z*.22,clamp(lw*z/(nm.length*.62+1),11,fmax),Math.max(11,lh*z*.75));if(fs<9&&n.id!==me)continue;
     // the label glides to the middle of the realm instead of jumping
     if(n.lx==null||Math.abs(n.lx-n.cx)>80||Math.abs(n.ly-n.cy)>80){n.lx=n.cx;n.ly=n.cy;}else{n.lx+=(n.cx-n.lx)*.06;n.ly+=(n.cy-n.ly)*.06;}
     const p=w2s(n.lx+.5,n.ly+.5);if(p.x<-300||p.y<-100||p.x>cw+300||p.y>ch+100)continue;
+    // a label may shift up or down to dodge others, but never off its own realm
+    const bt=n.lt?p.y-lh*z*.6:w2s(0,n.y0).y,bb=n.lt?p.y+lh*z*.6:w2s(0,n.y1+1).y;
     let f=Math.round(Math.max(fs,11)/2)*2,y=0,hw=0,ok=false;
     for(let tries=0;tries<3&&!ok;tries++){
       c.font=`700 ${f}px ${FONT}`;hw=textW(c,nm,f)/2+6;const st=Math.min(f,30)*1.1;
       for(const k of[0,-1.4,1.4,-2.8,2.8]){
-        const yy=p.y-f*.6+k*st,top=yy-f*.75,bot=yy+f*1.65;
+        const yy=p.y-f*.6+k*st,top=yy-f*.75,bot=yy+f*1.65;if(k&&(yy<bt-f*.2||yy+f*.6>bb+f*.2))continue;
         let hit=false;for(const L of LB)if(Math.abs(L.x-p.x)<L.hw+hw&&top<L.b&&bot>L.t){hit=true;break;}
         if(hit)continue;
         let ic=false;for(let j=0;j<SP.length&&!ic;j+=3){const r=SP[j+2];ic=Math.abs(SP[j]-p.x)<hw+r&&SP[j+1]+r+18>top&&SP[j+1]-r<bot;}

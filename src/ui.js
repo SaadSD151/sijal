@@ -4,7 +4,7 @@ let G=null,acc=0,lastTs=0;
 // online leaderboard (Firebase Realtime Database + anonymous sign-in); empty = turned off
 const LB_DB='https://sijal-fa367-default-rtdb.firebaseio.com',LB_KEY='AIzaSyABuacot7I8S6r-7bsTHbYgMWhQC7OHXi4';
 const SUGGEST_KEY='137b52a0-fd63-4170-99f2-83a421aef9f4';
-const $=s=>document.querySelector(s),BAR=['city','fort','port','coast','factory','silo','shield','rocket','nuke','doom','ult'],rankOf=p=>p.wins<=0?0:Math.min(40,Math.ceil(p.wins/25)),rankShow=p=>{const r=rankOf(p);return p.rankPick!=null&&p.rankPick>=0&&p.rankPick<=r?p.rankPick:r;},rankCls=i=>i>=38?'rk-l':i>=18?'rk-p':i>=14?'rk-g':'',SIZES=[[420,264],[540,340],[680,428],[840,528],[1455,915]],HUGE=4,BOTS=[6,10,14,18,23];
+const $=s=>document.querySelector(s),BAR=['city','fort','port','coast','factory','silo','shield','rocket','nuke','doom','ult'],rankOf=p=>p.wins<=0?0:Math.min(40,Math.ceil(p.wins/25)),rankShow=p=>{const r=rankOf(p);return p.rankPick!=null&&p.rankPick>=0&&p.rankPick<=r?p.rankPick:r;},rankCls=i=>i>=38?'rk-l':i>=18?'rk-p':i>=14?'rk-g':'',SIZES=[[420,264],[540,340],[680,428],[840,528]],HUGE=-1,BOTS=[6,10,14,18,23];
 
 // ── profile (per-device convenience only) ──
 function loadProf(){
@@ -168,10 +168,10 @@ function gfxPreview(lv){
     x.fillStyle='#e0a03a';x.beginPath();x.arc(px,py,r,0,7);x.fill();x.restore();x.lineWidth=2;x.strokeStyle=cap?'#ffe9a8':'rgba(6,12,20,.9)';x.beginPath();x.arc(px,py,r,0,7);x.stroke();const q=r*1.5;x.drawImage(R.glyph[k],px-q/2,py-q/2,q,q);}
   const out=mk(W,H),o=out.getContext('2d');o.imageSmoothingEnabled=false;o.drawImage(lo,0,0,W,H);return GFXP[lv]=out.toDataURL();
 }
-function tribesN(){const P=UI.prof;if(P.type==='sandbox')return P.tribesSb==null?0:clamp(P.tribesSb|0,0,240);const v=P.tribes|0,mx=P.size===HUGE?550:240;return v>=30?Math.min(v,mx):240;}
+function tribesN(){const P=UI.prof;if(P.type==='sandbox')return P.tribesSb==null?0:clamp(P.tribesSb|0,0,240);const v=P.tribes|0,mx=P.size===HUGE||P.type==='world'?550:240;return v>=30?Math.min(v,mx):240;}
 function maxP(){const v=UI.prof.maxP|0;return v>=2&&v<=32?v:16;}
 function renderSetup(){
-  const p=UI.prof;if(p.size<0)p.size=UI.mob?0:1;if(!p.botsN||(!p.b2&&(p.botsN===10||p.botsN===14)))p.botsN=UI.mob?16:20;p.b2=1;
+  const p=UI.prof;if(p.size<0)p.size=UI.mob?0:1;if(p.size>3)p.size=3;if(!p.botsN||(!p.b2&&(p.botsN===10||p.botsN===14)))p.botsN=UI.mob?16:20;p.b2=1;
   const chips=(key,arr,cur)=>arr.slice(0,key==='size'&&(UI.setupMode==='host'||(NET.on&&NET.host))?4:arr.length).map((s,i)=>`<button class="chip${i===cur?' on':''}" data-a="set:${key}:${i}">${s}${key==='size'||key==='diff'?xpTag(key,i):''}</button>`).join('');
   const host=UI.setupMode==='host'||(NET.on&&NET.host),TY=Object.keys(t('types')).concat(host?[]:['sandbox'],Object.keys(REAL_MAPS)),nm=k=>k==='sandbox'?t('sandboxT'):REAL_MAPS[k]?t('rtypes')[k]:t('types')[k];
   if(host&&p.type==='sandbox')p.type='continents';if(host&&p.size===HUGE)p.size=3;
@@ -182,8 +182,8 @@ function renderSetup(){
   <div class="cright"><div class="csel"><img src="${worldThumb(p.type)}" alt=""><div><small>${t('world')}</small><b>${nm(p.type)}</b>${p.type==='sandbox'?`<p>${t('sandboxD')}</p>`:REAL_MAPS[p.type]?`<p>${t('realD')}</p>`:''}</div></div>
     ${REAL_MAPS[p.type]?sec('📐',t('size'),`<p class="keys">${t('realSize')}</p>`):sec('📐',t('size'),`<div class="chips">${chips('size',t('sizes'),p.size)}</div>`)}
     ${sec('⚔️',t('diff'),`<div class="chips">${chips('diff',t('diffs'),p.diff)}</div>`)}
-    ${sec('🏰',t('foes'),`<div class="rng"><input type="range" id="inBots" min="6" max="${p.size===HUGE?200:80}" step="1" value="${p.botsN}" aria-label="${t('foes')}"><b id="botsV">${p.botsN}</b></div>`)}
-    ${sec('🏕️',t('tribes'),`<div class="rng"><input type="range" id="inTribes" min="${p.type==='sandbox'?0:30}" max="${p.size===HUGE?550:240}" step="5" value="${tribesN()}" aria-label="${t('tribes')}"><b id="tribesV">${tribesN()}</b></div>`)}
+    ${sec('🏰',t('foes'),`<div class="rng"><input type="range" id="inBots" min="6" max="${p.size===HUGE||p.type==='world'?200:80}" step="1" value="${p.botsN}" aria-label="${t('foes')}"><b id="botsV">${p.botsN}</b></div>`)}
+    ${sec('🏕️',t('tribes'),`<div class="rng"><input type="range" id="inTribes" min="${p.type==='sandbox'?0:30}" max="${p.size===HUGE||p.type==='world'?550:240}" step="5" value="${tribesN()}" aria-label="${t('tribes')}"><b id="tribesV">${tribesN()}</b></div>`)}
     ${host?sec('👥',t('maxP'),`<div class="rng"><input type="range" id="inMaxP" min="2" max="32" step="1" value="${maxP()}" aria-label="${t('maxP')}"><b id="maxPV">${maxP()}</b></div>`)+sec('🔓',t('roomType'),`<div class="chips"><button class="chip${p.pub!==false?' on':''}" data-a="pub:1">${t('pubRoom')}</button><button class="chip${p.pub===false?' on':''}" data-a="pub:0">${t('privRoom')}</button></div>`)
       :`<details class="csec ccheat"${CHEATS.some(k=>(p.cheat||{})[k])?' open':''}><summary><i>🧪</i>${t('cheats')}</summary><div class="chips">${CHEATS.map(k=>`<button class="chip${(p.cheat||{})[k]?' on':''}" data-a="cheat:${k}">${t('ch_'+k)}</button>`).join('')}</div><p class="keys">${t('cheatNote')}</p></details>`}
     <div class="cxp">⭐ ${t('cXp',Math.round(xpMul(p)*100))}</div>
@@ -284,7 +284,7 @@ function renderDaily(){
 // quick battle: more rivals on bigger maps and harder difficulties
 const quickBots=p=>clamp([14,20,52,68][p.size<0?1:p.size]+[0,2,4,6][p.diff|0],6,80);
 // bonus XP for a bigger map and a harder game, added together
-const XP_SIZE=[0,.25,.5,1,1],XP_DIFF=[0,.25,.5,1],xpMul=p=>1+XP_SIZE[REAL_MAPS[p.type]?2:p.size<0?1:p.size]+XP_DIFF[p.diff|0],
+const XP_SIZE=[0,.25,.5,1],XP_DIFF=[0,.25,.5,1],xpMul=p=>1+XP_SIZE[REAL_MAPS[p.type]?2:p.size<0?1:p.size]+XP_DIFF[p.diff|0],
   xpTag=(key,i)=>{const v=(key==='size'?XP_SIZE:XP_DIFF)[i];return v?`<small class="xpt">⭐ +${Math.round(v*100)}%</small>`:'';};
 function renderQuick(){
   const p=UI.prof;if(p.size<0)p.size=UI.mob?0:1;
@@ -943,7 +943,7 @@ function startMatch(o){
   UI.newSet=null;UI.newArmy=null;const p=UI.prof;UI.mType=o.quick?'q':'c';if(p.size<0)p.size=UI.mob?0:1;if(!p.botsN||(!p.b2&&(p.botsN===10||p.botsN===14)))p.botsN=UI.mob?16:20;p.b2=1;saveProf();
   // quick battle: a different world shape every time
   const TY=Object.keys(TX.ar.types),RTY=Object.keys(REAL_MAPS);let qt=p.type;if(o.quick){do{const L=Math.random()<.33?RTY:TY;qt=L[(Math.random()*L.length)|0];}while(qt===UI.lastQType);UI.lastQType=qt;}
-  const sz=o.quick?Math.min(p.size,3):p.size;let opt={w:SIZES[sz][0],h:SIZES[sz][1],seed:(Math.random()*2**31)|0,type:qt,bots:o.quick?quickBots(p):clamp(p.botsN|0,6,p.size===HUGE?200:80),xpm:xpMul(p),minors:o.quick?'auto':tribesN(),diff:p.diff,faction:p.fac};
+  const sz=Math.min(Math.max(p.size,0),3);let opt={w:SIZES[sz][0],h:SIZES[sz][1],seed:(Math.random()*2**31)|0,type:qt,bots:o.quick?quickBots(p):clamp(p.botsN|0,6,p.size===HUGE||p.type==='world'?200:80),xpm:xpMul(p),minors:o.quick?'auto':tribesN(),diff:p.diff,faction:p.fac};
   opt.skin=mySkin();const ch=p.cheat||{};if(!o.quick&&!o.daily&&!o.same&&!NET.on&&CHEATS.some(k=>ch[k]))opt.cheats=Object.assign({},ch);
   if(o.ch){const c=o.ch;opt={skin:mySkin(),w:SIZES[c.size][0],h:SIZES[c.size][1],seed:c.seed,type:c.type,bots:c.bots,diff:c.diff,faction:p.fac,minors:'auto',xpm:1.5,mod:c.mod,limit:c.limit,winAt:c.winAt,ch:c.id,chXp:c.xp};}
   if(o.same&&UI.lastOpt&&UI.lastOpt.ch){renderChallenges();show('help');return;}
@@ -1515,7 +1515,7 @@ function handleEvents(){
       case'peaceProp':{if(e.b!==me)break;const d=toast(`<span>${t('m_peaceProp',nmh(A))}</span><button class="btn sm ok" data-a="acc:${A.id}">${t('yes')}</button><button class="btn sm warn" data-a="rej:${A.id}">${t('no')}</button>`,'prop',0);if(d)d.dataset.from=A.id;sfx('coin');break;}
       case'peace':if(e.a===me||e.b===me){feed(t('m_peace',nmh(N[e.a===me?e.b:e.a])),'good');sfx('city');UI.cardKey='';}break;
       case'peaceRej':if(e.b===me){const L=TX[UI.lang]['pr_'+e.why];feed(L?t('m_peaceRejX',nmh(A),L[(Math.random()*L.length)|0]):t('m_peaceNo',nmh(A)),'bad');}break;
-      case'reject':if(e.b===me){const L=TX[UI.lang]['ar_'+(e.why||'trust')];feed(L?t('m_rejX',nmh(A),L[(Math.random()*L.length)|0]):t('m_rej',nmh(A)),'bad');}break;
+      case'allyAsk':if(e.a===me)feed(t('m_allyAsk',nmh(N[e.b])));break;case'reject':if(e.b===me){const L=TX[UI.lang]['ar_'+(e.why||'trust')];feed(L?t('m_rejX',nmh(A),L[(Math.random()*L.length)|0]):t('m_rej',nmh(A)),'bad');}break;
       case'say':if(e.to==null||e.to===me)sayLine(A,e.key);break;
       case'era':if(e.a===me){banner(t('eras')[e.era-1]);feed(t('m_era',t('eras')[e.era-1]),'good');sfx('era');{const N=UI.newSet||(UI.newSet=new Set());for(const k in ST)if(ST[k].era===e.era)N.add(k);for(const k in MSL)if(MSL[k].era===e.era)N.add(k);UI.newArmy=new Set(ARMY.filter(A=>A.era.includes(e.era)).map(A=>A.k));}newMarks();}break;
       case'season':banner(t('seas')[e.s],'sea');if(UI.mob)feed(`<b>${t('seas')[e.s]}</b>: ${t('seaGood')[e.s]}<br><span class="bad">${t('seaBad')[e.s]}</span>`);else{feed(t('seaTip')[e.s]);toast(`<span><b>${t('seas')[e.s]}</b> · ${t('seaGood')[e.s]}<br><span class="bad">${t('seaBad')[e.s]}</span></span>`,'prop',7000);}sfx('season'+e.s);break;
