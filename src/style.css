@@ -828,3 +828,16 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .pfw{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none}.pfw>.pfb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:0}.pfw>.lvf{position:relative;z-index:1}
 .ach .pfw,.lbpf .pfw{margin:14px}.pchip .pfw{margin:0 6px}
 .chre{display:flex;flex-direction:column;align-items:center;gap:3px}
+/* premium profile card backgrounds (animated) */
+.pbg{position:relative;overflow:hidden;isolation:isolate}.pbg>*{position:relative;z-index:1}
+.pbg::before,.pbg::after{content:'';position:absolute;pointer-events:none;z-index:0}
+.pbg-emperor{border-color:#f1cf6e!important;background:radial-gradient(circle at 50% 28%,rgba(255,214,120,.42),rgba(40,26,4,.96) 72%)!important;box-shadow:0 0 26px rgba(241,207,110,.35),inset 0 0 30px rgba(255,214,120,.18)!important}
+.pbg-emperor::before{inset:-60%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,224,138,.2) 0 7deg,rgba(255,224,138,0) 7deg 20deg);animation:pbgspin 22s linear infinite}
+.pbg-emperor::after{inset:0;background:radial-gradient(2.5px 2.5px at 12% 90%,#fff6d6 50%,transparent 60%),radial-gradient(2px 2px at 30% 75%,#ffe08a 50%,transparent 60%),radial-gradient(3px 3px at 52% 95%,#fff 50%,transparent 60%),radial-gradient(2px 2px at 70% 80%,#ffe08a 50%,transparent 60%),radial-gradient(2.5px 2.5px at 88% 92%,#fff6d6 50%,transparent 60%),radial-gradient(2px 2px at 42% 85%,#ffd36b 50%,transparent 60%);animation:pbgrise 4.5s linear infinite}
+.pbg-shadow{border-color:#b46cff!important;background:radial-gradient(circle at 50% 30%,rgba(120,50,200,.45),rgba(10,4,20,.97) 72%)!important;box-shadow:0 0 26px rgba(180,108,255,.4),inset 0 0 30px rgba(140,60,230,.2)!important}
+.pbg-shadow::before{inset:-60%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(190,120,255,.16) 0 6deg,rgba(0,0,0,0) 6deg 18deg);animation:pbgspin 16s linear infinite reverse}
+.pbg-shadow::after{left:-10%;right:-10%;bottom:-20%;height:75%;background:radial-gradient(ellipse 22% 60% at 15% 100%,rgba(170,80,255,.55),transparent 70%),radial-gradient(ellipse 26% 70% at 45% 100%,rgba(210,140,255,.45),transparent 70%),radial-gradient(ellipse 20% 55% at 72% 100%,rgba(130,50,230,.55),transparent 70%),radial-gradient(ellipse 24% 65% at 92% 100%,rgba(190,110,255,.45),transparent 70%);transform-origin:50% 100%;animation:pbgflame 1.6s ease-in-out infinite alternate}
+@keyframes pbgspin{to{transform:rotate(360deg)}}@keyframes pbgrise{0%{transform:translateY(25%);opacity:0}15%{opacity:1}100%{transform:translateY(-70%);opacity:0}}
+@keyframes pbgflame{0%{transform:scaleY(.85) scaleX(1);opacity:.75}100%{transform:scaleY(1.12) scaleX(1.03);opacity:1}}
+.shpf{height:auto!important;flex-direction:column;gap:4px;padding:12px 6px;border-radius:12px;border:1px solid;width:100%}.shpf b{font-size:13px}
+@media (prefers-reduced-motion:reduce){.pbg::before,.pbg::after{animation:none}}

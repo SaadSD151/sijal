@@ -73,7 +73,7 @@ function pfBack(k,size){const id='b'+(++_svgN),M=PF_MAT[k];
     <radialGradient id="${id}r"><stop offset="0" stop-color="${k==='emperor'?'rgba(255,214,120,.75)':'rgba(170,90,255,.75)'}"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient><filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <circle cx="60" cy="60" r="80" fill="url(#${id}r)"/>${rays}<g transform="translate(60 60) scale(1.32) translate(-60 -60)">${pfFrame(k,id)}</g></svg>`;}
 const pfWrap=(k,size,inner)=>k&&PF_MAT[k]?`<span class="pfw" style="width:${size}px;height:${size}px">${pfBack(k,Math.round(size*1.38))}${inner}</span>`:inner;
-function lvFrame(lv,size,av,pf){if(pf&&PF_MAT[pf])return pfWrap(pf,size,lvFrame(lv,size,av));
+function lvFrame(lv,size,av){
   const t=lvTier(lv),id='f'+(++_svgN),M=FRAME_MAT[t],A=AVATARS[av|0]||AVATARS[0];
   const defs=`<defs><linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${M[1]}"/><stop offset=".55" stop-color="${M[0]}"/><stop offset="1" stop-color="${M[2]}"/></linearGradient>
     <radialGradient id="${id}a" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${A[1]}"/><stop offset="1" stop-color="${A[0]}"/></radialGradient><clipPath id="${id}c"><circle cx="60" cy="60" r="29"/></clipPath><filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;

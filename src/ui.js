@@ -118,7 +118,7 @@ function renderMenu(){bwLoad();setTimeout(pollSend,1500);
   const TT='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.2 1.8 3.7 4 3.9v3.1c-1.5 0-2.8-.4-4-1.2v6.3c0 3.4-2.6 5.9-5.8 5.9S5 18.4 5 15.1c0-3.4 2.9-6 6.4-5.6v3.2c-1.6-.4-3.2.7-3.2 2.4 0 1.4 1.1 2.5 2.6 2.5s2.6-1.1 2.6-2.8V3h3.2z"/></svg>';
   const tile=(a,ic,lb,sub,cls)=>`<button class="mtile${cls?' '+cls:''}" data-a="${a}"><i>${ic}</i><b>${lb}</b><small>${sub}</small></button>`;
   // a game-style home: who you are on top, one big battle card, three modes, a few quiet links, and the tabs at the bottom
-  $('#menu').innerHTML=`<div class="topbar"><button class="pchip" data-a="account">${lvAv(p,'',UI.mob?54:62)}<span class="pi"><b>${hasBadge(p)?BADGE:''}${esc(nm)}</b><small><span class="rkt ${rankCls(rankShow(p))}">${t('ranks')[rankShow(p)]}</span> · ${t('lvS',LV.lv)}</small><em class="xpb"><u style="width:${Math.max(4,Math.round(LV.cur/LV.need*100))}%"></u></em></span></button>
+  $('#menu').innerHTML=`<div class="topbar"><button class="pchip${pbg(myPf(p))}" data-a="account">${lvAv(p,'',UI.mob?54:62)}<span class="pi"><b>${hasBadge(p)?BADGE:''}${esc(nm)}</b><small><span class="rkt ${rankCls(rankShow(p))}">${t('ranks')[rankShow(p)]}</span> · ${t('lvS',LV.lv)}</small><em class="xpb"><u style="width:${Math.max(4,Math.round(LV.cur/LV.need*100))}%"></u></em></span></button>
     <div class="tbi">${UI.admin?`<button class="ibn adm" data-a="admin" aria-label="${UI.owner?t('owner'):t('admin')}">${UI.owner?'👑':'🛠️'}</button>`:''}<button class="ibn" data-a="how" aria-label="${t('how')}">❓</button><button class="ibn" data-a="news" aria-label="${t('news')}">🔔</button><button class="ibn" data-a="settings" aria-label="${t('settings')}">⚙️</button></div></div>
   <div class="logo"><div class="l1">${t('title')}</div><div class="l2">${t('sub')}</div></div>
   <div class="home">
@@ -296,8 +296,10 @@ const SK={wins:'w',games:'g',xp:'xp',ms:'ms',xps:'xs'};
 const LVSTEP=l=>l<=100?200+10*(l-1):1200+5*(l-100),lifeXp=p=>(p.xp|0)+(p.xps|0);
 function lvInfo(xp){let l=1,need=LVSTEP(1);while(xp>=need&&l<5000){xp-=need;l++;need=LVSTEP(l);}return{lv:l,cur:xp,need};}
 const myPf=p=>p.pf&&(p.owned||{})['pf_'+p.pf]&&PF_MAT[p.pf]?p.pf:'';
-const lvAv=(p,ch,size)=>lvFrame(lvInfo(lifeXp(p)).lv,size||58,p.avatar|0,myPf(p));
-const lvMini=(L,av,size,pf)=>lvFrame(L,size||34,av|0,PF_MAT[pf]?pf:'');
+const lvAv=(p,ch,size)=>lvFrame(lvInfo(lifeXp(p)).lv,size||58,p.avatar|0);
+const lvMini=(L,av,size)=>lvFrame(L,size||34,av|0);
+// a premium profile look: an animated background for the whole profile card
+const pbg=pf=>PF_MAT[pf]?' pbg pbg-'+pf:'';
 function addStat(k,v){const p=UI.prof;p[k]=(p[k]||0)+v;const d=p.pend||(p.pend={});d[k]=(d[k]||0)+v;}
 // never from automated test browsers or the local test mode, so tests cannot leave rows on the real leaderboard
 const cloudOn=()=>!!(LB_DB&&LB_KEY&&/^https?:/.test(location.protocol)&&!navigator.webdriver&&!/[?&]bc=1/.test(location.search));
@@ -418,7 +420,7 @@ function renderLB(){
 function renderLbProfile(id){const rows=Array.isArray(UI.lbRows)?UI.lbRows:[],i=rows.findIndex(r=>r.id===id),r=rows[i];if(!r)return renderLB();
   const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0,ago=r.t?Math.max(0,Math.round((Date.now()-r.t)/6e4)):null;
   const seen=ago==null?'—':ago<2?t('hiNow'):ago<60?t('hiMin',ago):ago<1440?t('hiHr',Math.round(ago/60)):t('hiDay',Math.round(ago/1440));
-  $('#help').innerHTML=`<div class="lbp"><div class="lbpf">${L?lvFrame(L,UI.mob?130:150,r.av|0,PF_MAT[r.pf]?r.pf:''):avPic(r.av|0,UI.mob?110:126)}</div><h2>${r.b?BADGE:''}${esc(cleanName(r.n||''))}</h2><span class="rkt ${rankCls(rk)}">${t('ranks')[rk]||''}</span>
+  $('#help').innerHTML=`<div class="lbp${pbg(r.pf)}"><div class="lbpf">${L?lvFrame(L,UI.mob?130:150,r.av|0):avPic(r.av|0,UI.mob?110:126)}</div><h2>${r.b?BADGE:''}${esc(cleanName(r.n||''))}</h2><span class="rkt ${rankCls(rk)}">${t('ranks')[rk]||''}</span>
     <div class="acst">${[['🏅','#'+(i+1),t('lbPos')],['⭐',L?t('lvS',L):'—',t('lvL','').trim()],['🏆',fmt(r.w|0),t('wins')],['🎮',fmt(r.g|0),t('accGames')],['⏱️',hrs(r.h||0),t('lbHrs')],['🕘',seen,t('lbSeen')]].map(x=>`<div><i>${x[0]}</i><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div>
     ${r.id===(UI.prof.fb||{}).uid?`<p class="keys">${t('dYou')}</p>`:''}</div><div class="row"><button class="btn big" data-a="lbBack">${t('back')}</button></div>`;
 }
@@ -499,7 +501,7 @@ function lvRoadScroll(){setTimeout(()=>{const tr=document.getElementById('lrt'),
 function renderAccount(){
   const p=UI.prof,rk=rankOf(p),rs=rankShow(p),L=lvInfo(lifeXp(p)),nx=LVSK.find(e=>e[0]>L.lv),nm=p.name||(p.fb||{}).user||t('defName');
   const I=(p.fb||{}).user,tab=UI.accTab||(!I&&!p.name&&cloudOn()?'login':!p.name?'look':'prog');
-  const head=`<div class="ach"><div class="achf">${lvAv(p,'',UI.mob?104:120)}</div><div class="achi"><b class="achn">${esc(nm)}</b>
+  const head=`<div class="ach${pbg(myPf(p))}"><div class="achf">${lvAv(p,'',UI.mob?104:120)}</div><div class="achi"><b class="achn">${esc(nm)}</b>
     <span class="rkt ${rankCls(rs)}">${t('ranks')[rs]}</span><div class="achl"><span>${t('lvL',L.lv)}</span><small dir="ltr">${fmt(L.cur)} / ${fmt(L.need)} XP</small></div>
     <div class="lvbar"><u style="width:${Math.round(L.cur/L.need*100)}%"></u></div><small class="achs">${t('lvLeft',fmt(L.need-L.cur),L.lv+1)}</small></div></div>`;
   const tabs=`<div class="actabs">${[['prog','📈',t('acT_prog')],['look','🎨',t('acT_look')],['login',I?'✅':'🔐',t('acT_login')]].map(([k,ic,lb])=>`<button class="${tab===k?'on':''}" data-a="accTab:${k}">${ic} ${lb}</button>`).join('')}</div>`;
@@ -770,7 +772,7 @@ function luxPreview(k){const key='lux'+k;if(SKP[key])return SKP[key];const X=LUX
   for(let j=0;j<25;j++)for(let i=0;i<40;i++){if(!ins(i,j))continue;const bd=!ins(i+1,j)||!ins(i-1,j)||!ins(i,j+1)||!ins(i,j-1);x.fillStyle=rgb(bd?X.b:patOn(X.pat,i,j)?X.p:X.f);x.fillRect(i*T,j*T,T,T);}
   const S=BSTY[X.bld];bShape(x,S.sh,80,50,15);x.save();x.shadowColor=S.gl;x.shadowBlur=14;x.fillStyle=S.f;x.fill();x.restore();x.lineWidth=2.5;x.strokeStyle=S.s;x.stroke();x.drawImage(R.glyph.city,80-11,50-11,22,22);return SKP[key]=c.toDataURL();}
 function shopHtml(){const p=UI.prof,k=p.skin||{};return SHOP.map(([ty,id,price])=>{const own=owns(p,ty,id),on=ty==='lux'?k.lux===id:p.pf===id;
-  const pic=ty==='lux'?`<img src="${luxPreview(id)}" alt="">`:`<div class="shpf">${lvFrame(lvInfo(lifeXp(p)).lv,96,p.avatar|0,id)}</div>`;
+  const pic=ty==='lux'?`<img src="${luxPreview(id)}" alt="">`:`<div class="shpf pbg pbg-${id}">${lvFrame(lvInfo(lifeXp(p)).lv,64,p.avatar|0)}<b>${esc(p.name||t('defName'))}</b></div>`;
   return`<div class="shi ${ty} s-${id}">${pic}<b>${t('sh_'+id)}</b><small>${t(ty==='lux'?'shLuxD':'shPfD')}</small>${own?`<button class="btn sm${on?'':' ok'}" data-a="shWear:${ty}:${on?'':id}">${on?'✓ '+t('bpOn'):t('bpWear')}</button>`:`<button class="btn sm ok" data-a="shBuy:${ty}_${id}">💎 ${price}</button>`}</div>`;}).join('');}
 function shopBuy(item){const p=UI.prof,f=p.fb||{},it=SHOP.find(([ty,id])=>ty+'_'+id===item);if(!it)return;if(!f.user||!cloudOn())return err('shAcc');if(UI.gems!=null&&UI.gems<it[2])return err('shPoor');loading(true);
   lbAuth().then(f=>fetch('/api/buy',{method:'POST',body:JSON.stringify({tok:f.tok,item})})).then(r=>r.json()).then(j=>{loading(false);if(j&&j.ok){sfx('win1');stat('buy_'+it[1]);UI.gems=j.gems;(p.owned||(p.owned={}))[item]=1;if(it[0]==='lux')(p.skin||(p.skin={})).lux=it[1];else p.pf=it[1];saveProf();cloudSync();toast('💎 '+t('shGot',t('sh_'+it[1])),'prop',3500);renderStore();}else err(j&&j.why==='poor'?'shPoor':'shFail');}).catch(()=>{loading(false);err('shFail');});}
