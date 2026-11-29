@@ -86,7 +86,7 @@ function atkBeat(){
 // two looped recordings (music/main.mp3, music/attack.mp3) with a cross-fade between them ──
 const MUS={buf:{},cur:null,loading:{},seen:{}},MUSL={main:[6.2,43.64],attack:[1.4,29.0]};
 function musLoad(k){if(MUS.buf[k]||MUS.loading[k]||!/^https?:/.test(location.protocol)||!AU.ctx)return;MUS.loading[k]=1;
-  fetch('music/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>new Promise((ok,no)=>AU.ctx.decodeAudioData(a,ok,no))).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;});}
+  fetch('music/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>AU.ctx.decodeAudioData(a)).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;});}
 function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return'attack';}return'main';}
 function musTick(){if(!AU.ctx||AU.ctx.state!=='running')return;const k=UI.prof.music===false||document.hidden?null:musWant();if(k)musLoad(k);
   if(MUS.cur&&MUS.cur.k===k)return;if(k&&!MUS.buf[k])return;const now=AU.ctx.currentTime;
