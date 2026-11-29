@@ -16,7 +16,7 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid && !root.child('bans').child($uid).exists()",
         "xp": {
-          ".validate": "auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || (newData.isNumber() && newData.val() >= 0 && newData.val() <= (data.exists() ? data.val() : 0) + 150000 && (newData.val() <= (data.exists() ? data.val() : 0) + 5000 || !data.parent().child('t').exists() || newData.val() - data.val() <= 5000 + (now - data.parent().child('t').val()) / 3) && (newData.val() <= (data.exists() ? data.val() : 0) || (newData.parent().child('dd').val() === data.parent().child('dd').val() ? newData.parent().child('dx').val() - data.parent().child('dx').val() : newData.parent().child('dx').val()) >= newData.val() - (data.exists() ? data.val() : 0)))"
+          ".validate": "auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || (newData.isNumber() && newData.val() >= 0 && newData.val() <= (data.exists() ? data.val() : 0) + 150000 && (newData.val() <= (data.exists() ? data.val() : 0) + 5000 || !data.parent().child('t').exists() || newData.val() - data.val() <= 5000 + (now - data.parent().child('t').val()) / 3) && (newData.val() <= (data.exists() ? data.val() : 0) || (newData.parent().child('cd').val() === data.parent().child('cd').val() ? newData.parent().child('cx').val() - data.parent().child('cx').val() : newData.parent().child('cx').val()) >= newData.val() - (data.exists() ? data.val() : 0)))"
         },
         "w": {
           ".validate": "auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || (newData.isNumber() && newData.val() >= 0 && newData.val() <= (data.exists() ? data.val() : 0) + 60)"
@@ -36,18 +36,18 @@
         "t": {
           ".validate": "newData.isNumber() && newData.val() === now"
         },
-        "dd": {
+        "cd": {
           ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() * 86400000 <= now && (newData.val() + 1) * 86400000 > now"
         },
-        "dx": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50000 && (!data.exists() || data.parent().child('dd').val() !== newData.parent().child('dd').val() || newData.val() >= data.val())"
+        "cx": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50000 && (!data.exists() || data.parent().child('cd').val() !== newData.parent().child('cd').val() || newData.val() >= data.val())"
         }
       },
       ".read": "auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || root.child('admins').child(auth.uid).exists()",
       ".indexOn": [
         "xp",
         "w",
-        "dx"
+        "cx"
       ]
     },
     "names": {
