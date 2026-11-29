@@ -470,6 +470,8 @@ function sendSuggest(){
 }
 // the attack-type picker can be dragged anywhere while it is collapsed; its spot is remembered
 function placeAmode(){
+  // the attack-type panel stays in its place (it can no longer be dragged away)
+  if(UI.prof.amPos){UI.prof.amPos=null;saveProf();}
   const e=$('#amode'),h=$('#hud'),P=UI.prof.amPos;if(!e||!h)return;if(!P){e.removeAttribute('style');return;}if(!h.clientWidth||!e.offsetWidth)return setTimeout(placeAmode,60);
   const W=h.clientWidth,H=h.clientHeight,w=e.offsetWidth,ht=e.offsetHeight;
   Object.assign(e.style,{left:clamp(P.x*W,8,Math.max(8,W-w-8))+'px',top:clamp(P.y*H,8,Math.max(8,H-ht-8))+'px',right:'auto',bottom:'auto',transform:'none'});
@@ -480,7 +482,7 @@ function bindAmode(e){
     const h=$('#hud');UI.prof.amPos={x:(st.ox+dx)/h.clientWidth,y:(st.oy+dy)/h.clientHeight};placeAmode();ev.preventDefault();};
   const end=ev=>{if(!st||ev.pointerId!==st.id)return;if(st.moved){UI.amDrag=true;setTimeout(()=>{UI.amDrag=false;},350);saveProf();}st=null;
     removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);};
-  e.addEventListener('pointerdown',ev=>{if(!UI.prof.amHide)return;const r=e.getBoundingClientRect(),h=$('#hud').getBoundingClientRect();st={x:ev.clientX,y:ev.clientY,ox:r.left-h.left,oy:r.top-h.top,moved:false,id:ev.pointerId};
+  e.addEventListener('pointerdown',ev=>{return;const r=e.getBoundingClientRect(),h=$('#hud').getBoundingClientRect();st={x:ev.clientX,y:ev.clientY,ox:r.left-h.left,oy:r.top-h.top,moved:false,id:ev.pointerId};
     addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',end);addEventListener('pointercancel',end);});
 }
 function renderAmode(){
@@ -810,7 +812,7 @@ function renderStore(){const f=UI.prof.fb||{},sel=UI.gemSel,cu=UI.gemUsd||10;
   <div class="gpks">${GEM_PACKS.map(card).join('')}</div>
   <div class="gcus${sel==='c'?' on':''}"><div><b>${t('stoCus')}</b><small>${t('stoCusD')}</small></div><input id="gemUsd" type="range" min="1" max="100" value="${cu}"><div class="gcv"><span dir="ltr" id="gemUsdV">$${cu}</span><b id="gemUsdG">💎 ${fmt(gemsFor(cu))}</b><button class="btn sm" data-a="gemSel:c">${t('stoPick')}</button></div></div>
   <div id="gemPay" class="gpay"${sel==null?' hidden':''}><div class="gsum2"><span>💎 <b>${sel==null?'':fmt(gemsFor(sel==='c'?cu:sel))}</b> ${t('stoGemsW')}</span><span class="gprice" dir="ltr">$${sel==='c'?cu:sel}</span></div><div id="gemBox" class="ppcard"></div><p class="ppsec">🔒 ${t('stoSecure')}</p><div class="payl"><span>VISA</span><span>Mastercard</span><span>PayPal</span></div><p id="gemMsg" class="ppm"></p></div>
-  <h3 class="shh">🛍️ ${t('shT')}</h3><div class="shg" id="shopG">${shopHtml()}</div></div>`;
+  <h3 class="shh">🛍️ ${t('shT')}</h3><div class="shopg" id="shopG">${shopHtml()}</div></div>`;
   gemLoad();shopLoad();if(sel!=null)gemMount();}
 function gemMount(){const box=$('#gemBox'),f=UI.prof.fb||{};if(!box||!f.user||!cloudOn())return;const usd=UI.gemSel==='c'?(UI.gemUsd||10):UI.gemSel;
   const msg=(k,bad,a)=>{const m=$('#gemMsg');if(m){m.textContent=t(k,a);m.className='ppm'+(bad?' bad':' good');}};
@@ -1516,6 +1518,8 @@ function moveNotice(){
 // new players without an account get one friendly card pointing at the player card in the top corner
 function accHint(){
   const p=UI.prof;if((p.fb||{}).user||p.accHint||UI.screen!=='menu'||!cloudOn()||$('#acchint')||$('#moved'))return;
+  // never on top of the first-time tutorial question: wait until that is answered
+  if(!p.tutAsk||[...document.querySelectorAll('.ts')].some(e=>/tutStart/.test(e.innerHTML)))return setTimeout(accHint,4000);
   const chip=document.querySelector('#menu .pchip');if(!chip)return;const r=chip.getBoundingClientRect(),d=document.createElement('div');d.id='acchint';
   d.innerHTML=`<i class="ar"></i><b>💾 ${t('ahT')}</b><p>${t('ahD')}</p><div class="row"><button class="btn sm ok" data-a="acHintGo">${t('ahGo')}</button><button class="btn sm" data-a="acHintX">${t('ahLater')}</button></div>`;
   $('#app').appendChild(d);const w=Math.min(320,innerWidth-24),x=Math.min(Math.max(12,r.left+r.width/2-w/2),innerWidth-w-12);d.style.cssText=`left:${x}px;top:${r.bottom+14}px;width:${w}px`;

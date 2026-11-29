@@ -833,10 +833,10 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .gcus input{accent-color:#7cc4ff;width:100%}.gcv{display:flex;align-items:center;gap:10px}.gcv span{font-size:20px;font-weight:800;color:#ffe08a}.gcv b{flex:1;color:#bfe3ff;font-size:16px}
 .gpay{width:100%;padding:12px;border-radius:16px;background:rgba(8,14,26,.92);border:1px solid rgba(241,207,110,.4)}.gsum{margin:0 0 8px;text-align:center;font-weight:700;color:#ffe08a}.stsoon{width:100%;display:flex;flex-direction:column;gap:2px;text-align:center}.stsoon small{color:#aebdcc}
 .mob .gpks{grid-template-columns:repeat(3,minmax(0,1fr))}
-.shh{margin:6px 0 0}.shg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}.shi{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px;border-radius:16px;background:linear-gradient(180deg,#141b2b,#0b101b);border:2px solid rgba(255,255,255,.12);text-align:center}
+.shh{margin:6px 0 0}.shopg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}.shi{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px;border-radius:16px;background:linear-gradient(180deg,#141b2b,#0b101b);border:2px solid rgba(255,255,255,.12);text-align:center}
 .shi img{width:100%;border-radius:10px;image-rendering:pixelated}.shi b{font-size:14px}.shi small{font-size:11px;color:#aebdcc;line-height:1.4}.shpf{height:96px;display:flex;align-items:center;justify-content:center}
 .shi.s-gold,.shi.s-emperor{border-color:#f1cf6e;box-shadow:0 0 18px rgba(241,207,110,.25)}.shi.s-night{border-color:#e8e8e8;box-shadow:0 0 18px rgba(255,255,255,.12)}.shi.s-shadow{border-color:#b46cff;box-shadow:0 0 18px rgba(180,108,255,.3)}
-.mob .shg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mob .shopg{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pfw{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none}.pfw>.pfb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:0}.pfw>.lvf{position:relative;z-index:1}
 .ach .pfw,.lbpf .pfw{margin:14px}.pchip .pfw{margin:0 6px}
 .chre{display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -891,6 +891,26 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 @keyframes pbgshine2{0%,30%{background-position:120% 0,0 0}70%,100%{background-position:-20% 0,0 0}}
 .pbg-shadow::before,.pbg-emperor::before{animation-duration:8s!important}
 
+/* computer: glow on in-game buttons under the mouse */
+@media (hover:hover){
+#app:not(.mob) #hud .bb,#app:not(.mob) #hud .ibn,#app:not(.mob) #hud button.era,#app:not(.mob) #hud .armyb,#app:not(.mob) #hud .spd button,#app:not(.mob) #card button,#app:not(.mob) #amode button,#app:not(.mob) #lb .lr,#app:not(.mob) #atk .ac{transition:box-shadow .15s ease,border-color .15s ease,transform .15s ease}
+#app:not(.mob) #hud .bb:not(.lock):hover{box-shadow:0 0 0 2px rgba(241,207,110,.85),0 0 18px 3px rgba(241,207,110,.38);transform:translateY(-2px)}
+#app:not(.mob) #hud .ibn:hover,#app:not(.mob) #hud button.era:hover,#app:not(.mob) #hud .armyb:hover,#app:not(.mob) #hud .spd button:hover,#app:not(.mob) #card button:not(:disabled):hover,#app:not(.mob) #amode button:hover,#app:not(.mob) #atk .ac:hover{box-shadow:0 0 0 1.5px rgba(241,207,110,.8),0 0 14px 2px rgba(241,207,110,.32)}
+#app:not(.mob) #lb .lr:hover{background:rgba(241,207,110,.12)}
+}
+/* realm card: cleaner, roomier, with the realm colour along the top */
+#app:not(.mob) #card{width:300px;padding:0;gap:0;overflow:hidden;border-radius:18px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,rgba(14,22,38,.97),rgba(8,12,22,.97));box-shadow:0 16px 40px rgba(0,0,0,.5)}
+#app:not(.mob) #card>*{margin-inline:14px}#app:not(.mob) #card>*:first-child{margin:0;padding:14px 14px 10px}#app:not(.mob) #card>*:last-child{margin-bottom:14px}
+#app:not(.mob) #card .ch{background:linear-gradient(180deg,rgba(255,255,255,.06),transparent)}
+#app:not(.mob) #card button{border-radius:12px}
+#app:not(.mob) #card .cs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}#app:not(.mob) #card .cs>div{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}#app:not(.mob) #card .cs b{font-size:15px}#app:not(.mob) #card .cs img{width:18px;height:18px}
+#app:not(.mob) #card #cS{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);text-align:center;font-size:13px;font-weight:700}#app:not(.mob) #card #cS.bad{background:rgba(255,80,80,.16)}#app:not(.mob) #card #cS.good{background:rgba(95,211,122,.16)}
+#app:not(.mob) #card .cg{gap:8px}#app:not(.mob) #card .cg button{min-height:58px}
+/* phone: room under the last row so the bottom tabs never cover it */
+.mob #help:has(.bnav)::after{content:"";display:block;flex:none;height:calc(110px + env(safe-area-inset-bottom,0px));width:1px}
+#help>.sto,#help>.acw,#help>.lbp,#help>.chwk,#help>.chl6,#help>.insg{flex-shrink:0}
+.sto>*,.acbody>*,.acw>*{flex-shrink:0}
+
 @supports not (inset-inline-start:0){#lb{left:var(--g)}
 #mini{left:var(--g)}
 #bHome{left:var(--g)}
@@ -929,7 +949,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 </div>
 <script>
 (function(){"use strict";
-const BUILD_ID='f321c6c3c3';
+const BUILD_ID='362cd530f3';
 // ── SIJAL · core: constants, utilities, shared data ──
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
@@ -3725,6 +3745,8 @@ function sendSuggest(){
 }
 // the attack-type picker can be dragged anywhere while it is collapsed; its spot is remembered
 function placeAmode(){
+  // the attack-type panel stays in its place (it can no longer be dragged away)
+  if(UI.prof.amPos){UI.prof.amPos=null;saveProf();}
   const e=$('#amode'),h=$('#hud'),P=UI.prof.amPos;if(!e||!h)return;if(!P){e.removeAttribute('style');return;}if(!h.clientWidth||!e.offsetWidth)return setTimeout(placeAmode,60);
   const W=h.clientWidth,H=h.clientHeight,w=e.offsetWidth,ht=e.offsetHeight;
   Object.assign(e.style,{left:clamp(P.x*W,8,Math.max(8,W-w-8))+'px',top:clamp(P.y*H,8,Math.max(8,H-ht-8))+'px',right:'auto',bottom:'auto',transform:'none'});
@@ -3735,7 +3757,7 @@ function bindAmode(e){
     const h=$('#hud');UI.prof.amPos={x:(st.ox+dx)/h.clientWidth,y:(st.oy+dy)/h.clientHeight};placeAmode();ev.preventDefault();};
   const end=ev=>{if(!st||ev.pointerId!==st.id)return;if(st.moved){UI.amDrag=true;setTimeout(()=>{UI.amDrag=false;},350);saveProf();}st=null;
     removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);};
-  e.addEventListener('pointerdown',ev=>{if(!UI.prof.amHide)return;const r=e.getBoundingClientRect(),h=$('#hud').getBoundingClientRect();st={x:ev.clientX,y:ev.clientY,ox:r.left-h.left,oy:r.top-h.top,moved:false,id:ev.pointerId};
+  e.addEventListener('pointerdown',ev=>{return;const r=e.getBoundingClientRect(),h=$('#hud').getBoundingClientRect();st={x:ev.clientX,y:ev.clientY,ox:r.left-h.left,oy:r.top-h.top,moved:false,id:ev.pointerId};
     addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',end);addEventListener('pointercancel',end);});
 }
 function renderAmode(){
@@ -4065,7 +4087,7 @@ function renderStore(){const f=UI.prof.fb||{},sel=UI.gemSel,cu=UI.gemUsd||10;
   <div class="gpks">${GEM_PACKS.map(card).join('')}</div>
   <div class="gcus${sel==='c'?' on':''}"><div><b>${t('stoCus')}</b><small>${t('stoCusD')}</small></div><input id="gemUsd" type="range" min="1" max="100" value="${cu}"><div class="gcv"><span dir="ltr" id="gemUsdV">$${cu}</span><b id="gemUsdG">💎 ${fmt(gemsFor(cu))}</b><button class="btn sm" data-a="gemSel:c">${t('stoPick')}</button></div></div>
   <div id="gemPay" class="gpay"${sel==null?' hidden':''}><div class="gsum2"><span>💎 <b>${sel==null?'':fmt(gemsFor(sel==='c'?cu:sel))}</b> ${t('stoGemsW')}</span><span class="gprice" dir="ltr">$${sel==='c'?cu:sel}</span></div><div id="gemBox" class="ppcard"></div><p class="ppsec">🔒 ${t('stoSecure')}</p><div class="payl"><span>VISA</span><span>Mastercard</span><span>PayPal</span></div><p id="gemMsg" class="ppm"></p></div>
-  <h3 class="shh">🛍️ ${t('shT')}</h3><div class="shg" id="shopG">${shopHtml()}</div></div>`;
+  <h3 class="shh">🛍️ ${t('shT')}</h3><div class="shopg" id="shopG">${shopHtml()}</div></div>`;
   gemLoad();shopLoad();if(sel!=null)gemMount();}
 function gemMount(){const box=$('#gemBox'),f=UI.prof.fb||{};if(!box||!f.user||!cloudOn())return;const usd=UI.gemSel==='c'?(UI.gemUsd||10):UI.gemSel;
   const msg=(k,bad,a)=>{const m=$('#gemMsg');if(m){m.textContent=t(k,a);m.className='ppm'+(bad?' bad':' good');}};
@@ -4771,6 +4793,8 @@ function moveNotice(){
 // new players without an account get one friendly card pointing at the player card in the top corner
 function accHint(){
   const p=UI.prof;if((p.fb||{}).user||p.accHint||UI.screen!=='menu'||!cloudOn()||$('#acchint')||$('#moved'))return;
+  // never on top of the first-time tutorial question: wait until that is answered
+  if(!p.tutAsk||[...document.querySelectorAll('.ts')].some(e=>/tutStart/.test(e.innerHTML)))return setTimeout(accHint,4000);
   const chip=document.querySelector('#menu .pchip');if(!chip)return;const r=chip.getBoundingClientRect(),d=document.createElement('div');d.id='acchint';
   d.innerHTML=`<i class="ar"></i><b>💾 ${t('ahT')}</b><p>${t('ahD')}</p><div class="row"><button class="btn sm ok" data-a="acHintGo">${t('ahGo')}</button><button class="btn sm" data-a="acHintX">${t('ahLater')}</button></div>`;
   $('#app').appendChild(d);const w=Math.min(320,innerWidth-24),x=Math.min(Math.max(12,r.left+r.width/2-w/2),innerWidth-w-12);d.style.cssText=`left:${x}px;top:${r.bottom+14}px;width:${w}px`;
