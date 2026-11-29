@@ -11,7 +11,8 @@ function loadProf(){
   let p={};try{p=JSON.parse(localStorage.getItem('sijal.v1')||'{}')||{};}catch(e){}
   UI.prof=Object.assign({xp:0,games:0,wins:0,ms:0,fb:{},lang:'ar',sound:true,music:true,ui:0,fac:'hawks',name:'',type:'continents',size:-1,bots:-1,diff:1,daily:{}},p);
   UI.lang=UI.prof.lang==='en'?'en':'ar';
-  if(!UI.prof.vm2){if(UI.prof.volM!=null)UI.prof.volM=Math.min(100,Math.round(UI.prof.volM*5));UI.prof.vm2=1;}
+  // the music scale changed: the old 20 is now 70 (saved settings are converted once so they sound the same)
+  if(!UI.prof.vm3){const P=UI.prof;if(P.volM!=null)P.volM=Math.min(100,Math.round(P.volM*(P.vm2?.7:3.5)/5)*5);P.vm3=1;}
   // a name saved before the filter existed is dropped, so the player is asked for a new one
   if(UI.prof.name&&badName(UI.prof.name))UI.prof.name='';if(UI.prof.room&&badName(UI.prof.room))UI.prof.room='';
 }
@@ -24,7 +25,7 @@ function applyMode(){
 
 // ── audio: everything is synthesised ──
 const AU={ctx:null,out:null,fx:null,mus:null,dst:null,deg:4,step:0};
-function applyVol(){const p=UI.prof;if(!AU.ctx)return;AU.fx.gain.value=p.sound?(p.volS==null?70:p.volS)/100*1.2:0;AU.mus.gain.value=p.music?(p.volM==null?100:p.volM)/100*1.3*.2:0;}
+function applyVol(){const p=UI.prof;if(!AU.ctx)return;AU.fx.gain.value=p.sound?(p.volS==null?70:p.volS)/100*1.2:0;AU.mus.gain.value=p.music?(p.volM==null?70:p.volM)/100*1.3*(20/70):0;}
 function auInit(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{if(AU.ctx&&AU.ctx.state==='closed')AU.ctx=null;
     if(!AU.ctx){const a=AU.ctx=new C();AU.out=a.createGain();AU.out.gain.value=.55;AU.out.connect(a.destination);AU.fx=a.createGain();AU.mus=a.createGain();AU.fx.connect(AU.out);AU.mus.connect(AU.out);applyVol();}
     if(AU.ctx.state!=='running'){AU.ctx.resume();clearTimeout(AU.fix);AU.fix=setTimeout(()=>{if(AU.ctx&&AU.ctx.state!=='running'){try{AU.ctx.close();}catch(e){}AU.ctx=null;}},600);}}catch(e){}}
@@ -285,7 +286,7 @@ function renderQuick(){
 function gfxLv(){const v=UI.prof.gfx;return v==null?(UI.mob?1:2):v;}
 function applyGfx(){R.q=gfxLv();try{resize();}catch(e){}}
 function renderSettings(){
-  const p=UI.prof,vm=p.volM==null?100:p.volM,vs=p.volS==null?70:p.volS;
+  const p=UI.prof,vm=p.volM==null?70:p.volM,vs=p.volS==null?70:p.volS;
   $('#help').innerHTML=`<h2>${t('settings')}</h2><div class="opts" style="grid-template-columns:minmax(0,1fr);width:min(460px,100%)">
   <div><h3>${t('volM')}</h3><div class="rng"><input type="range" id="volM" min="0" max="100" step="5" value="${vm}" aria-label="${t('volM')}"><b id="volMv">${vm}</b></div></div>
   <div><h3>${t('volS')}</h3><div class="rng"><input type="range" id="volS" min="0" max="100" step="5" value="${vs}" aria-label="${t('volS')}"><b id="volSv">${vs}</b></div></div>
@@ -788,9 +789,9 @@ function ppMount(){
 const GEM_PACKS=[[5,500,0],[10,1000,50],[20,2200,100],[50,6000,300],[100,15000,800]],gemsFor=u=>{const P=GEM_PACKS.find(x=>x[0]===u);return Math.max(P?P[1]+P[2]:0,u*100);};
 function gemLoad(){const f=UI.prof.fb||{};if(!f.user||!cloudOn())return Promise.resolve();return lbAuth().then(f=>Promise.all([fetch(LB_DB+'/gems/'+f.uid+'.json?auth='+f.tok).then(r=>r.ok?r.json():null),fetch(LB_DB+'/owned/'+f.uid+'.json?auth='+f.tok).then(r=>r.ok?r.json():null)])).then(([v,o])=>{UI.gems=+v||0;const p=UI.prof;p.owned=o&&typeof o==='object'?o:{};saveProf();const e=$('#gemBal');if(e)e.textContent=fmt(UI.gems);const sh=$('#shopG');if(sh)sh.innerHTML=shopHtml();}).catch(()=>{});}
 // a premium skin's preview: a patch of land in its colours, pattern and border, with a city in its building style
-function luxPreview(k){const key='lux'+k;if(SKP[key])return SKP[key];const X=LUX[k],c=mk(160,100),x=c.getContext('2d'),T=4;x.fillStyle='#4f8a42';x.fillRect(0,0,160,100);
-  const ins=(i,j)=>{const dx=(i-20)/17,dy=(j-12.5)/11;return dx*dx+dy*dy<1;},rgb=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
-  for(let j=0;j<25;j++)for(let i=0;i<40;i++){if(!ins(i,j))continue;const bd=!ins(i+1,j)||!ins(i-1,j)||!ins(i,j+1)||!ins(i,j-1);x.fillStyle=rgb(bd?X.b:patOn(X.pat,i,j)?X.p:X.f);x.fillRect(i*T,j*T,T,T);}
+function luxPreview(k){const key='lux'+k;if(SKP[key])return SKP[key];const X=LUX[k],c=mk(160,100),x=c.getContext('2d'),T=2;x.fillStyle='#4f8a42';x.fillRect(0,0,160,100);
+  const ins=(i,j)=>{const dx=(i-40)/35,dy=(j-25)/22;return dx*dx+dy*dy<1;},rgb=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
+  for(let j=0;j<50;j++)for(let i=0;i<80;i++){if(!ins(i,j))continue;const bd=!ins(i+1,j)||!ins(i-1,j)||!ins(i,j+1)||!ins(i,j-1);x.fillStyle=rgb(bd?X.b:patOn(X.pat,i,j)?X.p:X.f);x.fillRect(i*T,j*T,T,T);}
   const S=BSTY[X.bld];bShape(x,S.sh,80,50,15);x.save();x.shadowColor=S.gl;x.shadowBlur=14;x.fillStyle=S.f;x.fill();x.restore();x.lineWidth=2.5;x.strokeStyle=S.s;x.stroke();x.drawImage(R.glyph.city,80-11,50-11,22,22);return SKP[key]=c.toDataURL();}
 // prices and on/off from the owner panel (shop/<item>); the built-in price is the fallback
 const shopCfg=(ty,id,def)=>{const c=(UI.shopCfg||{})[ty+'_'+id]||{};return{p:Number.isInteger(c.p)&&c.p>0?c.p:def,off:!!c.off};};

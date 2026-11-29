@@ -866,3 +866,10 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 #app:not(.mob) #menu .lnk button:hover,#app:not(.mob) #menu .poll button:hover{box-shadow:0 0 0 1.5px rgba(241,207,110,.8),0 0 14px 2px rgba(241,207,110,.3);border-color:#f1cf6e}
 #app:not(.mob) #menu .pchip:hover{box-shadow:0 0 0 1.5px rgba(241,207,110,.7),0 0 16px 3px rgba(241,207,110,.28)}
 }
+/* computer only: the same soft yellow glow on every card and button the mouse points at */
+@media (hover:hover){
+#app:not(.mob) .bnav button,#app:not(.mob) .gpk,#app:not(.mob) .shi,#app:not(.mob) .bpc,#app:not(.mob) .chc,#app:not(.mob) .gcus,#app:not(.mob) .avg button,#app:not(.mob) .lsk button,#app:not(.mob) .actabs button,#app:not(.mob) .btn,#app:not(.mob) .chip,#app:not(.mob) .wt,#app:not(.mob) .fc,#app:not(.mob) .acst div,#app:not(.mob) .lbt>div[data-a]{transition:box-shadow .18s ease,border-color .18s ease,transform .18s ease}
+#app:not(.mob) .gpk:hover,#app:not(.mob) .shi:hover,#app:not(.mob) .bpc:hover,#app:not(.mob) .chc:hover,#app:not(.mob) .gcus:hover,#app:not(.mob) .wt:hover,#app:not(.mob) .fc:hover{box-shadow:0 0 0 2px rgba(241,207,110,.8),0 0 22px 4px rgba(241,207,110,.32);border-color:#f1cf6e;transform:translateY(-2px)}
+#app:not(.mob) .bnav button:hover,#app:not(.mob) .actabs button:hover{box-shadow:0 0 0 1.5px rgba(241,207,110,.75),0 0 16px 3px rgba(241,207,110,.3)}
+#app:not(.mob) .btn:not(:disabled):hover,#app:not(.mob) .chip:hover,#app:not(.mob) .avg button:hover,#app:not(.mob) .lsk button:hover,#app:not(.mob) .lbt>div[data-a]:hover{box-shadow:0 0 0 1.5px rgba(241,207,110,.75),0 0 14px 2px rgba(241,207,110,.3)}
+}

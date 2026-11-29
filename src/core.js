@@ -21,14 +21,14 @@ const PKEYS=Object.keys(PERS);
 const DIFF=[{grow:.5,gold:.6,hate:-1},{grow:.8,gold:.8,hate:-.3},{grow:1,gold:1,hate:.2},{grow:1.35,gold:1.35,hate:.7}];
 const SEAS=[{spd:1,cost:1,grow:1.3,gold:1},{spd:.82,cost:1,grow:1,gold:1},{spd:1,cost:1,grow:1,gold:1.4},{spd:1.4,cost:1.25,grow:.7,gold:.9}];
 // battle pass: opens at 10,000 experience, then one tier every 1,000; each tier unlocks a land pattern or a building style
-const PASS_AT=10000,PASS_STEP=1000,PATS=['stripes','dots','checker','grid','waves','chevron','bricks','stars','diamonds','zigzag','scales','runes','arab','lattice'],BLDS=['gold','stone','neon','royal','ice','obsidian','fire','jade','crimson','silver','sapphire','legend','goldlux','onyx'];
+const PASS_AT=10000,PASS_STEP=1000,PATS=['stripes','dots','checker','grid','waves','chevron','bricks','stars','diamonds','zigzag','scales','runes','arab','lattice','crowns'],BLDS=['gold','stone','neon','royal','ice','obsidian','fire','jade','crimson','silver','sapphire','legend','goldlux','onyx'];
 // premium store skins (bought with gems): they repaint your whole realm, its pattern, borders and buildings
-const LUX={gold:{f:[190,136,34],p:[226,182,88],b:[255,251,232],pat:'arab',bld:'goldlux',css:'#f3d27a'},night:{f:[14,14,16],p:[62,62,70],b:[255,255,255],pat:'lattice',bld:'onyx',css:'#ffffff'}},LUXK=Object.keys(LUX);
+const LUX={gold:{f:[88,16,30],p:[214,166,64],b:[255,214,105],pat:'crowns',bld:'goldlux',css:'#f1c24c'},night:{f:[14,14,16],p:[62,62,70],b:[255,255,255],pat:'lattice',bld:'onyx',css:'#ffffff'}},LUXK=Object.keys(LUX);
 // what the store sells and for how many gems (the server keeps its own copy of the prices)
 const SHOP=[['lux','gold',300],['lux','night',300],['pf','emperor',100],['pf','shadow',100]];
 const PASS=[['pat','stripes'],['bld','gold'],['pat','dots'],['bld','stone'],['pat','checker'],['bld','neon'],['pat','grid'],['bld','royal'],['pat','waves'],['bld','ice'],['pat','chevron'],['bld','obsidian'],['pat','bricks'],['bld','fire'],['pat','stars'],['bld','jade'],['pat','diamonds'],['bld','crimson'],['pat','zigzag'],['bld','silver']];
 // building styles: fill, rim, shape, glow
-const BSTY={goldlux:{f:'#2a1a05',s:'#ffd56b',sh:'c',gl:'rgba(255,214,120,1)'},onyx:{f:'#5a6272',s:'#ffffff',sh:'hex',gl:'rgba(255,255,255,.95)'},gold:{f:'#d9a93c',s:'#fff1c2',sh:'c',gl:'rgba(255,214,120,.9)'},stone:{f:'#8b877f',s:'#3b3833',sh:'hex'},neon:{f:'#0d1828',s:'#3ff0ff',sh:'c',gl:'rgba(63,240,255,.95)'},royal:{f:'#6a3c9e',s:'#ffd36b',sh:'c'},ice:{f:'#4fa6dc',s:'#e9f8ff',sh:'hex',gl:'rgba(190,235,255,.8)'},obsidian:{f:'#1c1a22',s:'#a586ff',sh:'oct'},fire:{f:'#d2461c',s:'#ffd166',sh:'c',gl:'rgba(255,140,40,.95)'},jade:{f:'#2e9e6e',s:'#d6ffe9',sh:'hex',gl:'rgba(120,255,190,.8)'},crimson:{f:'#8e1b2c',s:'#ffb3bd',sh:'oct'},silver:{f:'#b9c2cc',s:'#ffffff',sh:'c',gl:'rgba(230,240,255,.9)'},sapphire:{f:'#1f4fb8',s:'#9fd4ff',sh:'hex',gl:'rgba(90,170,255,.95)'},legend:{f:'#2a0f3d',s:'#ffd86b',sh:'oct',gl:'rgba(255,200,90,1)'}};
+const BSTY={goldlux:{f:'#d9a93c',s:'#fff3c4',sh:'c',gl:'rgba(255,214,120,1)'},onyx:{f:'#5a6272',s:'#ffffff',sh:'hex',gl:'rgba(255,255,255,.95)'},gold:{f:'#d9a93c',s:'#fff1c2',sh:'c',gl:'rgba(255,214,120,.9)'},stone:{f:'#8b877f',s:'#3b3833',sh:'hex'},neon:{f:'#0d1828',s:'#3ff0ff',sh:'c',gl:'rgba(63,240,255,.95)'},royal:{f:'#6a3c9e',s:'#ffd36b',sh:'c'},ice:{f:'#4fa6dc',s:'#e9f8ff',sh:'hex',gl:'rgba(190,235,255,.8)'},obsidian:{f:'#1c1a22',s:'#a586ff',sh:'oct'},fire:{f:'#d2461c',s:'#ffd166',sh:'c',gl:'rgba(255,140,40,.95)'},jade:{f:'#2e9e6e',s:'#d6ffe9',sh:'hex',gl:'rgba(120,255,190,.8)'},crimson:{f:'#8e1b2c',s:'#ffb3bd',sh:'oct'},silver:{f:'#b9c2cc',s:'#ffffff',sh:'c',gl:'rgba(230,240,255,.9)'},sapphire:{f:'#1f4fb8',s:'#9fd4ff',sh:'hex',gl:'rgba(90,170,255,.95)'},legend:{f:'#2a0f3d',s:'#ffd86b',sh:'oct',gl:'rgba(255,200,90,1)'}};
 // skins earned by level, not by the season
 const LVSK=[[25,'pat','scales'],[50,'bld','sapphire'],[75,'pat','runes'],[100,'bld','legend']];
 // whether a land pattern colours tile (x,y)
@@ -37,6 +37,8 @@ function patOn(k,x,y){switch(k){case'stripes':return(x+y)%6<2;case'dots':return 
   case'diamonds':return(Math.abs(x%8-4)+Math.abs(y%8-4))===3;case'zigzag':return(y+(x%8<4?x%8:7-x%8))%6<2;
   case'stars':{const a=x%9,b=y%9;return(a===4&&b>=3&&b<=5)||(b===4&&a>=3&&a<=5);}
   case'scales':{const r=y%6,c=(x+((y/6|0)&1)*3)%6;return r===0?c!==3:(r<3&&(c===r||c===6-r));}
+  // small gold crowns in staggered rows
+  case'crowns':{const r=Math.floor(y/7),cx=(((x+(r&1?4:0))%8)+8)%8,cy=((y%7)+7)%7;if(cx<1||cx>5||cy<2||cy>4)return false;const lx=cx-1;return cy===2?(lx===0||lx===2||lx===4):true;}
   case'arab':{const a=((x%14)+14)%14-7,b=((y%14)+14)%14-7,A=Math.abs(a),B=Math.abs(b);return A+B===5||(Math.max(A,B)===4&&(a===0||b===0||A===B))||(A<=1&&B<=1);}
   case'lattice':{const a=((x%12)+12)%12,b=((y%12)+12)%12;return a===b||a===11-b||((a===5||a===6)&&(b===0||b===11))||((b===5||b===6)&&(a===0||a===11));}
   case'runes':{const a=x%10,b=y%10;return(a===2&&b>=2&&b<=7)||(b===2&&a>=2&&a<=6)||(a===6&&b>=4&&b<=7)||(b===7&&a>=6&&a<=8);}}return false;}
