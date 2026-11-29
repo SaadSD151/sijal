@@ -644,8 +644,8 @@ function callArms(g,a,target,only){
 }
 
 // ── economy, seasons, world ──
-// the army refills at three times the pace its ceiling alone would give (the ceiling comes from cities only)
-const GROW_PACE=3;
+// the army refills at one and a half times the pace its ceiling alone would give (the ceiling comes from cities only)
+const GROW_PACE=1.5;
 // tribes boom at the start (big armies, fast growth, wide land), then their ceiling drops and they shrink into easy prey
 const TRIBE_BOOM=1500;
 function economy(g){
