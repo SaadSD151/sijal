@@ -10,7 +10,7 @@ function newGame(o){
     for(let i=0;i<N;i++){const t=M.ter[i];if(t<2)continue;const e=Math.max(0,M.elev[i]),h=Math.min(1,e/hh),b=h*h;
       mv[i]=t===2?1.2*(1+.85*b):t===3?1.6*(1+.5*b):t===4?1.5*(1+.6*b):t===7?2*(1+.5*b):t===5?2.3+1.2*Math.min(1,Math.max(0,(e-hh)/Math.max(1e-6,hm-hh))):4.5+2*Math.min(1,Math.max(0,(e-hm)/(top-hm)));}
     M.mv=mv;}
-  const g={o,M,W:M.W,H:M.H,N,tick:0,rng:mulberry32((o.seed^0x9e3779b9)>>>0),owner:new Uint8Array(N),fall:new Int32Array(N),fgen:new Uint8Array(N),structAt:new Int16Array(N),
+  const g={o,M,W:M.W,H:M.H,N,tick:0,rng:mulberry32((o.seed^0x9e3779b9)>>>0),owner:new (N>900000?Uint16Array:Uint8Array)(N),NM:N>900000?640:256,fall:new Int32Array(N),fgen:new Uint8Array(N),structAt:new Int16Array(N),
     nations:[null],structs:[],attacks:[],boats:[],missiles:[],pending:[],proposals:[],trades:[],trains:[],rails:[],fills:[],tanks:[],ruins:[],fallList:[],dirty:[],ev:[],snaps:[],snapEvery:40,aid:0,
     season:0,sSpd:1,sCost:1,sGrow:1.3,sGold:1,nextEvent:1100,over:null,started:false,hegemon:0,coalition:0,human:0,
     q:new Int32Array(N),prev:new Int32Array(N),lab:new Int32Array(N),nb:null,diff:DIFF[o.diff==null?1:o.diff],ncity:[],ncDirty:true,used:M.used,grace:[1500,900,450,150][o.diff==null?1:o.diff]};
@@ -23,7 +23,7 @@ function emit(g,t,d){d=d||{};d.t=t;d.tick=g.tick;g.ev.push(d);}
 function addNation(g,p){
   const id=g.nations.length,n={id,nameIdx:p.nameIdx,color:p.color,human:!!p.human,fac:p.fac,pers:p.pers||'conq',alive:true,spawned:false,
     troops:8000,gold:150,tiles:0,val:0,maxT:20000,income:5,era:1,cap:null,
-    att:new Float32Array(192),ally:new Uint8Array(192),allyAt:new Int32Array(192),allyUntil:new Int32Array(192),allyRen:new Uint8Array(192),allyWarn:new Uint8Array(192),truce:new Int32Array(192),lastHit:new Int32Array(192).fill(-9999),lastAtk:new Int32Array(192).fill(-9999),pg:new Float32Array(192),emb:new Uint8Array(192),embAll:0,emo:0,emoT:0,emoAt:-999,pAsk:new Int32Array(192).fill(-9999),lastHitAny:-9999,
+    att:new Float32Array(g.NM),ally:new Uint8Array(g.NM),allyAt:new Int32Array(g.NM),allyUntil:new Int32Array(g.NM),allyRen:new Uint8Array(g.NM),allyWarn:new Uint8Array(g.NM),truce:new Int32Array(g.NM),lastHit:new Int32Array(g.NM).fill(-9999),lastAtk:new Int32Array(g.NM).fill(-9999),pg:new Float32Array(g.NM),emb:new Uint8Array(g.NM),embAll:0,emo:0,emoT:0,emoAt:-999,pAsk:new Int32Array(g.NM).fill(-9999),lastHitAny:-9999,
     blitz:0,wall:0,collapse:0,ultAt:500,ultN:0,mSpd:1,mAtk:1,mDef:1,up:{sol:0,tank:0,air:0,nav:0,def:0},cx:0,cy:0,x0:0,y0:0,x1:0,y1:0,coast:0,defS:[],defDirty:true,
     cnt:{city:0,fort:0,port:0,factory:0,camp:0,coast:0,silo:0,shield:0,mon:0},bc:{},mon:null,
     ai:{nextBuild:40+id*3,nextDip:30+id*5,nextWar:120+g.rng()*150,nextNaval:300+g.rng()*300,nextMsl:0,focus:0,focusUntil:0,last:0,propAt:-999},
@@ -41,8 +41,8 @@ function setupNations(g){
   }
   // minor tribes: weak villages scattered over the map, easy prey for whoever reaches them first
   // 'auto': enough tribes to fill the map, about one per 450 tiles of land, up to the most realms a game can hold
-  const mc=o.minors==null?60:o.minors==='auto'?Math.max(120,Math.min(250-g.nations.length,Math.round(g.M.land/450))):o.minors,tn=shuffle([...Array(600).keys()],rng);
-  for(let b=0;b<mc&&g.nations.length<251;b++){const i=pickSpawn(g,mc>180?5:mc>90?6:8);if(i<0)break;
+  const mc=o.minors==null?60:o.minors==='auto'?Math.max(120,Math.min(g.NM-6-g.nations.length,Math.round(g.M.land/450))):o.minors,tn=shuffle([...Array(600).keys()],rng);
+  for(let b=0;b<mc&&g.nations.length<g.NM-5;b++){const i=pickSpawn(g,mc>180?5:mc>90?6:8);if(i<0)break;
     const n=addNation(g,{fac:'merchants',pers:'sage',color:[135+((rng()*50)|0),125+((rng()*45)|0),105+((rng()*45)|0)],nameIdx:-2});n.minor=true;n.tribe=tn[b];n.ai.nextWar=60+rng()*120;n.troops=2500;spawn(g,n,i);n.cap.level=1;}
   if(o.mod==='hard')for(const n of g.nations)if(n&&!n.human&&!n.minor)n.troops*=2.5;
   // challenge 'titan': one realm starts as a giant (six times the army, rich, a step ahead in age)
@@ -603,12 +603,14 @@ function callArms(g,a,target,only){
 }
 
 // ── economy, seasons, world ──
+// the army refills at three times the pace its ceiling alone would give (the ceiling comes from cities only)
+const GROW_PACE=3;
 function economy(g){
   const now=g.tick;for(const n of g.nations){if(!n||!n.alive)continue;const f=FAC[n.fac];
     // a realm without a capital crowns its first city again, built or taken
     if(!n.cap&&n.spawned&&now%10===0){let best=null;for(const c of g.structs)if(!c.dead&&c.type==='city'&&c.owner===n.id&&(!best||c.level>best.level))best=c;if(best){best.capital=true;n.cap=best;n.defDirty=true;}}
     const U=n.up||(n.up={sol:0,tank:0,air:0,nav:0,def:0});n.mSpd=(f.spd||1)*(now<n.blitz?.5:1)/(1+.12*U.air);n.mAtk=(1+.08*(n.era-1))*(now<n.blitz?1.25:1)*(1+.1*U.tank);n.mDef=(f.def||1)*(now<n.wall?2.5:1)*(now<n.collapse?.55:1)*(now<(n.traitor|0)?BETRAY_DEF:1)*(1+.1*(U.def|0));
-    const x=clamp(n.troops/n.maxT,.04,2),xg=n.human||n.minor?x:Math.max(x,.2);let gr=x<1?n.maxT*.0046*xg*(1-xg):-(n.troops-n.maxT)*.02;
+    const x=clamp(n.troops/n.maxT,.04,2),xg=n.human||n.minor?x:Math.max(x,.2);let gr=x<1?n.maxT*GROW_PACE*.0046*xg*(1-xg):-(n.troops-n.maxT)*.02;
     if(gr>0)gr*=(1+.15*(n.up?n.up.sol:0))*(f.grow||1)*g.sGrow*(n.human?1:g.diff.grow)*(n.minor?.45:1)*(1-clamp((n.tiles/g.M.land-.2)*1.6,0,.6));
     n.troops+=gr;n.gold+=n.income/TPS;
     // custom-battle cheats for the player (solo only, never online)
@@ -759,7 +761,7 @@ function checkOver(g){
   if(g.over)emit(g,'over',g.over);
 }
 function snapshot(g){
-  const W=g.W,dv=g.N>250000?4:g.N>120000?3:2,w=(W/dv)|0,h=(g.H/dv)|0,s=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)s[y*w+x]=g.owner[y*dv*W+x*dv];
+  const W=g.W,dv=g.N>250000?4:g.N>120000?3:2,w=(W/dv)|0,h=(g.H/dv)|0,s=new g.owner.constructor(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)s[y*w+x]=g.owner[y*dv*W+x*dv];
   g.snaps.push(s);if(g.snaps.length>360){g.snaps=g.snaps.filter((_,i)=>i%2===0);g.snapEvery*=2;}
 }
 // fire spreads by the ground it is on: slowly over grass, fast through forest (but never the whole forest), a little on hills,

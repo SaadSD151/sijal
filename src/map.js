@@ -16,8 +16,10 @@ function* genMapSteps(o){
   const W=o.w,H=o.h,N=W*H,rng=mulberry32(o.seed),fbm=makeNoise(o.seed*7+13),fb2=makeNoise(o.seed*31+7);
   const elev=new Float32Array(N),ter=new Uint8Array(N),val=new Float32Array(N),moist=new Float32Array(N),T=o.type||'continents',asp=W/H;
   const F={continents:2.4,pangaea:2.2,islands:4,inner:2.7,twin:2.5,shores:3.4,crescent:2.6,straits:2.5,lakes:3.6,flat:2.2,highlands:3}[T]||2.5;
+  // bigger maps hold more of the world (more continents and coasts), not the same world drawn finer
+  const SC=RT||T==='sandbox'||o.thumb?1:Math.max(1,H/340);
   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
-    const u=x/H,v=y/H,nx=x/W,ny=y/H,wx=fb2(u*1.7+5.2,v*1.7+1.3,3)*.4,wy=fb2(u*1.7+9.1,v*1.7+7.7,3)*.4;
+    const u=x/H*SC,v=y/H*SC,nx=x/W,ny=y/H,wx=fb2(u*1.7+5.2,v*1.7+1.3,3)*.4,wy=fb2(u*1.7+9.1,v*1.7+7.7,3)*.4;
     let e=T==='sandbox'?.3+fbm(u*9,v*9,2)*.015:fbm((u+wx)*F,(v+wy)*F,6);
     const cx=(nx-.5)*2,cy=(ny-.5)*2,rc=hyp(cx,cy)/1.2,ed=Math.min(Math.min(nx,1-nx)*asp,Math.min(ny,1-ny));
     if(T==='pangaea')e=e*.75+(.55-rc)*.8;else if(T==='inner')e=e*.7+(rc-.45)*.75;else if(T==='twin')e=e*.8-bump(nx-.5,.008)*.8;
@@ -52,7 +54,7 @@ function* genMapSteps(o){
   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
     if(x===0&&y%Math.max(1,(H/4)|0)===0&&y)yield .7+.04*y/H;
     const e=elev[i];if(!land[i]){ter[i]=e>-.05?1:0;continue;}landN++;
-    const u=x/H,v=y/H,m=moist[i];let temp=(y/H)*.9+.05+fb2(u*2+80,v*2+33,3)*.35-(e/hmax)*.2;
+    const u=x/H*SC,v=y/H*SC,m=moist[i];let temp=(y/H)*.9+.05+fb2(u*2+80,v*2+33,3)*.35-(e/hmax)*.2;
     // real map: snow toward the poles, deserts in the dry belts, green near the equator
     if(RT){const al=Math.abs(RT.lat[1]-(y+.5)/H*(RT.lat[1]-RT.lat[0]))+fb2(u*2+80,v*2+33,3)*6;temp=al>58?.2:al>14&&al<33?.75:.45;}
     ter[i]=T==='sandbox'?2:e>=hMnt?6:e>=hHill?5:temp<.26?7:(temp>.6&&(m<.03||RT&&m<.35))?4:m>.07?3:2;
@@ -89,7 +91,7 @@ function* genMapSteps(o){
   if(T!=='flat'&&T!=='sandbox'&&landN){let sv=0;for(let i=0;i<N;i++)if(land[i])sv+=val[i];const k=.9*landN/sv;if(sv>0)for(let i=0;i<N;i++)if(land[i])val[i]*=k;}
   yield .92;
   // neutral cities
-  const cities=[],used=new Set(),nc=T==='sandbox'?0:clamp(Math.round(landN/1700),5,60);
+  const cities=[],used=new Set(),nc=T==='sandbox'?0:clamp(Math.round(landN/1700),5,Math.min(280,Math.round(60*SC*SC)));
   for(let t=0;t<nc*120&&cities.length<nc;t++){
     const x=4+(rng()*(W-8))|0,y=4+(rng()*(H-8))|0,i=y*W+x,tt=ter[i];if(tt<2||tt===6)continue;
     if(rng()>(cd[i]<=2?.5:0)+(riv[i]?.4:0)+T_VAL[tt]*.5+.12)continue;
