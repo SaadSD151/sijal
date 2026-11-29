@@ -7,19 +7,19 @@ function* genMapSteps(o){
   const F={continents:2.4,pangaea:2.2,islands:4,inner:2.7,twin:2.5,shores:3.4,crescent:2.6,straits:2.5,lakes:3.6,flat:2.2,highlands:3}[T]||2.5;
   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
     const u=x/H,v=y/H,nx=x/W,ny=y/H,wx=fb2(u*1.7+5.2,v*1.7+1.3,3)*.4,wy=fb2(u*1.7+9.1,v*1.7+7.7,3)*.4;
-    let e=fbm((u+wx)*F,(v+wy)*F,6);
+    let e=T==='sandbox'?.3+fbm(u*9,v*9,2)*.015:fbm((u+wx)*F,(v+wy)*F,6);
     const cx=(nx-.5)*2,cy=(ny-.5)*2,rc=hyp(cx,cy)/1.2,ed=Math.min(Math.min(nx,1-nx)*asp,Math.min(ny,1-ny));
     if(T==='pangaea')e=e*.75+(.55-rc)*.8;else if(T==='inner')e=e*.7+(rc-.45)*.75;else if(T==='twin')e=e*.8-bump(nx-.5,.008)*.8;
     else if(T==='shores')e=e*.95+(.5-rc)*.35;else if(T==='crescent')e=e*.6+(.26-Math.abs(hyp(cx+.35,cy*.9)-.78))*1.3;
     else if(T==='straits')e=e*.8-bump(ny-.34,.0032)*.8-bump(ny-.67,.0032)*.8;else if(T==='lakes')e=e*.9+(.6-rc)*.3;
-    if(T==='highlands')e=Math.abs(e)*1.25+fbm(u*6+3,v*6+9,4)*.25;else if(T==='flat')e*=.3;
+    if(T==='highlands')e=Math.abs(e)*1.25+fbm(u*6+3,v*6+9,4)*.25;else if(T==='flat')e*=.3;else if(T==='sandbox'){elev[i]=e;moist[i]=.05;if(x===W-1&&y%Math.max(1,(H/10)|0)===0)yield .62*y/H;continue;}
     elev[i]=T==='flat'||T==='highlands'?e:e-(1-smooth(0,.09,ed))*1.5;moist[i]=fb2(u*3+40,v*3+17,4);
     if(x===W-1&&y%Math.max(1,(H/10)|0)===0)yield .62*y/H;
   }
-  const ratio={continents:.54,pangaea:.6,islands:.42,inner:.53,twin:.53,shores:.53,crescent:.47,straits:.56,lakes:.75,flat:1,highlands:1}[T]||.45;
+  const ratio={continents:.54,pangaea:.6,islands:.42,inner:.53,twin:.53,shores:.53,crescent:.47,straits:.56,lakes:.75,flat:1,highlands:1,sandbox:1}[T]||.45;
   const srt=Float32Array.from(elev).sort(),L0=Math.min(N-1,Math.floor(N*(1-ratio))),sea=srt[L0]-(ratio>=1?1e-6:0),LN=N-L0;
   // no-sea worlds: flat ground has no hills at all; highlands are half hills, a fifth peaks
-  const HQ=T==='flat'?[2,2]:T==='highlands'?[.55,.88]:[.74,.9],hHill=srt[Math.min(N-1,L0+Math.floor(LN*HQ[0]))]-sea+(T==='flat'?1e9:0),hMnt=srt[Math.min(N-1,L0+Math.floor(LN*HQ[1]))]-sea+(T==='flat'?1e9:0),hmax=srt[N-1]-sea;
+  const HQ=T==='flat'||T==='sandbox'?[2,2]:T==='highlands'?[.55,.88]:[.74,.9],hHill=srt[Math.min(N-1,L0+Math.floor(LN*HQ[0]))]-sea+(T==='flat'||T==='sandbox'?1e9:0),hMnt=srt[Math.min(N-1,L0+Math.floor(LN*HQ[1]))]-sea+(T==='flat'||T==='sandbox'?1e9:0),hmax=srt[N-1]-sea;
   for(let i=0;i<N;i++)elev[i]-=sea;
   yield .64;
   // remove specks & ponds, mark open water
@@ -38,7 +38,7 @@ function* genMapSteps(o){
     if(x===0&&y%Math.max(1,(H/4)|0)===0&&y)yield .7+.04*y/H;
     const e=elev[i];if(!land[i]){ter[i]=e>-.05?1:0;continue;}landN++;
     const u=x/H,v=y/H,temp=(y/H)*.9+.05+fb2(u*2+80,v*2+33,3)*.35-(e/hmax)*.2,m=moist[i];
-    ter[i]=e>=hMnt?6:e>=hHill?5:temp<.26?7:(temp>.6&&m<.03)?4:m>.07?3:2;
+    ter[i]=T==='sandbox'?2:e>=hMnt?6:e>=hHill?5:temp<.26?7:(temp>.6&&m<.03)?4:m>.07?3:2;
   }
   yield .74;
   // distance from land tiles to water
@@ -56,7 +56,7 @@ function* genMapSteps(o){
     while(qh<qt){const c=q[qh++],x=c%W;for(const n of[x>0?c-1:-1,x<W-1?c+1:-1,c>=W?c-W:-1,c<N-W?c+W:-1])if(n>=0&&land[n]&&!lid[n]){lid[n]=nl;q[qt++]=n;}}}
   yield .84;
   // rivers: steepest descent from the highlands to the sea
-  const riv=new Uint8Array(N),rivers=[],want=T==='flat'?0:T==='highlands'?Math.min(40,Math.round(landN/2500)+6):Math.round(landN/2000)+2,noSea=T==='flat'||T==='highlands';
+  const riv=new Uint8Array(N),rivers=[],want=T==='flat'||T==='sandbox'?0:T==='highlands'?Math.min(40,Math.round(landN/2500)+6):Math.round(landN/2000)+2,noSea=T==='flat'||T==='highlands'||T==='sandbox';
   for(let t=0;t<want*10&&rivers.length<want;t++){
     let i=-1;for(let k=0;k<50;k++){const j=(rng()*N)|0;if(land[j]&&elev[j]>hHill*.85&&!riv[j]){i=j;break;}}if(i<0)continue;
     const path=[i],seen=new Set([i]);let ok=false;
@@ -69,7 +69,7 @@ function* genMapSteps(o){
   for(let i=0;i<N;i++)if(land[i])val[i]=T_VAL[ter[i]]+(riv[i]?.35:0);
   yield .92;
   // neutral cities
-  const cities=[],used=new Set(),nc=clamp(Math.round(landN/1700),5,60);
+  const cities=[],used=new Set(),nc=T==='sandbox'?0:clamp(Math.round(landN/1700),5,60);
   for(let t=0;t<nc*120&&cities.length<nc;t++){
     const x=4+(rng()*(W-8))|0,y=4+(rng()*(H-8))|0,i=y*W+x,tt=ter[i];if(tt<2||tt===6)continue;
     if(rng()>(cd[i]<=2?.5:0)+(riv[i]?.4:0)+T_VAL[tt]*.5+.12)continue;
