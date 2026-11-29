@@ -977,7 +977,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 </div>
 <script>
 (function(){"use strict";
-const BUILD_ID='b8b744fc0a';
+const BUILD_ID='c6dae35eb1';
 // ── SIJAL · core: constants, utilities, shared data ──
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
@@ -4337,7 +4337,7 @@ const TUT=[
   {k:'ratio',hl:['#ratio','[data-a^="sh:atk"]','#dkP']},
   {k:'expand',hl:['#ratio'],ok:(g,me)=>me.tiles>(UI.tut.base||0)+120,go:(g,me)=>{UI.tut.base=me.tiles;}},
   {k:'amode',hl:['#amode','#dkR']},
-  {k:'city',hl:['#bb_city','[data-a="sh:build"]'],ok:(g,me)=>g.structs.some(s=>!s.dead&&s.owner===me.id&&s.type==='city'&&!s.capital),go:(g,me)=>{me.gold=Math.max(me.gold,buildCost(g,me,'city')+50);}},
+  {k:'city',hl:['#bb_city','[data-a="sh:build"]'],ok:(g,me)=>(me.bc.city|0)>(UI.tut.bc0|0),go:(g,me)=>{UI.tut.bc0=me.bc.city|0;me.gold=Math.max(me.gold,buildCost(g,me,'city')+50);}},
   {k:'attack',ok:(g,me)=>g.attacks.some(k=>k.a===me.id&&k.d>0)},
   {k:'lb',hl:['#lb','#bLb']},
   {k:'card',hl:['#lb','#bLb'],ok:(g,me)=>UI.sel&&UI.sel!==me.id},

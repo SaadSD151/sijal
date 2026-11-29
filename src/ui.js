@@ -1034,7 +1034,7 @@ const TUT=[
   {k:'ratio',hl:['#ratio','[data-a^="sh:atk"]','#dkP']},
   {k:'expand',hl:['#ratio'],ok:(g,me)=>me.tiles>(UI.tut.base||0)+120,go:(g,me)=>{UI.tut.base=me.tiles;}},
   {k:'amode',hl:['#amode','#dkR']},
-  {k:'city',hl:['#bb_city','[data-a="sh:build"]'],ok:(g,me)=>g.structs.some(s=>!s.dead&&s.owner===me.id&&s.type==='city'&&!s.capital),go:(g,me)=>{me.gold=Math.max(me.gold,buildCost(g,me,'city')+50);}},
+  {k:'city',hl:['#bb_city','[data-a="sh:build"]'],ok:(g,me)=>(me.bc.city|0)>(UI.tut.bc0|0),go:(g,me)=>{UI.tut.bc0=me.bc.city|0;me.gold=Math.max(me.gold,buildCost(g,me,'city')+50);}},
   {k:'attack',ok:(g,me)=>g.attacks.some(k=>k.a===me.id&&k.d>0)},
   {k:'lb',hl:['#lb','#bLb']},
   {k:'card',hl:['#lb','#bLb'],ok:(g,me)=>UI.sel&&UI.sel!==me.id},
