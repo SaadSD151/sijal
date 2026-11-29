@@ -51,6 +51,39 @@ export async function makeOrder(env, body) {
   const j = await r.json(); return j && j.id ? json({ ok: true, id: j.id }) : json({ ok: false, why: 'paypal' }, 502);
 }
 
+// ── gems (جواهر), the store's currency: bought with PayPal; only this server writes a player's balance (gems/<uid>) ──
+// fixed packs give a bonus; any other whole amount from $1 to $100 gives 100 gems a dollar
+const GEM_PACKS = { 5: 500, 10: 1050, 20: 2300, 50: 6300, 100: 15800 };
+export const gemsFor = usd => Math.max(GEM_PACKS[usd] || 0, usd * 100);
+const okUsd = v => Number.isInteger(v) && v >= 1 && v <= 100;
+export async function gemOrder(env, body) {
+  const usd = +body.usd; if (!okUsd(usd)) return json({ ok: false, why: 'amount' }, 400);
+  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const at = await ppToken(env);
+  const r = await fetch(ppBase(env) + '/v2/checkout/orders', { method: 'POST', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/json' },
+    body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: usd.toFixed(2) }, custom_id: uid, description: 'Sijal - ' + gemsFor(usd) + ' gems' }] }) });
+  const j = await r.json(); return j && j.id ? json({ ok: true, id: j.id }) : json({ ok: false, why: 'paypal' }, 502);
+}
+export async function gemClaim(env, body) {
+  const order = String(body.order || ''), tok = String(body.tok || '');
+  if (!/^[A-Z0-9]{8,40}$/.test(order) || !tok) return json({ ok: false, why: 'bad' }, 400);
+  const uid = await whoIs(tok); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const used = await db(env, '/paid/' + order); if (used) return json({ ok: used === uid, why: used === uid ? 'done' : 'used' }, used === uid ? 200 : 409);
+  const at = await ppToken(env), H = { authorization: 'Bearer ' + at, 'content-type': 'application/json' };
+  let o = await (await fetch(ppBase(env) + '/v2/checkout/orders/' + order, { headers: H })).json();
+  if (o && o.status === 'APPROVED') o = await (await fetch(ppBase(env) + '/v2/checkout/orders/' + order + '/capture', { method: 'POST', headers: H, body: '{}' })).json();
+  const pu = o && o.purchase_units && o.purchase_units[0], cap = pu && pu.payments && pu.payments.captures && pu.payments.captures[0];
+  if (!o || o.status !== 'COMPLETED' || !cap || cap.status !== 'COMPLETED') return json({ ok: false, why: 'unpaid' }, 402);
+  const usd = Math.round(+cap.amount.value);
+  if (cap.amount.currency_code !== 'USD' || !okUsd(usd) || Math.abs(+cap.amount.value - usd) > 0.001) return json({ ok: false, why: 'amount' }, 402);
+  if ((pu.custom_id || cap.custom_id) !== uid) return json({ ok: false, why: 'owner' }, 403);
+  const n = gemsFor(usd);
+  await db(env, '/paid/' + order, { method: 'PUT', body: JSON.stringify(uid) });
+  await db(env, '/gems/' + uid, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: n } }) });
+  await db(env, '/gemlog/' + uid + '/' + order, { method: 'PUT', body: JSON.stringify({ usd, n, ts: { '.sv': 'timestamp' } }) });
+  return json({ ok: true, n });
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
@@ -64,6 +97,10 @@ export default {
     if (u.pathname === '/api/pass' && req.method === 'POST') {
       if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET || !env.FIREBASE_DB_SECRET) return json({ ok: false, why: 'setup' }, 503);
       try { return await claimPass(env, await req.json()); } catch (e) { return json({ ok: false, why: 'error' }, 500); }
+    }
+    if ((u.pathname === '/api/gem-order' || u.pathname === '/api/gem-claim') && req.method === 'POST') {
+      if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET || (u.pathname === '/api/gem-claim' && !env.FIREBASE_DB_SECRET)) return json({ ok: false, why: 'setup' }, 503);
+      try { const b = await req.json(); return await (u.pathname === '/api/gem-order' ? gemOrder(env, b) : gemClaim(env, b)); } catch (e) { return json({ ok: false, why: 'error' }, 500); }
     }
     if (u.pathname.startsWith('/api/')) return json({ ok: false, why: 'nope' }, 404);
     return env.ASSETS.fetch(req);
