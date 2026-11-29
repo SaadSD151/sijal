@@ -927,3 +927,5 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 #tutblock{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.12);touch-action:none}#tut{z-index:9!important}.tuthl{z-index:8!important}
 /* the tutorial stays readable above the build/weapons sheets */
 #tut{z-index:20!important}#sheet .tuthl{z-index:2!important}
+/* while the realm step runs, the realm picker sits under the tutorial panel */
+#fpick.tuthl{outline-offset:2px}.mob #app:has(#fpick:not([hidden])) #tut,#app.mob:has(#fpick:not([hidden])) #tut{top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px))}#app:not(.mob):has(#fpick:not([hidden])) #tut{top:auto;bottom:178px;left:50%;right:auto;transform:translateX(-50%)}

@@ -548,7 +548,7 @@ function renderNews(latest){
   $('#help').innerHTML=`<h2>${t(latest?'newsNew':'news')}</h2><div class="nl">${L.map(e=>`<div><b>${t('ver')} ${e.v}</b><small dir="ltr">${e.d}</small><ul>${(e[UI.lang]||e.ar).map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div><div class="row"><button class="btn big" data-a="menu">${t('ok')}</button></div>`;
 }
 function renderFac(){
-  const e=$('#fpick'),p=UI.prof;{const ap=$('#app');if(ap)ap.classList.toggle('spawning',UI.phase==='spawn');}if(!e)return;e.hidden=UI.phase!=='spawn'||!!UI.tut;if(e.hidden)return;
+  const e=$('#fpick'),p=UI.prof;{const ap=$('#app');if(ap)ap.classList.toggle('spawning',UI.phase==='spawn');}if(!e)return;e.hidden=UI.phase!=='spawn'||!!(UI.tut&&TUT[UI.tut.i].k!=='fac');if(e.hidden)return;
   // a compact grid: an icon and a name per realm, and only the chosen one's main perk underneath
   const FI={hawks:'🦅',bastion:'🏰',merchants:'💰',mariners:'⚓',scholars:'📜',horde:'🐺'};
   e.innerHTML=`<h4>${t('faction')}</h4><div class="fgrid">${FKEYS.map(f=>`<button class="fc${p.fac===f?' on':''}" data-a="fac:${f}" style="--fc:${FAC[f].c}"><span>${FI[f]||'⚑'}</span><b>${t('f_'+f)}</b></button>`).join('')}</div><div class="fdet" style="--fc:${FAC[p.fac].c}"><div><small>✨ ${t('fPerk')}</small><b>${t('fp_'+p.fac)}</b></div><div><small>⚡ ${t('fUlt')}: <y>${t('fu_'+p.fac)}</y></small><b>${t('fd_'+p.fac)}</b><em>${t('fUltRule',ULT[FAC[p.fac].ult].cost)}</em></div></div>`;
@@ -1028,6 +1028,7 @@ const HINTS=[['h_expand',()=>true],['h_city',(g,me)=>me.st.conq>40],['h_build',(
 // ── the tutorial: a real small battle with a guide panel; each step waits for the player to do the thing (or press Next) ──
 const TUT=[
   {k:'intro'},
+  {k:'fac',hl:['#fpick']},
   {k:'spawn',ok:(g,me)=>me&&me.cap},
   {k:'army',hl:['#sT']},
   {k:'gold',hl:['#sG']},
@@ -1054,7 +1055,7 @@ function tutDraw(){let d=$('#tut'),bl=$('#tutblock');const T=UI.tut;if(!T){if(d)
   d.innerHTML=`<div class="tuh"><b>🎓 ${t('tutT')}</b><span>${T.i+1} / ${TUT.length}</span><button data-a="tutX" aria-label="${t('tutSkip')}">✕</button></div><div class="tub"><i style="width:${Math.round((T.i+1)/TUT.length*100)}%"></i></div>
     <h4>${t('tu_'+k+'T')}</h4><p>${t('tu_'+k)}</p>${act?`<p class="tuw">👉 ${t('tutDo')}</p>`:''}
     <div class="row tur">${T.i>0?`<button class="btn sm" data-a="tutB">◀ ${t('tutBack')}</button>`:''}${act?`<button class="btn sm" data-a="tutN">${t('tutSkipStep')}</button>`:`<button class="btn sm ok" data-a="tutN">${T.i===TUT.length-1?t('tutEnd'):t('tutNext')}</button>`}</div>`;
-  tutHL(st.hl);}
+  tutHL(st.hl);if(typeof renderFac==='function')renderFac();}
 function tutGo(i){const g=G,me=g&&g.nations[g.human],T=UI.tut;if(!T)return;if(i>=TUT.length)return tutFinish();T.i=i;const st=TUT[i];if(st.go&&me)st.go(g,me);tutDraw();sfx('coin');}
 function tutTick(){const g=G,T=UI.tut;if(!T||!g)return;const me=g.nations[g.human];
   if(!$('#tut'))tutDraw();
