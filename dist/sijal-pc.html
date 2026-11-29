@@ -910,6 +910,9 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .mob #help:has(.bnav)::after{content:"";display:block;flex:none;height:calc(110px + env(safe-area-inset-bottom,0px));width:1px}
 #help>.sto,#help>.acw,#help>.lbp,#help>.chwk,#help>.chl6,#help>.insg{flex-shrink:0}
 .sto>*,.acbody>*,.acw>*{flex-shrink:0}
+/* phone: while a card is open the attack-strength bar steps aside, so nothing covers the card buttons (iPhones raise the bottom bar for the home indicator) */
+.mob #app:has(#card:not([hidden])) #ratio,#app.mob:has(#card:not([hidden])) #ratio{visibility:hidden}
+.mob #card,#app.mob #card{max-height:calc(100% - 240px - env(safe-area-inset-bottom,0px));overflow-y:auto}
 
 @supports not (inset-inline-start:0){#lb{left:var(--g)}
 #mini{left:var(--g)}
