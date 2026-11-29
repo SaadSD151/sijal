@@ -588,9 +588,12 @@ function sendAid(g,a,b,amt){
   const A=g.nations[a],B=g.nations[b];if(!A||!B||!A.alive||!B.alive||!A.ally[b])return'no';amt=Math.floor(Math.min(amt,A.troops-100));if(amt<100)return'few';
   A.troops-=amt;B.troops+=amt;B.att[a]=Math.min(100,B.att[a]+Math.min(45,amt/(B.troops+2000)*80));emit(g,'aid',{a,b,amt});return 0;
 }
-function callArms(g,a,target){
-  let any=false;for(const m of g.nations)if(m&&m.alive&&!m.human&&m.ally[a]&&!m.ally[target]&&m.id!==target){
-    m.ai.focus=target;m.ai.focusUntil=g.tick+900;m.ai.nextWar=Math.min(m.ai.nextWar,g.tick+20);m.att[target]=Math.max(-100,m.att[target]-30);any=true;emit(g,'say',{a:m.id,key:'arms',to:a});}
+// ask allies (or just one, 'only') to attack a target with you
+function callArms(g,a,target,only){
+  let any=false;for(const m of g.nations)if(m&&m.alive&&!m.human&&m.ally[a]&&!m.ally[target]&&m.id!==target&&(!only||m.id===only)){
+    m.ai.focus=target;m.ai.focusUntil=g.tick+900;m.ai.nextWar=Math.min(m.ai.nextWar,g.tick+20);m.att[target]=Math.max(-100,m.att[target]-30);any=true;
+    // an ally that borders the target strikes right away
+    {const K=g.nations.length;if(g.nb&&g.nb[m.id*K+target]>0&&!g.attacks.some(q=>q.a===m.id&&q.d===target&&!q.cancel))launchAttack(g,m.id,target,.3,-1,-1);}emit(g,'say',{a:m.id,key:'arms',to:a});}
   return any;
 }
 

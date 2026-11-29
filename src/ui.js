@@ -1227,7 +1227,7 @@ function cardRefresh(){if(UI.bs)return buildRefresh();if(G&&UI.sel===G.human&&!$
   const B=(a,ic,lb,tt,cls)=>`<button class="ca${cls?' '+cls:''}" data-a="${a}" title="${tt}"><img src="${R.url[ic]}" alt=""><span>${lb}</span></button>`;
   $('#cB').innerHTML=(war&&!n.minor?B('peace:'+id,'flag',t('c_peace'),t('b_peace'),'ok'):'')+(ally||tr?'':B('atk:'+id,'sword',t(canAnnex(g,me.id,id)?'c_annex':'c_atk'),t(canAnnex(g,me.id,id)?'b_annexS':'b_atk'),'go')+B('sea:'+id,'ship',t('c_sea'),t('b_sea'),'sea'))
     +(ally?B('break:'+id,'ally',t('c_break'),t('b_break'),'warn')+B('aidOpen:'+id,'sword',t('c_aid'),t('b_aid'),'ok'):B('ally:'+id,'ally',t('c_ally'),t('b_ally')))
-    +B('giftOpen:'+id,'coin',t('c_gift'),t('b_giftPick'))+(!ally&&any?B('arms:'+id,'crown',t('c_arms'),t('b_arms')):'')+B('emoOpen:'+id,'crown',t('c_emo'),t('b_emoTo'))+(n.minor?'':B('emb:'+id+':'+(me.emb[id]?0:1),'ship',t(me.emb[id]?'c_tradeOn':'c_tradeOff'),t(me.emb[id]?'b_tradeOn1':'b_tradeOff1'),me.emb[id]?'ok':''))+B('find:'+id,'eye',t('c_find'),t('b_find'));
+    +B('giftOpen:'+id,'coin',t('c_gift'),t('b_giftPick'))+(!ally&&any?B('arms:'+id,'sword',t('c_arms'),t('b_arms'),'go'):'')+(ally&&!n.human?B('armsPick:'+id,'sword',t('c_armsPick'),t('b_armsPick'),'go'):'')+B('emoOpen:'+id,'crown',t('c_emo'),t('b_emoTo'))+(n.minor?'':B('emb:'+id+':'+(me.emb[id]?0:1),'ship',t(me.emb[id]?'c_tradeOn':'c_tradeOff'),t(me.emb[id]?'b_tradeOn1':'b_tradeOff1'),me.emb[id]?'ok':''))+B('find:'+id,'eye',t('c_find'),t('b_find'));
 }
 
 // ── player actions ──
@@ -1260,6 +1260,8 @@ function barAct(k){
 function placeAt(i){const m=UI.mode;if(!m||i<0)return;const k=m.slice(2);send(m[0]==='b'?{k:'build',s:k,i,R:UI.mob?6:4}:m[0]==='m'?{k:'msl',s:k,i}:m[0]==='s'?{k:'sea',d:+k,i,at:1,r:UI.ratio}:{k:'ult',i});setMode(null);}
 function onMapTap(i,x,y){
   const g=G;if(!g||g.o.demo||UI.screen)return;const me=g.nations[g.human];
+  // picking a target for one ally: the next realm tapped is the target
+  if(UI.armsPick){const al=UI.armsPick,o=g.owner[i];UI.armsPick=0;hint(null);if(o&&o!==me.id&&o!==al&&!me.ally[o]){send({k:'arms',d:o,o:al});}else err('armsBad');return;}
   // during the tutorial's realm step the map only shows; the capital comes after Next
   if(UI.phase==='spawn'&&UI.tut&&TUT[UI.tut.i].k!=='spawn'){const d=$('#tut');if(d){d.classList.remove('tutnudge');void d.offsetWidth;d.classList.add('tutnudge');}return;}
   if(UI.phase==='spawn')return send({k:'spawn',i,fac:UI.prof.fac});
@@ -1383,7 +1385,7 @@ function act(a){
     case'annex':{const n=g.nations[+v];if(n&&n.cap)send({k:'atk',i:n.cap.i,r:UI.ratio});break;}
     case'ally':send({k:'ally',d:+v});break;case'break':send({k:'break',d:+v});break;case'peace':send({k:'peace',d:+v});break;
     case'gift':if(me.gold<10)return err('gold');send({k:'gift',d:+v,amt:UI.cardGift});break;
-    case'arms':send({k:'arms',d:+v});break;
+    case'arms':send({k:'arms',d:+v});break;case'armsPick':UI.armsPick=+v;closeCard();hint(t('armsPickHint',natName(g.nations[+v])),true);break;
     case'find':{const n=g.nations[+v];if(n.cap)lookAt(n.cap.x,n.cap.y,Math.max(cam.tz,5));if(UI.mob)closeCard();break;}
     case'cancel':send({k:'cancel',id:+v});break;case'cancelB':send({k:'cancelB',id:+v});break;case'lobSkin':{const[ty,id]=v.split(':');lobbySkin(ty,id||'');break;}case'roomsRef':for(const c in PING)delete PING[c];LOBBY.ok=LOBBY.ok&&true;{const e=$('#rooms');if(e)e.innerHTML=`<p class="keys">${t('roomsWait')}</p>`;}regTick();setTimeout(regDraw,1500);sfx('coin');break;
     case'acc':case'rej':send({k,d:+v});for(const d of document.querySelectorAll('.ts[data-from="'+(+v)+'"]'))d.remove();break;

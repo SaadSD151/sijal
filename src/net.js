@@ -53,7 +53,7 @@ function applyCmd(pid,c){
     case'gift':if(!D)return;r=gift(g,pid,c.d,+c.amt||0);if(mine){if(!r)err('gold');UI.cardGift=Math.max(50,Math.round(n.gold*.25/10)*10);UI.cardKey='';}return;
     case'renew':if(D&&n.ally[c.d])n.allyRen[c.d]=c.y?1:0;return;
     case'aid':if(D){r=sendAid(g,pid,c.d,+c.amt||0);if(mine&&r)err(r);}return;
-    case'arms':if(D){const ok=callArms(g,pid,c.d);if(mine)feed(t(ok?'m_arms':'m_noAllies'));}return;
+    case'arms':if(D){const ok=callArms(g,pid,c.d,c.o|0);if(mine)feed(t(ok?'m_arms':'m_noAllies'));}return;
     case'cancel':{const q=g.attacks.find(q=>q.id===c.id&&q.a===pid);if(q)q.cancel=true;return;}
     // calling a fleet back: the troops come home and the boat slot frees up
     case'cancelB':{const j=g.boats.findIndex(b=>b.id===c.id&&b.a===pid);if(j>=0){n.troops+=g.boats[j].troops;g.boats.splice(j,1);}return;}
