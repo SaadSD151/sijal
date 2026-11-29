@@ -854,3 +854,4 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 @keyframes pbgglow{0%,100%{border-color:rgba(241,207,110,.7)}50%{border-color:#ffe7a0}}
 @keyframes pbgglow2{0%,100%{border-color:rgba(180,108,255,.7)}50%{border-color:#d9b8ff}}
 .shr{flex-wrap:wrap;gap:8px}.shr>div{flex:1;min-width:120px}.shpr{display:flex;align-items:center;gap:4px}.shpr input{width:90px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;font:inherit}
+.mycb{align-self:center;width:auto!important}
