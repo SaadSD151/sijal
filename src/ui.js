@@ -360,8 +360,16 @@ function renderLB(){
   const rows=UI.lbRows;
   $('#help').innerHTML=head+(rows==null?`<p class="keys">${t('lbLoad')}</p>`:rows==='err'?`<p class="bad">${t('lbErr')}</p>`:
     `<div class="lbt"><div class="lh"><span>#</span><span>${t('lbName')}</span><span>${t('rank')}</span><span>${t('wins')}</span><span>${t('lbHrs')}</span></div>`+
-    rows.map((r,i)=>{const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0;return`<div class="${r.id===me?'me':''}"><span>${i+1}</span><span>${L?`<i class="lvm">${lvMini(L,r.av)}</i>`:''}${r.b?BADGE:''}${esc(cleanName(r.n||''))}</span><span class="rkt ${rankCls(rk)}">${t('ranks')[rk]||''}</span><span>${r.w|0}</span><span>${hrs(r.h||0)}</span></div>`;}).join('')+'</div>'+(rows.length?'':`<p class="keys">${t('lbNone')}</p>`))+
+    rows.map((r,i)=>{const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0;return`<div class="${r.id===me?'me':''}" data-a="lbP:${esc(r.id)}" role="button"><span>${i+1}</span><span>${L?`<i class="lvm">${lvMini(L,r.av)}</i>`:''}${r.b?BADGE:''}${esc(cleanName(r.n||''))}</span><span class="rkt ${rankCls(rk)}">${t('ranks')[rk]||''}</span><span>${r.w|0}</span><span>${hrs(r.h||0)}</span></div>`;}).join('')+'</div>'+(rows.length?'':`<p class="keys">${t('lbNone')}</p>`))+
     `<p class="keys">${t('lbYou',p.wins,hrs(p.ms||0))}</p>`+back;
+}
+// a player's card from the leaderboard: their frame, rank and numbers
+function renderLbProfile(id){const rows=Array.isArray(UI.lbRows)?UI.lbRows:[],i=rows.findIndex(r=>r.id===id),r=rows[i];if(!r)return renderLB();
+  const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0,ago=r.t?Math.max(0,Math.round((Date.now()-r.t)/6e4)):null;
+  const seen=ago==null?'—':ago<2?t('hiNow'):ago<60?t('hiMin',ago):ago<1440?t('hiHr',Math.round(ago/60)):t('hiDay',Math.round(ago/1440));
+  $('#help').innerHTML=`<div class="lbp"><div class="lbpf">${L?lvFrame(L,UI.mob?130:150,r.av|0):avPic(r.av|0,UI.mob?110:126)}</div><h2>${r.b?BADGE:''}${esc(cleanName(r.n||''))}</h2><span class="rkt ${rankCls(rk)}">${t('ranks')[rk]||''}</span>
+    <div class="acst">${[['🏅','#'+(i+1),t('lbPos')],['⭐',L?t('lvS',L):'—',t('lvL','').trim()],['🏆',fmt(r.w|0),t('wins')],['🎮',fmt(r.g|0),t('accGames')],['⏱️',hrs(r.h||0),t('lbHrs')],['🕘',seen,t('lbSeen')]].map(x=>`<div><i>${x[0]}</i><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div>
+    ${r.id===(UI.prof.fb||{}).uid?`<p class="keys">${t('dYou')}</p>`:''}</div><div class="row"><button class="btn big" data-a="lbBack">${t('back')}</button></div>`;
 }
 function openLB(){
   UI.lbRows=null;renderLB();show('help');if(!cloudOn())return;const s=UI.lbSort||'w',me=(UI.prof.fb||{}).uid;
@@ -542,7 +550,7 @@ function statFlush(keep){if(!cloudOn())return;const q=SQ.q;if(SQ.ms>=1000){q.ms=
   for(const k of ks){const v={'.sv':{increment:q[k]}};b['d/'+d+'/'+k]=v;b['t/'+k]=v;}
   fetch(LB_DB+'/stats.json',{method:'PATCH',body:JSON.stringify(b),keepalive:!!keep}).catch(()=>{});}
 function statPing(){if(!cloudOn()||document.hidden)return;const g=G,s=UI.phase==='play'&&g&&!g.o.demo&&!g.over?(NET.on?'o':'g'):'m';
-  fetch(LB_DB+'/stats/on/'+UI.prof.did+'.json',{method:'PUT',body:JSON.stringify({t:{'.sv':'timestamp'},s,m:UI.mob?1:0})}).catch(()=>{});}
+  fetch(LB_DB+'/stats/on/'+UI.prof.did+'.json',{method:'PUT',body:JSON.stringify({t:{'.sv':'timestamp'},s,m:UI.mob?1:0,n:cleanName(UI.prof.name||'','').slice(0,15),u:(UI.prof.fb||{}).user||'',lv:lvInfo(lifeXp(UI.prof)).lv})}).catch(()=>{});}
 function statBoot(){const p=UI.prof;if(!p.did){p.did=(Math.random().toString(36).slice(2)+'0000000000').slice(0,10);if(!p.seen)stat('new');}
   stat('visits');stat('h'+String(sHour()).padStart(2,'0'));const d=sDay();if(p.sDay!==d){p.sDay=d;stat('uniq');stat(UI.mob?'u_m':'u_p');}saveProf();
   setTimeout(statFlush,4000);setInterval(statFlush,30000);setTimeout(statPing,5000);setInterval(statPing,60000);
@@ -559,8 +567,8 @@ function openAdmin(){if(!UI.admin)return;UI.admLb=null;UI.admList=null;if(UI.own
   fetch(LB_DB+'/lb.json').then(r=>r.json()).then(j=>{UI.admLb=Object.entries(j||{}).map(([id,v])=>Object.assign({id},v)).sort((a,b)=>(b.w|0)-(a.w|0));renderAdmin();}).catch(()=>{});}
 function admStats(){UI.admSt=null;statFlush();
   Promise.all([admReq('/stats/d.json?orderBy=%22$key%22&limitToLast=14'),admReq('/stats/t.json'),admReq('/stats/on.json'),admReq('/names.json?shallow=true').catch(()=>null)]).then(([d,tt,on,nm])=>{
-    const now=Date.now(),O={now:0,g:0,o:0,m:0,mob:0,day:0};const old={};
-    for(const[id,v]of Object.entries(on||{})){const a=now-(v&&v.t||0);if(a<150000){O.now++;O[v.s]=(O[v.s]||0)+1;if(v.m)O.mob++;}if(a<864e5)O.day++;if(a>3*864e5)old[id]=null;}
+    const now=Date.now(),O={now:0,g:0,o:0,m:0,mob:0,day:0,list:[]};const old={};
+    for(const[id,v]of Object.entries(on||{})){const a=now-(v&&v.t||0);if(a<150000){O.now++;O[v.s]=(O[v.s]||0)+1;if(v.m)O.mob++;O.list.push({n:v.n||'',u:v.u||'',s:v.s,m:v.m,lv:v.lv|0,a});}if(a<864e5)O.day++;if(a>3*864e5)old[id]=null;}
     if(Object.keys(old).length)admReq('/stats/on.json',{method:'PATCH',body:JSON.stringify(old)}).catch(()=>{});
     UI.admSt={d:d||{},t:tt||{},on:O,acc:nm?Object.keys(nm).length:null,at:now};if(UI.screen==='help'&&$('#help .apw'))renderAdmin();}).catch(()=>{UI.admSt='err';if($('#help .apw'))renderAdmin();});}
 function statsHtml(){const S=UI.admSt;
@@ -581,6 +589,10 @@ function statsHtml(){const S=UI.admSt;
   const tips=statTips({W,PW,avgMin,wr,ret,ppv,pk,days:Object.keys(S.d).length});
   return`<div class="hp stp"><div class="sth"><h3>📊 ${t('stT')}</h3></div>
   <div class="stnow"><i></i><b>${n(O.now)}</b> ${t('stNow')}<small>${t('stIn',n(O.g),n(O.o),n(O.m))} · ${t('stDay',n(O.day))}</small></div>
+  ${O.list&&O.list.length?`<div class="stlive">${O.list.sort((a,b)=>(a.s==='m')-(b.s==='m')).map(x=>`<div><i class="s-${x.s}"></i><b>${x.u?'🔐 '+esc(x.u):'👤 '+t('stGuest')}</b><small>${x.n?esc(cleanName(x.n))+' · ':''}${x.lv?t('lvS',x.lv)+' · ':''}${t('stWhere_'+x.s)} · ${x.m?'📱':'💻'}</small></div>`).join('')}</div>`:''}
+  <div class="stsum">📝 ${t('stSum',n(D.uniq),n(D.new),n(D.games),D.games?((D.ms|0)/(D.games|0)/60).toFixed(1):'0',n(D.signup))}</div>
+  <h4>${t('stFun')}</h4><div class="stfun">${[[t('stF1'),D.uniq|0],[t('stF2'),D.uplay!=null?D.uplay|0:Math.min(D.uniq|0,D.games|0)],[t('stF3'),D.wins|0],[t('stF4'),D.signup|0]].map(([l,v],i,A)=>`<div><span>${l}</span><i><u style="width:${A[0][1]?Math.max(2,Math.round(v/A[0][1]*100)):0}%"></u></i><b>${n(v)}</b></div>`).join('')}</div>
+  <h4>${t('stModes')}</h4><div class="stfun">${(()=>{const M=[['q','⚡ '+t('quick')],['c','🛠️ '+t('custom')],['d','📅 '+t('daily')],['o','🌐 '+t('online')]],tot=Math.max(1,M.reduce((a,[k])=>a+(D['g_'+k]|0),0));return M.map(([k,l])=>`<div><span>${l}</span><i><u style="width:${Math.round((D['g_'+k]|0)/tot*100)}%"></u></i><b>${n(D['g_'+k])}</b></div>`).join('');})()}</div>
   <h4>${t('stToday')}</h4><div class="stg">
   ${tile('👀',t('stVis'),n(D.visits),cmp(D.visits,Y.visits))}${tile('👤',t('stUniq'),n(D.uniq),cmp(D.uniq,Y.uniq))}${tile('✨',t('stNew'),n(D.new),cmp(D.new,Y.new))}
   ${tile('⚔️',t('stGames'),n(D.games),cmp(D.games,Y.games))}${tile('🏆',t('stWL'),n(D.wins)+' / '+n(D.loss),'')}${tile('⏱️',t('stHrs'),hr(D.ms),cmp(D.ms,Y.ms))}
@@ -594,6 +606,7 @@ function statsHtml(){const S=UI.admSt;
   <div class="sttip"><h4>💡 ${t('stTips')}</h4>${tips.map(x=>`<div class="tip ${x[0]}"><b>${x[1]}</b><p>${x[2]}</p></div>`).join('')}</div>
   <h4>${t('st14')}</h4><div class="stb">${days.map(([k,v])=>`<div title="${k}"><span>${n(v.uniq)}</span><i style="height:${Math.round((v.uniq|0)/mx*100)}%"></i><small>${k.slice(8)}</small></div>`).join('')}</div>
   <p class="keys">${t('st14n')}</p>
+  <h4>${t('st14g')}</h4><div class="stb">${(()=>{const gm=Math.max(1,...days.map(x=>x[1].games|0));return days.map(([k,v])=>`<div title="${k}"><span>${n(v.games)}</span><i class="gm" style="height:${Math.round((v.games|0)/gm*100)}%"></i><small>${k.slice(8)}</small></div>`).join('');})()}</div>
   <h4>${t('stHours')}</h4><div class="stb sth2">${hrs.map((v,h)=>`<div title="${h}:00 · ${v}"><i style="height:${Math.round(v/hm*100)}%"></i><small>${h%3?'':h}</small></div>`).join('')}</div>
   <h4>${t('stAll')}</h4><div class="stg">
   ${tile('👀',t('stVis'),n(T.visits),'')}${tile('👥',t('stPlayers'),n(T.new),'')}${tile('⚔️',t('stGames'),n(T.games),'')}
@@ -1149,7 +1162,7 @@ function act(a){
       if(v==='gold')me2.gold+=1e5;else if(v==='troops')me2.troops+=1e5;else if(v==='era')me2.era=4;else if(v==='build'||v==='msl')C[v]=!C[v];
       else if(v==='win'&&!g.over){g.over={w:me2.id,win:true,why:'dom'};g.ev.push({t:'over',win:true,w:me2.id});show(null);}
       if(v!=='win'){renderPause();toast('🛠️ '+t('admDone'),'prop',1500);}break;}
-    case'admTab':UI.admTab=v;if(v==='poll')admPoll();if(v==='bw')admBw();renderAdmin();break;case'pollV':pollVote(v);break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
+    case'admTab':UI.admTab=v;if(v==='poll')admPoll();if(v==='bw')admBw();renderAdmin();break;case'pollV':pollVote(v);break;case'lbP':renderLbProfile(v);break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
     case'admin':openAdmin();break;case'admSt':admStats();renderAdmin();break;
     case'admGive':admGive();break;case'admDel':admDel(v);break;case'lbDel':admLbDel(v);break;case'admMe':admMe();break;case'admMsg':admMsg();break;
     case'closeCard':closeCard();break;
@@ -1333,7 +1346,7 @@ function bindInput(){
 
 // ── main loop ──
 function frame(ts){
-  requestAnimationFrame(frame);const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
+  requestAnimationFrame(frame);const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');{const P=UI.prof,d=sDay();if(P.pDay!==d){P.pDay=d;stat('uplay');saveProf();}}stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
   if(g.o.demo){cam.tx=g.W/2+Math.sin(ts/21000)*g.W*.16;cam.ty=g.H/2+Math.cos(ts/27000)*g.H*.12;cam.tz=fitZoom(g)*1.5;if(g.over||g.tick>7000){startDemo();return;}}
   else if(!UI.screen){const K=UI.keys,s=dt*.55/cam.z;if(K.a||K.arrowleft)cam.tx-=s;if(K.d||K.arrowright)cam.tx+=s;if(K.w||K.arrowup)cam.ty-=s;if(K.s||K.arrowdown)cam.ty+=s;}
   if(g.started&&!g.over&&!g.o.mp&&(g.o.demo||(!UI.paused&&!UI.screen))){acc+=dt*(g.o.demo?2:UI.speed);let n=0;while(acc>=100&&n<10){tick(g);acc-=100;n++;}if(n===10)acc=0;}
