@@ -901,3 +901,17 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 /* phone: while a card is open the attack-strength bar steps aside, so nothing covers the card buttons (iPhones raise the bottom bar for the home indicator) */
 .mob #app:has(#card:not([hidden])) #ratio,#app.mob:has(#card:not([hidden])) #ratio{visibility:hidden}
 .mob #card,#app.mob #card{max-height:calc(100% - 240px - env(safe-area-inset-bottom,0px));overflow-y:auto}
+
+/* end of battle */
+.endbox{gap:12px!important;padding:20px 20px 18px!important;border-radius:22px!important;background:linear-gradient(180deg,rgba(14,22,38,.97),rgba(8,12,22,.97))!important;border:1px solid rgba(241,207,110,.35)!important;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.endbox.won{background:radial-gradient(circle at 50% 0%,rgba(241,207,110,.28),rgba(8,12,22,.97) 55%)!important}.endbox.lost{border-color:rgba(255,120,110,.35)!important;background:radial-gradient(circle at 50% 0%,rgba(200,60,50,.25),rgba(8,12,22,.97) 55%)!important}
+.endhero{display:flex;flex-direction:column;align-items:center;gap:2px}.endhero i{font-style:normal;font-size:44px;filter:drop-shadow(0 0 14px rgba(241,207,110,.6));animation:endpop .6s ease-out}.endbox.lost .endhero i{filter:drop-shadow(0 0 14px rgba(255,120,110,.5))}
+.endhero h1{margin:0!important;text-shadow:0 0 24px rgba(241,207,110,.45)}.endhero p{margin:0;color:#d7e3ee}
+@keyframes endpop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.endxp{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.endxp span{padding:6px 14px;border-radius:999px;background:rgba(241,207,110,.16);border:1px solid rgba(241,207,110,.45);color:#ffe7a0;font-weight:800}
+.endst{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:8px}.endst div{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}.endst i{font-style:normal;font-size:20px}.endst b{font-size:19px}.endst small{font-size:11px;color:#aebdcc}
+.repw{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08)}.reph{display:flex;align-items:center;justify-content:space-between}.reph h3{margin:0!important;font-size:15px}
+.repc{display:flex;align-items:center;gap:8px;direction:ltr}.repb{width:38px;height:38px;border-radius:50%;border:0;background:#f1cf6e;color:#1a1200;font-size:16px;cursor:pointer;flex:none}
+.repc input{flex:1;accent-color:#f1cf6e;min-width:60px}.repc #repT{font-size:12px;color:#cfe0f0;min-width:36px;font-variant-numeric:tabular-nums}
+.repsp{display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(255,255,255,.07)}.repsp button{border:0;background:none;color:#cfe0f0;font:inherit;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;cursor:pointer}.repsp button.on{background:#f1cf6e;color:#1a1200}
+.mob .endst{grid-template-columns:repeat(4,1fr)!important;gap:5px}.mob .endst div{padding:7px 2px}.mob .endst i{font-size:16px}.mob .endst b{font-size:15px}.mob .endst small{font-size:10px}.mob .endhero i{font-size:34px}.mob .repsp button{padding:4px 6px}
