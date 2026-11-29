@@ -20,6 +20,8 @@ async function whoIs(idToken) {
   const j = await r.json(); return j && j.users && j.users[0] ? j.users[0].localId : null;
 }
 const db = (env, path, init) => fetch(DB + path + '.json?auth=' + encodeURIComponent(env.FIREBASE_DB_SECRET), init).then(r => r.ok ? r.json() : Promise.reject(new Error('db ' + r.status)));
+// banned accounts (set by the owner in the game's panel) can't buy or pay for anything
+const banned = (env, uid) => db(env, '/bans/' + uid).then(b => !!b).catch(() => false);
 
 // the game asks: this order is paid, please unlock my pass
 export async function claimPass(env, body) {
@@ -45,7 +47,7 @@ export async function claimPass(env, body) {
 
 // the game asks for an order: the price and the account it is for are set here, never by the browser
 export async function makeOrder(env, body) {
-  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401); if (await banned(env, uid)) return json({ ok: false, why: 'banned' }, 403);
   const at = await ppToken(env);
   const r = await fetch(ppBase(env) + '/v2/checkout/orders', { method: 'POST', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/json' },
     body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: PRICE.toFixed(2) }, custom_id: uid, description: 'Sijal - Season Zero pass' }] }) });
@@ -59,7 +61,7 @@ export const gemsFor = usd => Math.max(GEM_PACKS[usd] || 0, usd * 100);
 const okUsd = v => Number.isInteger(v) && v >= 1 && v <= 100;
 export async function gemOrder(env, body) {
   const usd = +body.usd; if (!okUsd(usd)) return json({ ok: false, why: 'amount' }, 400);
-  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401); if (await banned(env, uid)) return json({ ok: false, why: 'banned' }, 403);
   const at = await ppToken(env);
   const r = await fetch(ppBase(env) + '/v2/checkout/orders', { method: 'POST', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/json' },
     body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ amount: { currency_code: 'USD', value: usd.toFixed(2) }, custom_id: uid, description: 'Sijal - ' + gemsFor(usd) + ' gems' }] }) });
@@ -95,7 +97,7 @@ export async function buyItem(env, body) {
   const cfg = await db(env, '/shop/' + item).catch(() => null), until = cfg && Number.isFinite(cfg.until) ? cfg.until : SHOP_UNTIL;
   if ((cfg && cfg.off) || Date.now() > until) return json({ ok: false, why: 'off' }, 409);
   const price = cfg && Number.isInteger(cfg.p) && cfg.p > 0 ? cfg.p : SHOP[item];
-  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401); if (await banned(env, uid)) return json({ ok: false, why: 'banned' }, 403);
   const own = await db(env, '/owned/' + uid + '/' + item); if (own) return json({ ok: true, why: 'owned', gems: (await db(env, '/gems/' + uid)) | 0 });
   const url = DB + '/gems/' + uid + '.json?auth=' + encodeURIComponent(env.FIREBASE_DB_SECRET);
   for (let k = 0; k < 3; k++) {
@@ -111,7 +113,7 @@ export async function buyItem(env, body) {
 // spending coins: the balance lives in users/<uid>/xp; the server checks it, takes the price and records the item
 export async function buyWithCoins(env, body) {
   const item = String(body.item || ''); if (!SHOP[item]) return json({ ok: false, why: 'item' }, 400);
-  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401); if (await banned(env, uid)) return json({ ok: false, why: 'banned' }, 403);
   const cfg = await db(env, '/shop/' + item).catch(() => null), until = cfg && Number.isFinite(cfg.until) ? cfg.until : SHOP_UNTIL;
   if ((cfg && cfg.off) || Date.now() > until) return json({ ok: false, why: 'off' }, 409);
   const cost = (cfg && Number.isInteger(cfg.p) && cfg.p > 0 ? cfg.p : SHOP[item]) * COIN_RATE;
@@ -160,7 +162,7 @@ export async function passGet(env, body) {
   return json({ ok: true, tier: n, gift, fixed });
 }
 export async function passBuy(env, body) {
-  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401); if (await banned(env, uid)) return json({ ok: false, why: 'banned' }, 403);
   const { n } = await passTier(env, uid); if (n >= PASS_N) return json({ ok: true, tier: n, why: 'full' });
   const cost = n < 0 ? PASS_AT : PASS_STEP, url = DB + '/users/' + uid + '/xp.json?auth=' + encodeURIComponent(env.FIREBASE_DB_SECRET);
   for (let k = 0; k < 3; k++) {

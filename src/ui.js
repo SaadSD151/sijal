@@ -339,7 +339,7 @@ function cloudSync(){
     return fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok,{method:'PATCH',body:JSON.stringify(body)}).then(r=>{if(!r.ok){UI.noUsers=1;return null;}return fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok).then(r=>r.json());}).then(u=>{
       if(UI.noUsers&&!u)return flat();
       if(!u||(p.fb||{}).uid!==uid)return;p.dxD=u.dd|0;p.dxV=u.dx|0;histMerge(p,u.hist,hSent,uid,f.tok);if(u.av!=null&&p.avatar==null)p.avatar=u.av|0;if(u.dl>(p.dLast|0)){p.dLast=u.dl;p.dStreak=u.ds|0;}if(u.dd>(p.dailyDone|0))p.dailyDone=u.dd;if(u.pv&&typeof u.pv==='object'){let ch=0;const P=p.polls||(p.polls={});for(const k in u.pv)if(!P[k]&&/^[abc]$/.test(u.pv[k])){P[k]=u.pv[k];ch=1;}if(ch&&UI.screen==='menu')setTimeout(renderMenu,0);}const d=p.pend||{};for(const k in SK){d[k]=(d[k]||0)-(sent[k]||0);if(Math.abs(d[k])<1)d[k]=0;p[k]=(u[SK[k]]||0)+d[k];}
-      passFetch(f.tok);
+      passFetch(f.tok);banCheck(uid,f.tok);
       return fetch(LB_DB+'/lb/'+uid+'.json?auth='+f.tok,{method:'PUT',body:JSON.stringify({pf:myPf(p),n:body.n,w:u.w|0,h:Math.round(u.ms||0),g:u.g|0,b:hasBadge(p)?1:0,r:rankShow(p),av:p.avatar|0,lk:p.lvLook==null?null:p.lvLook,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,t:{'.sv':'timestamp'}})});});})
     .then(()=>{UI.lbPushed=Date.now();if(UI.screen==='menu')renderMenu();}).catch(()=>{}).then(()=>{UI.syncing=null;});
 }
@@ -559,11 +559,16 @@ function renderNews(latest){
   const L=(latest?D.slice(0,1):D.slice(0,10));
   $('#help').innerHTML=`<h2>${t(latest?'newsNew':'news')}</h2><div class="nl">${L.map(e=>`<div><b>${t('ver')} ${e.v}</b><small dir="ltr">${e.d}</small><ul>${(e[UI.lang]||e.ar).map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div><div class="row"><button class="btn big" data-a="menu">${t('ok')}</button></div>`;
 }
+// while choosing where to start: how much gold each kind of land brings, best first
+function landKey(){let k=$('#landKey');const on=!UI.mob&&UI.phase==='spawn'&&G&&!G.o.demo&&(!UI.tut||['fac','spawn'].includes(TUT[UI.tut.i].k));if(!on){if(k)k.remove();return;}
+  if(k)return;const h=$('#hud');if(!h)return;k=document.createElement('div');k.id='landKey';k.className='pn';
+  k.innerHTML=`<b>🪙 ${t('lkTitle')}</b>${LANDV.map(([ic,l,n])=>`<div><span>${ic} ${t(l)}</span><i>${'●'.repeat(n)}${'○'.repeat(5-n)}</i></div>`).join('')}<small>${t('lkTip')}</small>`;h.appendChild(k);}
+const LANDV=[['🌿','lk_grass',5],['🏞️','lk_river',5],['🌲','lk_forest',4],['⛰️','lk_hill',3],['🏜️','lk_desert',3],['❄️','lk_snow',2],['🏔️','lk_mount',1]];
 function renderFac(){
-  const e=$('#fpick'),p=UI.prof;{const ap=$('#app');if(ap)ap.classList.toggle('spawning',UI.phase==='spawn');}if(!e)return;e.hidden=UI.phase!=='spawn'||!!(UI.tut&&TUT[UI.tut.i].k!=='fac');if(e.hidden)return;
+  const e=$('#fpick'),p=UI.prof;{const ap=$('#app');if(ap)ap.classList.toggle('spawning',UI.phase==='spawn');}landKey();if(!e)return;e.hidden=UI.phase!=='spawn'||!!(UI.tut&&TUT[UI.tut.i].k!=='fac');if(e.hidden)return;
   // a compact grid: an icon and a name per realm, and only the chosen one's main perk underneath
   const FI={hawks:'🦅',bastion:'🏰',merchants:'💰',mariners:'⚓',scholars:'📜',horde:'🐺'};
-  e.innerHTML=`<h4>${t('faction')}</h4><div class="fgrid">${FKEYS.map(f=>`<button class="fc${p.fac===f?' on':''}" data-a="fac:${f}" style="--fc:${FAC[f].c}"><span>${FI[f]||'⚑'}</span><b>${t('f_'+f)}</b></button>`).join('')}</div><div class="fdet" style="--fc:${FAC[p.fac].c}"><div><small>✨ ${t('fPerk')}</small><b>${t('fp_'+p.fac)}</b></div><div><small>⚡ ${t('fUlt')}: <y>${t('fu_'+p.fac)}</y></small><b>${t('fd_'+p.fac)}</b><em>${t('fUltRule',ULT[FAC[p.fac].ult].cost)}</em></div></div>`;
+  e.innerHTML=`<h4>${t('faction')}</h4><div class="fgrid">${FKEYS.map(f=>`<button class="fc${p.fac===f?' on':''}" data-a="fac:${f}" style="--fc:${FAC[f].c}"><span>${FI[f]||'⚑'}</span><b>${t('f_'+f)}</b></button>`).join('')}</div><div class="fdet" style="--fc:${FAC[p.fac].c}"><div><small>✨ ${t('fPerk')}</small><b>${t('fp_'+p.fac)}</b></div><div><small>⚡ ${t('fUlt')}: <y>${t('fu_'+p.fac)}</y></small><b>${t('fd_'+p.fac)}</b><em>${t('fUltRule',ULT[FAC[p.fac].ult].cost)}</em></div></div>${UI.mob?`<div class="lkm"><b>🪙 ${t('lkTitle')}</b><div>${LANDV.map(([ic,l,n])=>`<span>${ic} ${t(l)} <i>${'●'.repeat(n)}${'○'.repeat(5-n)}</i></span>`).join('')}</div></div>`:''}`;
 }
 function renderPause(){
   const p=UI.prof;$('#pause').innerHTML=`<h2>${t('paused')}</h2><div class="mb"><button class="btn big" data-a="resume">${t('resume')}</button><button class="btn" data-a="settings">${t('settings')}</button><button class="btn" data-a="how">${t('how')}</button>
@@ -762,22 +767,39 @@ function bwHtml(card){const B=UI.admBw,X=B&&B!=='err'?Object.entries(B):[];
   return card('➕ '+t('bwAddT'),t('bwAddD'),`<div class="apf"><input id="bwIn" maxlength="30" placeholder="${t('bwPh')}" autocomplete="off"><button class="btn ok" data-a="bwAdd">${t('bwAdd')}</button></div>`)
     +card('✍️ '+t('bwMine',X.length),'',mine)
     +card('🛡️ '+t('bwBuilt',NF_SUB.length+NF_WORD.length+NF_RAW.length),t('bwBuiltD'),`<details class="bwd"><summary>${t('bwShow')}</summary><div class="bwl ro">${NF_SUB.concat(NF_WORD,NF_RAW).map(w=>`<span>${esc(w)}</span>`).join('')}</div></details>`);}
-// ── watching for cheaters: the top accounts by coins and by wins, each scored against everyone else ──
+// ── watching for cheaters: only signs a normal player cannot produce, each with its numbers ──
+// the most a match can pay: (10 + 60 for a win + 4 per city + 15 per kill) × the size/difficulty bonus (at most ×3), plus the daily-streak and challenge prizes
+// (matches saved before the bonus was recorded get room for the biggest daily and challenge prizes)
+const repMax=e=>e.b!=null&&e.x?Math.round((70+(e.c|0)*4+(e.k|0)*15)*e.x)+(e.b|0)+50:Math.round((70+(e.c|0)*4+(e.k|0)*15)*3)+850+WK_XP+50;
 function admWatch(){UI.admW=null;const q=k=>admReq('/users.json?orderBy=%22'+k+'%22&limitToLast=300').catch(()=>({}));
-  Promise.all([q('xp'),q('w'),q('dx')]).then(([a,b,c])=>{const all=Object.assign({},a,b,c),day=Math.floor(Date.now()/864e5),R=[];
-    const med=v=>{const s=v.filter(x=>x>0).sort((x,y)=>x-y);return s.length?s[s.length>>1]:0;};
-    const rows=Object.entries(all).map(([uid,u])=>{const earned=(u.xp|0)+(u.xs|0),hrs=(u.ms||0)/3.6e6,H=Object.values(u.hist||{});return{uid,u,earned,hrs,cph:hrs>.05?earned/hrs:0,H};});
-    const mC=med(rows.map(r=>r.cph)),mX=med(rows.flatMap(r=>r.H.filter(e=>e&&e.t>60).map(e=>e.xp/(e.t/60))));
-    for(const r of rows){const u=r.u,why=[];let sc=0;
-      if(mC&&r.cph>mC*3){why.push(t('wt_cph',Math.round(r.cph/mC)));sc+=r.cph/mC;}
-      if(r.hrs<.2&&r.earned>20000){why.push(t('wt_fast'));sc+=5;}
-      if((u.g|0)>=20&&(u.w|0)/(u.g|0)>.9){why.push(t('wt_wins',Math.round(100*u.w/u.g)));sc+=3;}
-      if(u.dd===day&&(u.dx|0)>=DAY_CAP*.95){why.push(t('wt_cap'));sc+=2;}
-      const odd=r.H.filter(e=>e&&(e.t<=60&&e.xp>500||mX&&e.t>60&&e.xp/(e.t/60)>mX*5)).length;if(odd){why.push(t('wt_odd',odd));sc+=odd;}
-      if(why.length)R.push({uid:r.uid,n:u.n||'?',user:u.u||'',earned:r.earned,hrs:r.hrs,w:u.w|0,g:u.g|0,why,sc});}
-    UI.admW=R.sort((a,b)=>b.sc-a.sc).slice(0,60);UI.admWn=rows.length;if(UI.admTab==='watch')renderAdmin();});}
-function watchHtml(card){const W=UI.admW;if(!W)return card('🕵️ '+t('ap_watch'),t('wt_d'),`<p class="keys">…</p>`);
-  return card('🕵️ '+t('ap_watch'),t('wt_d')+' '+t('wt_n',UI.admWn|0),W.length?`<div class="wtl">${W.map(r=>`<div class="wtr"><div><b>${esc(r.n)}</b>${r.user?` <small dir="ltr">@${esc(r.user)}</small>`:''}<span>🪙 ${fmt(r.earned)} · ⏱️ ${r.hrs.toFixed(1)}h · 🏆 ${r.w}/${r.g}</span></div><ul>${r.why.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>`:`<p class="keys">✅ ${t('wt_none')}</p>`)+`<button class="btn sm" data-a="admTab:watch">↻ ${t('stRef')}</button>`;}
+  Promise.all([q('xp'),q('w'),q('dx'),admReq('/bans.json').catch(()=>({}))]).then(([a,b,c,bans])=>{const all=Object.assign({},a,b,c),day=Math.floor(Date.now()/864e5),R=[];UI.admBans=bans||{};
+    for(const[uid,u]of Object.entries(all)){if(!u||u.u===ADMIN_ROOT||(bans||{})[uid])continue;const why=[];let sc=0;const add=(lv,txt)=>{why.push([lv,txt]);sc+=lv==='r'?10:lv==='o'?3:1;};
+      const earned=(u.xp|0)+(u.xs|0),hrs=(u.ms||0)/3.6e6,H=Object.values(u.hist||{}).filter(Boolean);
+      // 🔴 a match that paid more than the game can pay
+      const big=H.filter(e=>(e.xp|0)>repMax(e));if(big.length){const e=big.sort((x,y)=>y.xp-x.xp)[0];add('r',t('wt_big',big.length,fmt(e.xp),fmt(repMax(e)),Math.round((e.t|0)/60),e.c|0,e.k|0));}
+      // 🔴 coins that came from no match (when the whole history is still kept)
+      if((u.g|0)>0&&H.length>=(u.g|0)){const sum=H.reduce((x,e)=>x+(e.xp|0),0)+200,extra=earned-sum;if(extra>3000)add('r',t('wt_free',fmt(extra),fmt(earned),fmt(sum)));}
+      // 🟠 earning far faster than any real game allows
+      if(earned>20000&&hrs>0&&earned/hrs>30000)add('o',t('wt_rate',fmt(Math.round(earned/hrs)),hrs.toFixed(1)));
+      if(earned>20000&&hrs<.2)add('o',t('wt_fast2',fmt(earned),Math.round(hrs*60)));
+      const short=H.filter(e=>(e.t|0)<60&&(e.xp|0)>500);if(short.length)add('o',t('wt_short',short.length,fmt(Math.max(...short.map(e=>e.xp|0)))));
+      // 🟡 worth a look, not proof
+      if((u.g|0)>=30&&(u.w|0)/(u.g|0)>.9)add('y',t('wt_wins2',Math.round(100*u.w/u.g),u.w|0,u.g|0));
+      if(u.dd===day&&(u.dx|0)>=DAY_CAP*.95)add('y',t('wt_cap'));
+      if(sc>=3)R.push({uid,n:u.n||'?',user:u.u||'',earned,hrs,w:u.w|0,g:u.g|0,why,sc});}
+    UI.admW=R.sort((a,b)=>b.sc-a.sc).slice(0,60);UI.admWn=Object.keys(all).length;if(UI.admTab==='watch')renderAdmin();});}
+function watchHtml(card){const W=UI.admW,B=UI.admBans||{},ic={r:'🔴',o:'🟠',y:'🟡'};if(!W)return card('🕵️ '+t('ap_watch'),t('wt_d'),`<p class="keys">…</p>`);
+  const list=W.length?`<div class="wtl">${W.map(r=>`<div class="wtr"><div><b>${esc(r.n)}</b>${r.user?` <small dir="ltr">@${esc(r.user)}</small>`:''}<span>🪙 ${fmt(r.earned)} · ⏱️ ${r.hrs.toFixed(1)}h · 🏆 ${r.w}/${r.g}</span></div><ul>${r.why.map(([lv,x])=>`<li class="wt-${lv}">${ic[lv]} ${x}</li>`).join('')}</ul><button class="btn sm warn" data-a="banAsk:${r.uid}">🚫 ${t('banBtn')}</button></div>`).join('')}</div>`:`<p class="keys">✅ ${t('wt_none')}</p>`;
+  const bl=Object.entries(B);const banned=bl.length?`<h3 class="wth">🚫 ${t('banList')} (${bl.length})</h3><div class="wtl">${bl.map(([uid,b])=>`<div class="wtr ban"><div><b>${esc((b&&b.n)||'?')}</b>${b&&b.u?` <small dir="ltr">@${esc(b.u)}</small>`:''}<span>${b&&b.ts?new Date(b.ts).toLocaleDateString():''}</span></div><button class="btn sm" data-a="unban:${uid}">↩️ ${t('unbanBtn')}</button></div>`).join('')}</div>`:'';
+  return card('🕵️ '+t('ap_watch'),t('wt_d2')+' '+t('wt_n',UI.admWn|0),`<p class="keys wtkey">🔴 ${t('wt_kR')} · 🟠 ${t('wt_kO')} · 🟡 ${t('wt_kY')}</p>`+list+banned)+`<button class="btn sm" data-a="admTab:watch">↻ ${t('stRef')}</button>`;}
+// banning: the account can no longer save progress, appear on the leaderboards or buy anything; the game shows it a ban screen
+function banAsk(uid){const r=(UI.admW||[]).find(x=>x.uid===uid);if(!r)return;toast(`<span><b>🚫 ${t('banQ',esc(r.n))}</b><br>${t('banD')}</span><button class="btn sm warn" data-a="banGo:${uid}">${t('banBtn')}</button><button class="btn sm" data-a="tsX">${t('brkNo')}</button>`,'bad',0);}
+function banGo(uid){for(const d of document.querySelectorAll('.ts'))if(/banGo/.test(d.innerHTML))d.remove();const r=(UI.admW||[]).find(x=>x.uid===uid)||{};
+  admReq('/bans/'+uid+'.json',{method:'PUT',body:JSON.stringify({n:r.n||'',u:r.user||'',why:(r.why||[]).map(x=>x[1]).join(' | ').slice(0,400),ts:{'.sv':'timestamp'}})}).then(()=>admReq('/lb/'+uid+'.json',{method:'DELETE'}).catch(()=>0)).then(()=>{toast('🚫 '+t('banDone',esc(r.n||'')),'bad',3000);admWatch();}).catch(()=>err('admFail'));}
+function unban(uid){admReq('/bans/'+uid+'.json',{method:'DELETE'}).then(()=>{toast('↩️ '+t('unbanDone'),'prop',3000);admWatch();}).catch(()=>err('admFail'));}
+// the banned player's side: checked on every sync
+function banCheck(uid,tok){return fetch(LB_DB+'/bans/'+uid+'.json?auth='+tok).then(r=>r.ok?r.json():null).then(b=>{UI.banned=!!b;banShow();}).catch(()=>{});}
+function banShow(){let e=$('#banScr');if(!UI.banned){if(e)e.remove();return;}if(e)return;e=document.createElement('div');e.id='banScr';e.innerHTML=`<div><div class="bic">🚫</div><h2>${t('banT')}</h2><p>${t('banP')}</p></div>`;document.body.appendChild(e);}
 function renderAdmin(){
   const L=UI.admList,B=UI.admLb,p=UI.prof,S=UI.admSt,own=UI.owner,tab=UI.admTab||(own?'stats':'lb'),n=v=>(v|0).toLocaleString('en');
   const D=S&&S!=='err'?(S.d[sDay()]||{}):{},T=S&&S!=='err'?S.t:{};
@@ -931,9 +953,9 @@ function histMerge(p,cloud,sent,uid,tok){
   if(C.length>40){const keep=new Set(p.hist.map(e=>e.d)),cut={};for(const e of C)if(!keep.has(e.d))cut['hist/h'+e.d]=null;fetch(LB_DB+'/users/'+uid+'.json?auth='+tok,{method:'PATCH',body:JSON.stringify(cut)}).catch(()=>{});}
   if(UI.screen==='help'&&$('.hlist'))renderHist();
 }
-function histAdd(g,res,xp){
+function histAdd(g,res,xp,bonus){
   const p=UI.prof,me=g.nations[g.human];if(!me)return;const si=REAL_MAPS[g.o.type]?2:SIZES.findIndex(s=>s[0]===g.W&&s[1]===g.H);
-  const e={d:Date.now(),r:res,xp:xp|0,m:g.o.daily?'d':NET.on?'o':UI.mType||'c',s:si,f:g.o.diff|0,t:Math.round(g.tick/TPS),c:me.st.cities|0,k:me.st.kills|0,ch:g.o.cheats?1:0,dv:UI.mob?'m':'p',x:+(g.o.daily?1.5:g.o.xpm||1).toFixed(2)};
+  const e={d:Date.now(),r:res,xp:xp|0,m:g.o.daily?'d':NET.on?'o':UI.mType||'c',s:si,f:g.o.diff|0,t:Math.round(g.tick/TPS),c:me.st.cities|0,k:me.st.kills|0,ch:g.o.cheats?1:0,dv:UI.mob?'m':'p',x:+(g.o.daily?1.5:g.o.xpm||1).toFixed(2),b:bonus|0};
   p.hist=[e].concat(Array.isArray(p.hist)?p.hist:[]).slice(0,40);p.histPend=(Array.isArray(p.histPend)?p.histPend:[]).concat([e]).slice(-40);saveProf();
 }
 function renderHist(){
@@ -960,7 +982,7 @@ function showEnd(){
   // a daily win keeps the streak going: +150, +20 for every day in a row, and +500 every seventh day
   let dBonus=0;if(g.o.daily&&o.win&&!cheat){const k=g.o.daily;if(p.dLast!==k){p.dStreak=p.dLast===dPrev(k)?(p.dStreak|0)+1:1;p.dLast=k;}dBonus=150+Math.min(200,20*((p.dStreak|0)-1))+((p.dStreak|0)%7===0?500:0);stat('dwin');}
   let chB=0;if(g.o.ch&&!cheat){const{ch,wk}=chState();if(o.win){chB=g.o.chXp|0;if(g.o.ch==='week'){wk.won=1;stat('wkwin');}else ch.done[g.o.ch]='w';stat('chwin');}else if(g.o.ch!=='week')ch.done[g.o.ch]='l';}
-  const xp=cheat?0:(g.o.ch&&!o.win?0:Math.round((10+(o.win?60:0)+me.st.cities*4+me.st.kills*15)*(g.o.daily?1.5:g.o.xpm||1))+dBonus+chB);histAdd(g,o.win?'w':'l',xp);if(!cheat){addStat('xp',xp);addStat('games',1);if(o.win)addStat('wins',1);saveProf();setTimeout(()=>{if(canBuy(UI.prof))toast(t('bpHint'),'prop',4000);},1500);lbPush();}
+  const xp=cheat?0:(g.o.ch&&!o.win?0:Math.round((10+(o.win?60:0)+me.st.cities*4+me.st.kills*15)*(g.o.daily?1.5:g.o.xpm||1))+dBonus+chB);histAdd(g,o.win?'w':'l',xp,cheat?0:dBonus+chB);if(!cheat){addStat('xp',xp);addStat('games',1);if(o.win)addStat('wins',1);saveProf();setTimeout(()=>{if(canBuy(UI.prof))toast(t('bpHint'),'prop',4000);},1500);lbPush();}
   let best=cheat?`<p class="keys">🧪 ${t('cheatEnd')}</p>`:g.o.ch?(o.win?`<p class="best">🏆 ${t('chEndWin',fmt(chB))}</p>`:`<p class="keys">${t('chEndLose')}</p>`):'';if(g.o.daily&&o.win){const b=p.daily[g.o.daily];if(!b||g.tick<b)p.daily={[g.o.daily]:g.tick};best=`<p class="best">${t('best',clock(p.daily[g.o.daily]))}</p><p class="dend">${t('dStreak',p.dStreak|0)}</p><p class="dend" id="dRank">⏳</p>`;
     if(!cheat){const k=g.o.daily,tk=g.tick;setTimeout(()=>dailySubmit(k,tk).then(()=>dailyBoard(k)).then(B=>{const e=$('#dRank');if(!e)return;const me=(p.fb||{}).uid,i=B?B.top.findIndex(x=>x.uid===me):-1;e.textContent=B?(i>=0?t('dRank',i+1,B.n):t('dCount',B.n)):'';}),300);}}
   saveProf();
@@ -1395,7 +1417,7 @@ function act(a){
       if(v==='gold')me2.gold+=1e5;else if(v==='troops')me2.troops+=1e5;else if(v==='era')me2.era=4;else if(v==='build'||v==='msl')C[v]=!C[v];
       else if(v==='win'&&!g.over){g.over={w:me2.id,win:true,why:'dom'};g.ev.push({t:'over',win:true,w:me2.id});show(null);}
       if(v!=='win'){renderPause();toast('🛠️ '+t('admDone'),'prop',1500);}break;}
-    case'admTab':UI.admTab=v;if(v==='shop')shopLoad();if(v==='poll')admPoll();if(v==='bw')admBw();if(v==='watch')admWatch();renderAdmin();break;case'pollV':pollVote(v);break;case'store':UI.gemSel=null;renderStore();show('help');break;case'shBuy':shopBuy(v);break;case'shCoin':shopCoin(v);break;case'shSave':case'shTog':case'shBack':{const it=SHOP.find(([ty,id])=>ty+'_'+id===v);if(!it)break;const c=shopCfg(it[0],it[1],it[2]),inp=$('#shp_'+v),pv=Math.round(+((inp||{}).value)||c.p);if(pv<1||pv>100000)return err('shPrice');const nw={p:pv,off:k==='shTog'?!c.hidden:c.hidden,until:k==='shBack'?Date.now()+20*DAY:c.until};admReq('/shop/'+v+'.json',{method:'PUT',body:JSON.stringify(nw)}).then(()=>{(UI.shopCfg||(UI.shopCfg={}))[v]=nw;toast('💎 '+t('ap_shopSaved'),'prop',2000);renderAdmin();}).catch(()=>err('admFail'));break;}case'pfPick':if(v&&!owns(p,'pf',v))break;p.pf=v||'';saveProf();cloudSync();renderAccount();break;case'shWear':{const ty=v,id=w||'';if(id&&!owns(p,ty,id))break;if(ty==='lux')(p.skin||(p.skin={})).lux=id||'';else p.pf=id||'';saveProf();cloudSync();{const h=$('#help'),hs=h?h.scrollTop:0,ws=window.scrollY;renderSkins();if(h)h.scrollTop=hs;window.scrollTo(0,ws);}break;}case'gemSel':UI.gemSel=v==='c'?'c':+v;renderStore();{const e=$('#gemPay');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});}break;case'chGo':chStart(v);break;case'daily1':renderDaily();break;case'chHub':renderChallenges();show('help');break;case'install':renderInstall();show('help');break;case'insTab':UI.insTab=v;renderInstall();break;case'insNow':if(INSTALL_EV){INSTALL_EV.prompt();INSTALL_EV.userChoice.finally(()=>{INSTALL_EV=null;renderInstall();});}break;case'tutStart':for(const d of document.querySelectorAll('.ts'))d.remove();startMatch({tut:true});break;case'tutNo':for(const d of document.querySelectorAll('.ts'))d.remove();break;case'tutN':tutGo(UI.tut?UI.tut.i+1:0);break;case'tutX':UI.tut=null;tutDraw();break;case'tutB':if(UI.tut&&UI.tut.i>0){UI.tut.i--;UI.tut.done=0;tutDraw();}break;case'lbP':renderLbProfile(v);break;case'repPlay':if(UI.rep&&!UI.rep.rec){UI.rep.play=!UI.rep.play;if(UI.rep.play&&UI.rep.f>=G.snaps.length-1)UI.rep.f=0;repUi();}break;case'repSpd':if(UI.rep&&!UI.rep.rec){UI.rep.sp=+v;repUi();}break;case'repSave':repSave();break;case'lvLook':p.lvLook=v===''||v==null?null:+v;saveProf();cloudSync();renderAccount();renderMenu();show('help');break;case'myCard':renderMyCard();break;case'myCardBack':renderAccount();break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
+    case'admTab':UI.admTab=v;if(v==='shop')shopLoad();if(v==='poll')admPoll();if(v==='bw')admBw();if(v==='watch')admWatch();renderAdmin();break;case'pollV':pollVote(v);break;case'store':UI.gemSel=null;renderStore();show('help');break;case'shBuy':shopBuy(v);break;case'shCoin':shopCoin(v);break;case'shSave':case'shTog':case'shBack':{const it=SHOP.find(([ty,id])=>ty+'_'+id===v);if(!it)break;const c=shopCfg(it[0],it[1],it[2]),inp=$('#shp_'+v),pv=Math.round(+((inp||{}).value)||c.p);if(pv<1||pv>100000)return err('shPrice');const nw={p:pv,off:k==='shTog'?!c.hidden:c.hidden,until:k==='shBack'?Date.now()+20*DAY:c.until};admReq('/shop/'+v+'.json',{method:'PUT',body:JSON.stringify(nw)}).then(()=>{(UI.shopCfg||(UI.shopCfg={}))[v]=nw;toast('💎 '+t('ap_shopSaved'),'prop',2000);renderAdmin();}).catch(()=>err('admFail'));break;}case'banAsk':banAsk(v);break;case'banGo':banGo(v);break;case'unban':unban(v);break;case'pfPick':if(v&&!owns(p,'pf',v))break;p.pf=v||'';saveProf();cloudSync();renderAccount();break;case'shWear':{const ty=v,id=w||'';if(id&&!owns(p,ty,id))break;if(ty==='lux')(p.skin||(p.skin={})).lux=id||'';else p.pf=id||'';saveProf();cloudSync();{const h=$('#help'),hs=h?h.scrollTop:0,ws=window.scrollY;renderSkins();if(h)h.scrollTop=hs;window.scrollTo(0,ws);}break;}case'gemSel':UI.gemSel=v==='c'?'c':+v;renderStore();{const e=$('#gemPay');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});}break;case'chGo':chStart(v);break;case'daily1':renderDaily();break;case'chHub':renderChallenges();show('help');break;case'install':renderInstall();show('help');break;case'insTab':UI.insTab=v;renderInstall();break;case'insNow':if(INSTALL_EV){INSTALL_EV.prompt();INSTALL_EV.userChoice.finally(()=>{INSTALL_EV=null;renderInstall();});}break;case'tutStart':for(const d of document.querySelectorAll('.ts'))d.remove();startMatch({tut:true});break;case'tutNo':for(const d of document.querySelectorAll('.ts'))d.remove();break;case'tutN':tutGo(UI.tut?UI.tut.i+1:0);break;case'tutX':UI.tut=null;tutDraw();break;case'tutB':if(UI.tut&&UI.tut.i>0){UI.tut.i--;UI.tut.done=0;tutDraw();}break;case'lbP':renderLbProfile(v);break;case'repPlay':if(UI.rep&&!UI.rep.rec){UI.rep.play=!UI.rep.play;if(UI.rep.play&&UI.rep.f>=G.snaps.length-1)UI.rep.f=0;repUi();}break;case'repSpd':if(UI.rep&&!UI.rep.rec){UI.rep.sp=+v;repUi();}break;case'repSave':repSave();break;case'lvLook':p.lvLook=v===''||v==null?null:+v;saveProf();cloudSync();renderAccount();renderMenu();show('help');break;case'myCard':renderMyCard();break;case'myCardBack':renderAccount();break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
     case'admin':openAdmin();break;case'admSt':admStats();renderAdmin();break;
     case'admGive':admGive();break;case'admDel':admDel(v);break;case'lbDel':admLbDel(v);break;case'admMe':admMe();break;case'admMsg':admMsg();break;
     case'closeCard':closeCard();break;

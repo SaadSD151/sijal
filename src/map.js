@@ -84,7 +84,7 @@ function* genMapSteps(o){
   }
   // banks: only the tiles right next to a river (checking riv===1 so new bank tiles don't spread the banks across the whole land)
   for(let i=0;i<N;i++)if(riv[i]===1&&land[i]){const x=i%W;for(const n of[i,x>0?i-1:i,x<W-1?i+1:i,i>=W?i-W:i,i<N-W?i+W:i]){if(!land[n])continue;if(ter[n]===4)ter[n]=2;if(riv[n]<2)riv[n]=riv[n]||2;}}
-  for(let i=0;i<N;i++)if(land[i])val[i]=T_VAL[ter[i]]+(riv[i]?.35:0);
+  for(let i=0;i<N;i++)if(land[i])val[i]=T_VAL[ter[i]]+(riv[i]?.3:0);
   // keep the economy where it was: land is worth 0.9 on average (flat and sandbox worlds keep their own values)
   if(T!=='flat'&&T!=='sandbox'&&landN){let sv=0;for(let i=0;i<N;i++)if(land[i])sv+=val[i];const k=.9*landN/sv;if(sv>0)for(let i=0;i<N;i++)if(land[i])val[i]*=k;}
   yield .92;
