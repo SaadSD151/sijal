@@ -921,3 +921,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .tuthl{position:relative;z-index:7!important;outline:3px solid #f1cf6e!important;outline-offset:3px;border-radius:12px;animation:tutpulse 1.2s ease-in-out infinite!important}
 @keyframes tutpulse{0%,100%{box-shadow:0 0 0 0 rgba(241,207,110,.7),0 0 18px 4px rgba(241,207,110,.45)}50%{box-shadow:0 0 0 8px rgba(241,207,110,0),0 0 30px 10px rgba(241,207,110,.6)}}
 #tut .tur{gap:6px;flex-wrap:wrap}
+/* phone tutorial: a slimmer panel so the map stays easy to tap */
+.mob #tut{padding:7px 11px 9px;gap:4px;max-height:38vh;overflow-y:auto}.mob #tut h4{font-size:14.5px}.mob #tut p{font-size:12.5px;line-height:1.45}.mob #tut .tub{height:3px}.mob #tut .tur .btn{padding:6px 12px;min-height:0}
+.mob #tut{top:calc(108px + env(safe-area-inset-top,0px));bottom:auto}
+#tutblock{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.12);touch-action:none}#tut{z-index:9!important}.tuthl{z-index:8!important}

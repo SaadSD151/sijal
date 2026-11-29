@@ -925,6 +925,10 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .tuthl{position:relative;z-index:7!important;outline:3px solid #f1cf6e!important;outline-offset:3px;border-radius:12px;animation:tutpulse 1.2s ease-in-out infinite!important}
 @keyframes tutpulse{0%,100%{box-shadow:0 0 0 0 rgba(241,207,110,.7),0 0 18px 4px rgba(241,207,110,.45)}50%{box-shadow:0 0 0 8px rgba(241,207,110,0),0 0 30px 10px rgba(241,207,110,.6)}}
 #tut .tur{gap:6px;flex-wrap:wrap}
+/* phone tutorial: a slimmer panel so the map stays easy to tap */
+.mob #tut{padding:7px 11px 9px;gap:4px;max-height:38vh;overflow-y:auto}.mob #tut h4{font-size:14.5px}.mob #tut p{font-size:12.5px;line-height:1.45}.mob #tut .tub{height:3px}.mob #tut .tur .btn{padding:6px 12px;min-height:0}
+.mob #tut{top:calc(108px + env(safe-area-inset-top,0px));bottom:auto}
+#tutblock{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;background:rgba(0,0,0,.12);touch-action:none}#tut{z-index:9!important}.tuthl{z-index:8!important}
 
 @supports not (inset-inline-start:0){#lb{left:var(--g)}
 #mini{left:var(--g)}
@@ -963,7 +967,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 </div>
 <script>
 (function(){"use strict";
-const BUILD_ID='8b9e965d95';
+const BUILD_ID='b8b744fc0a';
 // ── SIJAL · core: constants, utilities, shared data ──
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
@@ -3837,7 +3841,7 @@ function renderNews(latest){
   $('#help').innerHTML=`<h2>${t(latest?'newsNew':'news')}</h2><div class="nl">${L.map(e=>`<div><b>${t('ver')} ${e.v}</b><small dir="ltr">${e.d}</small><ul>${(e[UI.lang]||e.ar).map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div><div class="row"><button class="btn big" data-a="menu">${t('ok')}</button></div>`;
 }
 function renderFac(){
-  const e=$('#fpick'),p=UI.prof;{const ap=$('#app');if(ap)ap.classList.toggle('spawning',UI.phase==='spawn');}if(!e)return;e.hidden=UI.phase!=='spawn';if(e.hidden)return;
+  const e=$('#fpick'),p=UI.prof;{const ap=$('#app');if(ap)ap.classList.toggle('spawning',UI.phase==='spawn');}if(!e)return;e.hidden=UI.phase!=='spawn'||!!UI.tut;if(e.hidden)return;
   // a compact grid: an icon and a name per realm, and only the chosen one's main perk underneath
   const FI={hawks:'🦅',bastion:'🏰',merchants:'💰',mariners:'⚓',scholars:'📜',horde:'🐺'};
   e.innerHTML=`<h4>${t('faction')}</h4><div class="fgrid">${FKEYS.map(f=>`<button class="fc${p.fac===f?' on':''}" data-a="fac:${f}" style="--fc:${FAC[f].c}"><span>${FI[f]||'⚑'}</span><b>${t('f_'+f)}</b></button>`).join('')}</div><div class="fdet" style="--fc:${FAC[p.fac].c}"><div><small>✨ ${t('fPerk')}</small><b>${t('fp_'+p.fac)}</b></div><div><small>⚡ ${t('fUlt')}: <y>${t('fu_'+p.fac)}</y></small><b>${t('fd_'+p.fac)}</b><em>${t('fUltRule',ULT[FAC[p.fac].ult].cost)}</em></div></div>`;
@@ -4162,7 +4166,7 @@ function startMatch(o){
   {const it=genMapSteps(opt);loadPct(0);
     const step=()=>{const t0=performance.now();let r;do{r=it.next();}while(!r.done&&performance.now()-t0<45);
       if(!r.done){loadPct(r.value*.8);return setTimeout(step,0);}
-      loadPct(.85);setTimeout(()=>{G=newGame(Object.assign({},opt,{M:r.value}));loadPct(.93);setTimeout(()=>{prep(G);loadPct(1);UI.phase='spawn';UI.paused=false;UI.speed=1;buildHud();show(null);if(UI.tut)tutDraw();else if(opt.mod!=='last')hint(t('spawn'),true);loading(false);if(opt.mod==='last'||opt.mod==='titan'){const g=G,T=g.nations.find(n=>n&&n.titan&&n.cap);let best=-1,bd=-1;for(let k=0;k<(T?24:1);k++){const i=pickSpawn(g,12);if(i<0)continue;const d=T?(i%g.W-T.cap.x)**2+(((i/g.W)|0)-T.cap.y)**2:1;if(d>bd){bd=d;best=i;}}if(best>=0)send({k:'spawn',i:best,fac:p.fac});}if(opt.cheats)toast(t('cheatOn'),'prop',5000);},0);},0);};
+      loadPct(.85);setTimeout(()=>{G=newGame(Object.assign({},opt,{M:r.value}));loadPct(.93);setTimeout(()=>{prep(G);loadPct(1);UI.phase='spawn';UI.paused=false;UI.speed=1;buildHud();show(null);if(UI.tut){tutDraw();const i=pickSpawn(G,12);if(i>=0)lookAt(i%G.W,(i/G.W)|0,fitZoom(G)*(UI.mob?3.2:2.2),true);}else if(opt.mod!=='last')hint(t('spawn'),true);loading(false);if(opt.mod==='last'||opt.mod==='titan'){const g=G,T=g.nations.find(n=>n&&n.titan&&n.cap);let best=-1,bd=-1;for(let k=0;k<(T?24:1);k++){const i=pickSpawn(g,12);if(i<0)continue;const d=T?(i%g.W-T.cap.x)**2+(((i/g.W)|0)-T.cap.y)**2:1;if(d>bd){bd=d;best=i;}}if(best>=0)send({k:'spawn',i:best,fac:p.fac});}if(opt.cheats)toast(t('cheatOn'),'prop',5000);},0);},0);};
     setTimeout(step,40);}
 }
 // battle history: the last 40 games, newest first; kept in the account (users/<uid>/hist), so every device shows the same log
@@ -4336,14 +4340,17 @@ const TUT=[
 // light up what the step talks about: the first matching element that is on screen
 function tutHL(sels){for(const e of document.querySelectorAll('.tuthl'))e.classList.remove('tuthl');if(!sels)return;
   for(const q of sels)for(const e of document.querySelectorAll(q)){if(e.offsetParent!==null&&e.getClientRects().length){e.classList.add('tuthl');}}}
-function tutDraw(){let d=$('#tut');const T=UI.tut;if(!T){if(d)d.remove();tutHL(null);return;}if(!d){d=document.createElement('div');d.id='tut';d.className='pn';$('#hud').appendChild(d);}
+function tutDraw(){let d=$('#tut'),bl=$('#tutblock');const T=UI.tut;if(!T){if(d)d.remove();if(bl)bl.remove();tutHL(null);return;}if(!d){d=document.createElement('div');d.id='tut';d.className='pn';$('#hud').appendChild(d);}
   const st=TUT[T.i],k=st.k,act=!!st.ok;
+  // steps that only explain lock the map (no taps or drags) until Next is pressed
+  if(!act){if(!bl){bl=document.createElement('div');bl.id='tutblock';$('#app').appendChild(bl);for(const ev of['pointerdown','pointermove','pointerup','wheel','touchstart','touchmove','click','dblclick','contextmenu'])bl.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();},{passive:false});}}else if(bl)bl.remove();
   d.innerHTML=`<div class="tuh"><b>🎓 ${t('tutT')}</b><span>${T.i+1} / ${TUT.length}</span><button data-a="tutX" aria-label="${t('tutSkip')}">✕</button></div><div class="tub"><i style="width:${Math.round((T.i+1)/TUT.length*100)}%"></i></div>
     <h4>${t('tu_'+k+'T')}</h4><p>${t('tu_'+k)}</p>${act?`<p class="tuw">👉 ${t('tutDo')}</p>`:''}
     <div class="row tur">${T.i>0?`<button class="btn sm" data-a="tutB">◀ ${t('tutBack')}</button>`:''}${act?`<button class="btn sm" data-a="tutN">${t('tutSkipStep')}</button>`:`<button class="btn sm ok" data-a="tutN">${T.i===TUT.length-1?t('tutEnd'):t('tutNext')}</button>`}</div>`;
   tutHL(st.hl);}
 function tutGo(i){const g=G,me=g&&g.nations[g.human],T=UI.tut;if(!T)return;if(i>=TUT.length)return tutFinish();T.i=i;const st=TUT[i];if(st.go&&me)st.go(g,me);tutDraw();sfx('coin');}
 function tutTick(){const g=G,T=UI.tut;if(!T||!g)return;const me=g.nations[g.human];
+  if(!$('#tut'))tutDraw();
   {const st=TUT[T.i];if(st.hl&&!document.querySelector('.tuthl'))tutHL(st.hl);}
   // neighbours leave a learner alone while the lesson runs
   for(const n of g.nations)if(n&&!n.human&&n.ai&&n.ai.nextWar<g.tick+600)n.ai.nextWar=g.tick+600;
