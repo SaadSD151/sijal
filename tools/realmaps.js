@@ -6,7 +6,7 @@ const WA=process.argv[2],TC=process.argv[3];
 // each map: lon/lat box, grid size (about 300,000 tiles), and for the Arab map the countries kept
 const ARAB=['012','048','174','262','818','368','400','414','422','434','478','504','512','275','634','682','706','729','760','788','784','887','732'];
 const MAPS={
-  world:{lon:[-170,190],lat:[-57,78],W:900,H:340},
+  world:{lon:[-170,190],lat:[-85,84],W:860,H:404},
   asia:{lon:[25,150],lat:[-12,62],W:690,H:450},
   africa:{lon:[-20,55],lat:[-36,38],W:560,H:552},
   europe:{lon:[-25,45],lat:[34,72],W:600,H:540},

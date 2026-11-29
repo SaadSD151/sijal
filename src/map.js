@@ -3,10 +3,16 @@
 function genMap(o){const it=genMapSteps(o);let r=it.next();while(!r.done)r=it.next();return r.value;}
 function* genMapSteps(o){
   // real-world maps have one fixed size, whatever size was picked
-  const RT=typeof REAL_MAPS!=='undefined'&&REAL_MAPS[o.type],RM=RT?realMask(o.type):null;if(RT){o.w=RT.W;o.h=RT.H;}
+  // (o.thumb: a small preview of a real map, keeping its shape)
+  const RT=typeof REAL_MAPS!=='undefined'&&REAL_MAPS[o.type];let RM=null;
+  if(RT&&o.thumb){const A=realMask(o.type),w=o.w,h=o.h;RM=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)RM[y*w+x]=A[((y+.5)*RT.H/h|0)*RT.W+((x+.5)*RT.W/w|0)];}
+  else if(RT){RM=realMask(o.type);o.w=RT.W;o.h=RT.H;}
   // real map: how far each land tile is from the sea, so the ground rises inland and rivers run down to the coast
-  const RD=RM?new Uint8Array(RM.length).fill(255):null;if(RM){const W0=RT.W,q0=new Int32Array(RM.length);let h0=0,t0=0;for(let i=0;i<RM.length;i++)if(!RM[i]){RD[i]=0;q0[t0++]=i;}
-    while(h0<t0){const c=q0[h0++],d=RD[c]+1,x=c%W0;if(d>80)continue;for(const n of[x>0?c-1:-1,x<W0-1?c+1:-1,c-W0,c+W0])if(n>=0&&n<RM.length&&RD[n]>d){RD[n]=d;q0[t0++]=n;}}}
+  const RD=RM?new Uint8Array(RM.length).fill(255):null,SD=RM?new Uint8Array(RM.length).fill(255):null;if(RM){const W0=o.w,q0=new Int32Array(RM.length);let h0=0,t0=0;for(let i=0;i<RM.length;i++)if(!RM[i]){RD[i]=0;q0[t0++]=i;}
+    while(h0<t0){const c=q0[h0++],d=RD[c]+1,x=c%W0;if(d>80)continue;for(const n of[x>0?c-1:-1,x<W0-1?c+1:-1,c-W0,c+W0])if(n>=0&&n<RM.length&&RD[n]>d){RD[n]=d;q0[t0++]=n;}}
+    // and for the sea, how far it is from land: shallow water hugs the coasts
+    h0=t0=0;for(let i=0;i<RM.length;i++)if(RM[i]){RD[i]=Math.min(RD[i],255);q0[t0++]=i;SD[i]=0;}
+    while(h0<t0){const c=q0[h0++],d=SD[c]+1,x=c%W0;if(d>40)continue;for(const n of[x>0?c-1:-1,x<W0-1?c+1:-1,c-W0,c+W0])if(n>=0&&n<RM.length&&SD[n]>d){SD[n]=d;q0[t0++]=n;}}}
   const W=o.w,H=o.h,N=W*H,rng=mulberry32(o.seed),fbm=makeNoise(o.seed*7+13),fb2=makeNoise(o.seed*31+7);
   const elev=new Float32Array(N),ter=new Uint8Array(N),val=new Float32Array(N),moist=new Float32Array(N),T=o.type||'continents',asp=W/H;
   const F={continents:2.4,pangaea:2.2,islands:4,inner:2.7,twin:2.5,shores:3.4,crescent:2.6,straits:2.5,lakes:3.6,flat:2.2,highlands:3}[T]||2.5;
@@ -18,7 +24,7 @@ function* genMapSteps(o){
     else if(T==='shores')e=e*.95+(.5-rc)*.35;else if(T==='crescent')e=e*.6+(.26-Math.abs(hyp(cx+.35,cy*.9)-.78))*1.3;
     else if(T==='straits')e=e*.8-bump(ny-.34,.0032)*.8-bump(ny-.67,.0032)*.8;else if(T==='lakes')e=e*.9+(.6-rc)*.3;
     // real map: land and sea come from the real coastline; the noise only shapes hills, mountains and shallow water
-    if(RM){elev[i]=RM[i]?.004+(e+.6)*.3+Math.min(RD[i],80)*.006:-.02-Math.abs(e)*.6;moist[i]=fb2(u*3+40,v*3+17,4);if(x===W-1&&y%Math.max(1,(H/10)|0)===0)yield .62*y/H;continue;}
+    if(RM){elev[i]=RM[i]?.004+(e+.6)*.3+Math.min(RD[i],80)*.006*(o.thumb?RT.W/W:1):-.02-Math.min(SD[i],40)*.012*(o.thumb?RT.W/W:1)-Math.abs(e)*.04;moist[i]=fb2(u*3+40,v*3+17,4);if(x===W-1&&y%Math.max(1,(H/10)|0)===0)yield .62*y/H;continue;}
     if(T==='highlands')e=Math.abs(e)*1.25+fbm(u*6+3,v*6+9,4)*.25;else if(T==='flat')e*=.3;else if(T==='sandbox'){elev[i]=e;moist[i]=.05;if(x===W-1&&y%Math.max(1,(H/10)|0)===0)yield .62*y/H;continue;}
     elev[i]=T==='flat'||T==='highlands'?e:e-(1-smooth(0,.09,ed))*1.5;moist[i]=fb2(u*3+40,v*3+17,4);
     if(x===W-1&&y%Math.max(1,(H/10)|0)===0)yield .62*y/H;
@@ -76,9 +82,11 @@ function* genMapSteps(o){
       if(best<0||be>elev[i]+.02){if(noSea&&path.length>=25)ok=true;break;}i=best;path.push(i);seen.add(i);const X=i%W,Y=(i/W)|0;if(!land[i]||riv[i]||(noSea&&(X<2||Y<2||X>=W-2||Y>=H-2))){ok=true;break;}}
     if(ok&&path.length>=10){rivers.push(path);for(const p of path)riv[p]=1;}
   }
-  // (on real maps only the river itself makes banks; elsewhere the banks spread, which the existing maps are balanced around)
-  for(let i=0;i<N;i++)if((RT?riv[i]===1:riv[i])&&land[i]){const x=i%W;for(const n of[i,x>0?i-1:i,x<W-1?i+1:i,i>=W?i-W:i,i<N-W?i+W:i]){if(!land[n])continue;if(ter[n]===4)ter[n]=2;if(riv[n]<2)riv[n]=riv[n]||2;}}
-  for(let i=0;i<N;i++)if(land[i])val[i]=T_VAL[ter[i]]+(riv[i]?.35:RT?.3:0);
+  // banks: only the tiles right next to a river (checking riv===1 so new bank tiles don't spread the banks across the whole land)
+  for(let i=0;i<N;i++)if(riv[i]===1&&land[i]){const x=i%W;for(const n of[i,x>0?i-1:i,x<W-1?i+1:i,i>=W?i-W:i,i<N-W?i+W:i]){if(!land[n])continue;if(ter[n]===4)ter[n]=2;if(riv[n]<2)riv[n]=riv[n]||2;}}
+  for(let i=0;i<N;i++)if(land[i])val[i]=T_VAL[ter[i]]+(riv[i]?.35:0);
+  // keep the economy where it was: land is worth 0.9 on average (flat and sandbox worlds keep their own values)
+  if(T!=='flat'&&T!=='sandbox'&&landN){let sv=0;for(let i=0;i<N;i++)if(land[i])sv+=val[i];const k=.9*landN/sv;if(sv>0)for(let i=0;i<N;i++)if(land[i])val[i]*=k;}
   yield .92;
   // neutral cities
   const cities=[],used=new Set(),nc=T==='sandbox'?0:clamp(Math.round(landN/1700),5,60);

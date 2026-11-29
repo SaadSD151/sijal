@@ -957,3 +957,10 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .shbuy{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.btn.cbuy{background:linear-gradient(180deg,#f6d77c,#c9952d);color:#1a1200}
 
 .cwt em.real{background:#4aa3ff;color:#04182c}
+
+/* owner: watch list */
+.wtl{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.wtr{padding:10px 12px;border-radius:12px;background:rgba(255,90,90,.07);border:1px solid rgba(255,90,90,.25)}.wtr>div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}.wtr small{color:#9fb0c2}.wtr span{color:#cfe0f0;font-size:12px;margin-inline-start:auto}.wtr ul{margin:6px 0 0;padding-inline-start:18px;font-size:13px;color:#ffb3a8}
+
+.shown{font-size:12px;font-weight:800;color:#7ee39a;margin-top:2px}.skshop .shpf{height:64px;display:flex;align-items:center;justify-content:center;border-radius:10px}.skshop small{font-size:11px;color:#9fb0c2;line-height:1.4}
+
+.pfpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pfpick button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:12px;border:2px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#dfe8f2;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.pfpick button.on{border-color:#f1cf6e;box-shadow:0 0 12px rgba(241,207,110,.3)}.pfpick button.lock{opacity:.55}.pfpick .shpf{width:100%;height:62px;display:flex;align-items:center;justify-content:center;border-radius:9px}

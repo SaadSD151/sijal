@@ -140,13 +140,24 @@ async function passTier(env, uid) {
   if (gift && n < PASS_N) { n = PASS_N; await db(env, '/pass/' + uid, { method: 'PUT', body: JSON.stringify(n) }); }
   return { n, gift: !!gift };
 }
+// one-time repair: store items bought with coins before the fix went live were not counted as spent, so the buyer's level dropped
+const XS_FIX_BEFORE = 1795982098000 + 90000;
+async function fixSpent(env, uid) {
+  if (await db(env, '/fixxs/' + uid).catch(() => 1) != null) return 0;
+  const log = await db(env, '/coinlog/' + uid).catch(() => null) || {};
+  let add = 0; for (const k in log) if (+k < XS_FIX_BEFORE && log[k] && !String(log[k].item).startsWith('pass')) add += log[k].cost | 0;
+  if (add) await spent(env, uid, add);
+  await db(env, '/fixxs/' + uid, { method: 'PUT', body: JSON.stringify(add) });
+  return add;
+}
 export async function passGet(env, body) {
   const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const fixed = await fixSpent(env, uid).catch(() => 0);
   let { n, gift } = await passTier(env, uid);
   // a guest who just made an account brings the pass they opened as a guest
   const g = body.gtok ? await whoIs(String(body.gtok)) : null;
   if (g && g !== uid) { const gn = await db(env, '/pass/' + g).catch(() => null); if (Number.isInteger(gn) && gn > n) { n = Math.min(PASS_N, gn); await db(env, '/pass/' + uid, { method: 'PUT', body: JSON.stringify(n) }); } await db(env, '/pass/' + g, { method: 'DELETE' }).catch(() => 0); }
-  return json({ ok: true, tier: n, gift });
+  return json({ ok: true, tier: n, gift, fixed });
 }
 export async function passBuy(env, body) {
   const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
