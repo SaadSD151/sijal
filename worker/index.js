@@ -107,6 +107,26 @@ export async function buyItem(env, body) {
   return json({ ok: false, why: 'busy' }, 409);
 }
 
+// spending coins: the balance lives in users/<uid>/xp; the server checks it, takes the price and records the item
+export async function buyWithCoins(env, body) {
+  const item = String(body.item || ''); if (!SHOP[item]) return json({ ok: false, why: 'item' }, 400);
+  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const cfg = await db(env, '/shop/' + item).catch(() => null), until = cfg && Number.isFinite(cfg.until) ? cfg.until : SHOP_UNTIL;
+  if ((cfg && cfg.off) || Date.now() > until) return json({ ok: false, why: 'off' }, 409);
+  const cost = (cfg && Number.isInteger(cfg.p) && cfg.p > 0 ? cfg.p : SHOP[item]) * COIN_RATE;
+  if (await db(env, '/owned/' + uid + '/' + item)) return json({ ok: true, why: 'owned' });
+  const url = DB + '/users/' + uid + '/xp.json?auth=' + encodeURIComponent(env.FIREBASE_DB_SECRET);
+  for (let k = 0; k < 3; k++) {
+    const r = await fetch(url, { headers: { 'X-Firebase-ETag': 'true' } }), tag = r.headers.get('ETag'), have = (await r.json()) | 0;
+    if (have < cost) return json({ ok: false, why: 'poor', coins: have }, 402);
+    const w = await fetch(url, { method: 'PUT', headers: { 'if-match': tag }, body: JSON.stringify(have - cost) });
+    if (w.ok) { await db(env, '/owned/' + uid + '/' + item, { method: 'PUT', body: JSON.stringify({ '.sv': 'timestamp' }) }); await db(env, '/coinlog/' + uid + '/' + Date.now(), { method: 'PUT', body: JSON.stringify({ item, cost }) }).catch(() => 0); return json({ ok: true, coins: have - cost }); }
+    if (w.status !== 412) break;
+  }
+  return json({ ok: false, why: 'busy' }, 409);
+}
+const COIN_RATE = 100;
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
@@ -120,6 +140,10 @@ export default {
     if (u.pathname === '/api/pass' && req.method === 'POST') {
       if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET || !env.FIREBASE_DB_SECRET) return json({ ok: false, why: 'setup' }, 503);
       try { return await claimPass(env, await req.json()); } catch (e) { return json({ ok: false, why: 'error' }, 500); }
+    }
+    if (u.pathname === '/api/buy-coins' && req.method === 'POST') {
+      if (!env.FIREBASE_DB_SECRET) return json({ ok: false, why: 'setup' }, 503);
+      try { return await buyWithCoins(env, await req.json()); } catch (e) { return json({ ok: false, why: 'error' }, 500); }
     }
     if (u.pathname === '/api/buy' && req.method === 'POST') {
       if (!env.FIREBASE_DB_SECRET) return json({ ok: false, why: 'setup' }, 503);
