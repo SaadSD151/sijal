@@ -855,3 +855,6 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 @keyframes pbgglow2{0%,100%{border-color:rgba(180,108,255,.7)}50%{border-color:#d9b8ff}}
 .shr{flex-wrap:wrap;gap:8px}.shr>div{flex:1;min-width:120px}.shpr{display:flex;align-items:center;gap:4px}.shpr input{width:90px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;font:inherit}
 .mycb{align-self:center;width:auto!important}
+.gpay{display:flex;flex-direction:column;gap:10px}.gsum2{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 0}.gsum2 span{font-size:16px;color:#e6eef6}.gsum2 b{font-size:20px;color:#bfe3ff}.gprice{font-size:22px;font-weight:800;color:#ffe08a}
+.ppcard{background:#ffffff;border-radius:14px;padding:12px 12px 4px;box-shadow:0 6px 18px rgba(0,0,0,.35);min-height:60px}.ppsec{margin:0;font-size:12px;color:#aebdcc;text-align:center;line-height:1.5}.gpay .payl{justify-content:center}
+.gpay .payl{display:flex;flex-wrap:wrap;gap:6px}.gpay .payl span{padding:3px 10px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);font-size:11px;font-weight:700;color:#e6eef6;letter-spacing:.5px}.gsum2 .gprice{color:#ffe08a}

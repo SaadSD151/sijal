@@ -752,7 +752,7 @@ function admGrant(){const u=(($('#grUser')||{}).value||'').trim().toLowerCase();
 function ppPrep(){
   if(UI.ppReady)return UI.ppReady;const f=UI.prof.fb||{};if(!f.user||!cloudOn())return Promise.resolve(null);
   return UI.ppReady=fetch('/api/pay-config').then(r=>r.ok?r.json():null).then(c=>{if(!c||!c.clientId)return null;if(window.paypal)return c;
-    return new Promise(ok=>{const sc=document.createElement('script');sc.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(c.clientId)+'&currency=USD&intent=capture&components=buttons&enable-funding=card';sc.onload=()=>ok(c);sc.onerror=()=>{UI.ppReady=null;ok(null);};document.head.appendChild(sc);});}).catch(()=>{UI.ppReady=null;return null;});
+    return new Promise(ok=>{const sc=document.createElement('script');sc.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(c.clientId)+'&currency=USD&intent=capture&components=buttons&enable-funding=card&disable-funding=paylater,credit&locale='+(UI.lang==='ar'?'ar_SA':'en_US');sc.onload=()=>ok(c);sc.onerror=()=>{UI.ppReady=null;ok(null);};document.head.appendChild(sc);});}).catch(()=>{UI.ppReady=null;return null;});
 }
 function ppMount(){
   const w=$('#ppWrap'),box=$('#ppBox'),f=UI.prof.fb||{};if(!w||!box||!f.user||!cloudOn())return;
@@ -793,14 +793,14 @@ function renderStore(){const f=UI.prof.fb||{},sel=UI.gemSel,cu=UI.gemUsd||10;
   ${!f.user||!cloudOn()?`<div class="hp"><p>${t('stoAcc')}</p><button class="btn ok" data-a="account">${t('ahGo')}</button></div>`:''}
   <div class="gpks">${GEM_PACKS.map(card).join('')}</div>
   <div class="gcus${sel==='c'?' on':''}"><div><b>${t('stoCus')}</b><small>${t('stoCusD')}</small></div><input id="gemUsd" type="range" min="1" max="100" value="${cu}"><div class="gcv"><span dir="ltr" id="gemUsdV">$${cu}</span><b id="gemUsdG">💎 ${fmt(gemsFor(cu))}</b><button class="btn sm" data-a="gemSel:c">${t('stoPick')}</button></div></div>
-  <div id="gemPay" class="gpay"${sel==null?' hidden':''}><p class="gsum">${sel==null?'':t('stoSum',fmt(gemsFor(sel==='c'?cu:sel)),sel==='c'?cu:sel)}</p><div id="gemBox"></div><p id="gemMsg" class="ppm"></p></div>
+  <div id="gemPay" class="gpay"${sel==null?' hidden':''}><div class="gsum2"><span>💎 <b>${sel==null?'':fmt(gemsFor(sel==='c'?cu:sel))}</b> ${t('stoGemsW')}</span><span class="gprice" dir="ltr">$${sel==='c'?cu:sel}</span></div><div id="gemBox" class="ppcard"></div><p class="ppsec">🔒 ${t('stoSecure')}</p><div class="payl"><span>VISA</span><span>Mastercard</span><span>PayPal</span></div><p id="gemMsg" class="ppm"></p></div>
   <h3 class="shh">🛍️ ${t('shT')}</h3><div class="shg" id="shopG">${shopHtml()}</div></div>`;
   gemLoad();shopLoad();if(sel!=null)gemMount();}
 function gemMount(){const box=$('#gemBox'),f=UI.prof.fb||{};if(!box||!f.user||!cloudOn())return;const usd=UI.gemSel==='c'?(UI.gemUsd||10):UI.gemSel;
   const msg=(k,bad,a)=>{const m=$('#gemMsg');if(m){m.textContent=t(k,a);m.className='ppm'+(bad?' bad':' good');}};
   box.innerHTML='<div class="ppsk y"></div><div class="ppsk d"></div>';
   ppPrep().then(c=>{if(!c||!window.paypal){box.innerHTML='';msg('stoOff',1);return;}box.innerHTML='';
-    paypal.Buttons({style:{layout:'vertical',shape:'pill',label:'pay',height:44},
+    paypal.Buttons({style:{layout:'vertical',shape:'rect',color:'gold',label:'pay',height:46,tagline:false},
       createOrder:()=>lbAuth().then(f=>fetch('/api/gem-order',{method:'POST',body:JSON.stringify({tok:f.tok,usd})})).then(r=>r.json()).then(j=>{if(!j||!j.id)throw 0;stat('gemstart');return j.id;}),
       onApprove:d=>{msg('ppWait');return lbAuth().then(f=>fetch('/api/gem-claim',{method:'POST',body:JSON.stringify({order:d.orderID,tok:f.tok})})).then(r=>r.json()).then(j=>{
         if(j&&j.ok){stat('gemdone');stat('gem_usd',usd);statFlush();sfx('win1');msg('stoOk',0,fmt(j.n||gemsFor(usd)));gemLoad();}else msg(j&&j.why==='unpaid'?'ppUnpaid':'ppFail',1);}).catch(()=>msg('ppFail',1));},
