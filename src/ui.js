@@ -559,16 +559,28 @@ function renderNews(latest){
   const L=(latest?D.slice(0,1):D.slice(0,10));
   $('#help').innerHTML=`<h2>${t(latest?'newsNew':'news')}</h2><div class="nl">${L.map(e=>`<div><b>${t('ver')} ${e.v}</b><small dir="ltr">${e.d}</small><ul>${(e[UI.lang]||e.ar).map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div><div class="row"><button class="btn big" data-a="menu">${t('ok')}</button></div>`;
 }
-// while choosing where to start: how much gold each kind of land brings, best first
-function landKey(){let k=$('#landKey');const on=!UI.mob&&UI.phase==='spawn'&&G&&!G.o.demo&&(!UI.tut||['fac','spawn'].includes(TUT[UI.tut.i].k));if(!on){if(k)k.remove();return;}
-  if(k)return;const h=$('#hud');if(!h)return;k=document.createElement('div');k.id='landKey';k.className='pn';
-  k.innerHTML=`<b>🪙 ${t('lkTitle')}</b>${LANDV.map(([ic,l,n])=>`<div><span>${ic} ${t(l)}</span><i>${'●'.repeat(n)}${'○'.repeat(5-n)}</i></div>`).join('')}<small>${t('lkTip')}</small>`;h.appendChild(k);}
-const LANDV=[['🌿','lk_grass',5],['🏞️','lk_river',5],['🌲','lk_forest',4],['⛰️','lk_hill',3],['🏜️','lk_desert',3],['❄️','lk_snow',2],['🏔️','lk_mount',1]];
+// choosing where to start: a tap marks the spot and rates it; the capital is built only after "Start here"
+function spawnRate(g,i){const W=g.W,M=g.M,cx=i%W,cy=(i/W)|0,R=16;let land=0,all=0,mnt=0;
+  for(let y=cy-R;y<=cy+R;y++)for(let x=cx-R;x<=cx+R;x++){if(x<0||y<0||x>=W||y>=g.H||(x-cx)**2+(y-cy)**2>R*R)continue;const tt=M.ter[y*W+x];all++;if(tt<2)continue;land++;if(tt===6)mnt++;}
+  const room=land/all,cities=g.structs.filter(s=>!s.dead&&s.type==='city'&&!s.owner&&(s.x-cx)**2+(s.y-cy)**2<=(R+6)**2).length;
+  let near=1e9,who=null;for(const o of g.nations)if(o&&o.alive&&!o.minor&&o.id!==g.human&&o.cap){const d=Math.hypot(o.cap.x-cx,o.cap.y-cy);if(d<near){near=d;who=o;}}
+  const good=[],bad=[];
+  if(M.coastD[i]<=6)good.push(t('sr_coast'));else bad.push(t('sr_inland'));
+  if(cities>=2)good.push(t('sr_cities',cities));else if(!cities)bad.push(t('sr_nocity'));
+  if(room<.45)bad.push(t('sr_cramped'));else if(room>.85)good.push(t('sr_room'));
+  if(mnt>land*.3)bad.push(t('sr_mount2'));
+  if(near<22)bad.push(t('sr_enemy',esc(natName(who))));else if(near>40)good.push(t('sr_safe'));
+  const sc=good.length-bad.length;return{lv:sc>=2&&bad.length<2?3:sc>=0?2:1,good,bad};}
+function spawnPickAt(i){const g=G;UI.spawnPick=i;const x=i%g.W,y=(i/g.W)|0;sfx('click');clearInterval(UI.spawnFx);const ring=()=>{if(UI.spawnPick===i&&typeof addFx==='function')addFx('ring',x,y,{r:10,col:'#ffe08a',dur:1200});};ring();UI.spawnFx=setInterval(ring,1100);
+  const r=spawnRate(g,i),V=[,'sr_v1','sr_v2','sr_v3'][r.lv];let d=$('#spawnCf');if(!d){d=document.createElement('div');d.id='spawnCf';d.className='pn';$('#hud').appendChild(d);}
+  d.className='pn sr'+r.lv;d.innerHTML=`<div class="srh"><b>${'⭐'.repeat(r.lv)}${'☆'.repeat(3-r.lv)} ${t(V)}</b><small>${t('sr_land',t('terr')[g.M.ter[i]])}</small></div><ul>${r.good.map(x=>`<li class="g">✅ ${x}</li>`).join('')}${r.bad.map(x=>`<li class="b">⚠️ ${x}</li>`).join('')}</ul><div class="row"><button class="btn" data-a="spawnNo">↩️ ${t('sr_other')}</button><button class="btn big ok" data-a="spawnGo">📍 ${t('sr_go')}</button></div>`;}
+function spawnGo(){const i=UI.spawnPick;if(i==null||!G)return;spawnClear();send({k:'spawn',i,fac:UI.prof.fac});}
+function spawnClear(){UI.spawnPick=null;clearInterval(UI.spawnFx);const d=$('#spawnCf');if(d)d.remove();}
 function renderFac(){
-  const e=$('#fpick'),p=UI.prof;{const ap=$('#app');if(ap)ap.classList.toggle('spawning',UI.phase==='spawn');}landKey();if(!e)return;e.hidden=UI.phase!=='spawn'||!!(UI.tut&&TUT[UI.tut.i].k!=='fac');if(e.hidden)return;
+  const e=$('#fpick'),p=UI.prof;{const ap=$('#app');if(ap)ap.classList.toggle('spawning',UI.phase==='spawn');}if(UI.phase!=='spawn')spawnClear();if(!e)return;e.hidden=UI.phase!=='spawn'||!!(UI.tut&&TUT[UI.tut.i].k!=='fac');if(e.hidden)return;
   // a compact grid: an icon and a name per realm, and only the chosen one's main perk underneath
   const FI={hawks:'🦅',bastion:'🏰',merchants:'💰',mariners:'⚓',scholars:'📜',horde:'🐺'};
-  e.innerHTML=`<h4>${t('faction')}</h4><div class="fgrid">${FKEYS.map(f=>`<button class="fc${p.fac===f?' on':''}" data-a="fac:${f}" style="--fc:${FAC[f].c}"><span>${FI[f]||'⚑'}</span><b>${t('f_'+f)}</b></button>`).join('')}</div><div class="fdet" style="--fc:${FAC[p.fac].c}"><div><small>✨ ${t('fPerk')}</small><b>${t('fp_'+p.fac)}</b></div><div><small>⚡ ${t('fUlt')}: <y>${t('fu_'+p.fac)}</y></small><b>${t('fd_'+p.fac)}</b><em>${t('fUltRule',ULT[FAC[p.fac].ult].cost)}</em></div></div>${UI.mob?`<div class="lkm"><b>🪙 ${t('lkTitle')}</b><div>${LANDV.map(([ic,l,n])=>`<span>${ic} ${t(l)} <i>${'●'.repeat(n)}${'○'.repeat(5-n)}</i></span>`).join('')}</div></div>`:''}`;
+  e.innerHTML=`<h4>${t('faction')}</h4><div class="fgrid">${FKEYS.map(f=>`<button class="fc${p.fac===f?' on':''}" data-a="fac:${f}" style="--fc:${FAC[f].c}"><span>${FI[f]||'⚑'}</span><b>${t('f_'+f)}</b></button>`).join('')}</div><div class="fdet" style="--fc:${FAC[p.fac].c}"><div><small>✨ ${t('fPerk')}</small><b>${t('fp_'+p.fac)}</b></div><div><small>⚡ ${t('fUlt')}: <y>${t('fu_'+p.fac)}</y></small><b>${t('fd_'+p.fac)}</b><em>${t('fUltRule',ULT[FAC[p.fac].ult].cost)}</em></div></div>`;
 }
 function renderPause(){
   const p=UI.prof;$('#pause').innerHTML=`<h2>${t('paused')}</h2><div class="mb"><button class="btn big" data-a="resume">${t('resume')}</button><button class="btn" data-a="settings">${t('settings')}</button><button class="btn" data-a="how">${t('how')}</button>
@@ -798,7 +810,11 @@ function banGo(uid){for(const d of document.querySelectorAll('.ts'))if(/banGo/.t
   admReq('/bans/'+uid+'.json',{method:'PUT',body:JSON.stringify({n:r.n||'',u:r.user||'',why:(r.why||[]).map(x=>x[1]).join(' | ').slice(0,400),ts:{'.sv':'timestamp'}})}).then(()=>admReq('/lb/'+uid+'.json',{method:'DELETE'}).catch(()=>0)).then(()=>{toast('🚫 '+t('banDone',esc(r.n||'')),'bad',3000);admWatch();}).catch(()=>err('admFail'));}
 function unban(uid){admReq('/bans/'+uid+'.json',{method:'DELETE'}).then(()=>{toast('↩️ '+t('unbanDone'),'prop',3000);admWatch();}).catch(()=>err('admFail'));}
 // the banned player's side: checked on every sync
-function banCheck(uid,tok){return fetch(LB_DB+'/bans/'+uid+'.json?auth='+tok).then(r=>r.ok?r.json():null).then(b=>{UI.banned=!!b;banShow();}).catch(()=>{});}
+const BANK='sijal.bd',banDev=()=>{try{return JSON.parse(localStorage.getItem(BANK)||'null');}catch(e){return null;}};
+function banCheck(uid,tok){return fetch(LB_DB+'/bans/'+uid+'.json?auth='+tok).then(r=>r.ok?r.json():null).then(b=>{const d=banDev();
+  try{if(b)localStorage.setItem(BANK,JSON.stringify({uid}));else if(d&&d.uid===uid)localStorage.removeItem(BANK);}catch(e){}
+  // blocked when this account is banned, or when this device belongs to a banned account that is still banned
+  UI.banned=!!b||!!(d&&d.uid!==uid);banShow();}).catch(()=>{});}
 function banShow(){let e=$('#banScr');if(!UI.banned){if(e)e.remove();return;}if(e)return;e=document.createElement('div');e.id='banScr';e.innerHTML=`<div><div class="bic">🚫</div><h2>${t('banT')}</h2><p>${t('banP')}</p></div>`;document.body.appendChild(e);}
 function renderAdmin(){
   const L=UI.admList,B=UI.admLb,p=UI.prof,S=UI.admSt,own=UI.owner,tab=UI.admTab||(own?'stats':'lb'),n=v=>(v|0).toLocaleString('en');
@@ -1332,7 +1348,7 @@ function onMapTap(i,x,y){
   if(UI.armsPick){const al=UI.armsPick,o=g.owner[i];UI.armsPick=0;hint(null);if(o&&o!==me.id&&o!==al&&!me.ally[o]){send({k:'arms',d:o,o:al});}else err('armsBad');return;}
   // during the tutorial's realm step the map only shows; the capital comes after Next
   if(UI.phase==='spawn'&&UI.tut&&TUT[UI.tut.i].k!=='spawn'){const d=$('#tut');if(d){d.classList.remove('tutnudge');void d.offsetWidth;d.classList.add('tutnudge');}return;}
-  if(UI.phase==='spawn')return send({k:'spawn',i,fac:UI.prof.fac});
+  if(UI.phase==='spawn'){if(!canSpawn(g,i))return err('spawn');if(UI.spawnPick===i)return spawnGo();return spawnPickAt(i);}
   if(UI.phase!=='play'||!me.alive)return;
   const m=UI.mode;
   if(m){if(UI.mob){if(m[0]==='b'){const k=m.slice(2);if(k==='port'||k==='coast')i=snapPort(g,me,i,6,k);const r=canBuild(g,me,k,i);if(r)return err(r);}UI.pend=UI.hover=i;for(const d of document.querySelectorAll('.ts.cfm'))d.remove();toast(`<span>${m[0]==='b'?t('s_'+m.slice(2)):m[0]==='s'?t('c_sea'):t('aim')}</span><button class="btn sm ok" data-a="cfm">${t('confirm')}</button><button class="btn sm" data-a="cfx">${t('cancel')}</button>`,'prop cfm',0);return;}
@@ -1411,13 +1427,13 @@ function act(a){
     case'supSend':supSend();break;
     case'admGrant':admGrant();break;
     case'badge':p.hideBadge=v!=='1';saveProf();cloudSync();renderSkins();break;
-    case'skin':{const s=p.skin||(p.skin={});if(w&&!owns(p,v,w))break;s[v]=w||'';saveProf();renderSkins();break;}
+    case'skin':{const s=p.skin||(p.skin={});if(w&&!owns(p,v,w))break;s[v]=w||'';if(w&&(v==='pat'||v==='bld'))s.lux='';saveProf();renderSkins();break;}
     case'kick':netKick(+v);if(UI.screen==='pause')renderPause();break;
     case'adm':{if(!UI.admin||!g||g.o.mp||g.o.demo)break;const me2=g.nations[g.human],C=g.o.cheats||(g.o.cheats={});
       if(v==='gold')me2.gold+=1e5;else if(v==='troops')me2.troops+=1e5;else if(v==='era')me2.era=4;else if(v==='build'||v==='msl')C[v]=!C[v];
       else if(v==='win'&&!g.over){g.over={w:me2.id,win:true,why:'dom'};g.ev.push({t:'over',win:true,w:me2.id});show(null);}
       if(v!=='win'){renderPause();toast('🛠️ '+t('admDone'),'prop',1500);}break;}
-    case'admTab':UI.admTab=v;if(v==='shop')shopLoad();if(v==='poll')admPoll();if(v==='bw')admBw();if(v==='watch')admWatch();renderAdmin();break;case'pollV':pollVote(v);break;case'store':UI.gemSel=null;renderStore();show('help');break;case'shBuy':shopBuy(v);break;case'shCoin':shopCoin(v);break;case'shSave':case'shTog':case'shBack':{const it=SHOP.find(([ty,id])=>ty+'_'+id===v);if(!it)break;const c=shopCfg(it[0],it[1],it[2]),inp=$('#shp_'+v),pv=Math.round(+((inp||{}).value)||c.p);if(pv<1||pv>100000)return err('shPrice');const nw={p:pv,off:k==='shTog'?!c.hidden:c.hidden,until:k==='shBack'?Date.now()+20*DAY:c.until};admReq('/shop/'+v+'.json',{method:'PUT',body:JSON.stringify(nw)}).then(()=>{(UI.shopCfg||(UI.shopCfg={}))[v]=nw;toast('💎 '+t('ap_shopSaved'),'prop',2000);renderAdmin();}).catch(()=>err('admFail'));break;}case'banAsk':banAsk(v);break;case'banGo':banGo(v);break;case'unban':unban(v);break;case'pfPick':if(v&&!owns(p,'pf',v))break;p.pf=v||'';saveProf();cloudSync();renderAccount();break;case'shWear':{const ty=v,id=w||'';if(id&&!owns(p,ty,id))break;if(ty==='lux')(p.skin||(p.skin={})).lux=id||'';else p.pf=id||'';saveProf();cloudSync();{const h=$('#help'),hs=h?h.scrollTop:0,ws=window.scrollY;renderSkins();if(h)h.scrollTop=hs;window.scrollTo(0,ws);}break;}case'gemSel':UI.gemSel=v==='c'?'c':+v;renderStore();{const e=$('#gemPay');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});}break;case'chGo':chStart(v);break;case'daily1':renderDaily();break;case'chHub':renderChallenges();show('help');break;case'install':renderInstall();show('help');break;case'insTab':UI.insTab=v;renderInstall();break;case'insNow':if(INSTALL_EV){INSTALL_EV.prompt();INSTALL_EV.userChoice.finally(()=>{INSTALL_EV=null;renderInstall();});}break;case'tutStart':for(const d of document.querySelectorAll('.ts'))d.remove();startMatch({tut:true});break;case'tutNo':for(const d of document.querySelectorAll('.ts'))d.remove();break;case'tutN':tutGo(UI.tut?UI.tut.i+1:0);break;case'tutX':UI.tut=null;tutDraw();break;case'tutB':if(UI.tut&&UI.tut.i>0){UI.tut.i--;UI.tut.done=0;tutDraw();}break;case'lbP':renderLbProfile(v);break;case'repPlay':if(UI.rep&&!UI.rep.rec){UI.rep.play=!UI.rep.play;if(UI.rep.play&&UI.rep.f>=G.snaps.length-1)UI.rep.f=0;repUi();}break;case'repSpd':if(UI.rep&&!UI.rep.rec){UI.rep.sp=+v;repUi();}break;case'repSave':repSave();break;case'lvLook':p.lvLook=v===''||v==null?null:+v;saveProf();cloudSync();renderAccount();renderMenu();show('help');break;case'myCard':renderMyCard();break;case'myCardBack':renderAccount();break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
+    case'admTab':UI.admTab=v;if(v==='shop')shopLoad();if(v==='poll')admPoll();if(v==='bw')admBw();if(v==='watch')admWatch();renderAdmin();break;case'pollV':pollVote(v);break;case'store':UI.gemSel=null;renderStore();show('help');break;case'shBuy':shopBuy(v);break;case'shCoin':shopCoin(v);break;case'shSave':case'shTog':case'shBack':{const it=SHOP.find(([ty,id])=>ty+'_'+id===v);if(!it)break;const c=shopCfg(it[0],it[1],it[2]),inp=$('#shp_'+v),pv=Math.round(+((inp||{}).value)||c.p);if(pv<1||pv>100000)return err('shPrice');const nw={p:pv,off:k==='shTog'?!c.hidden:c.hidden,until:k==='shBack'?Date.now()+20*DAY:c.until};admReq('/shop/'+v+'.json',{method:'PUT',body:JSON.stringify(nw)}).then(()=>{(UI.shopCfg||(UI.shopCfg={}))[v]=nw;toast('💎 '+t('ap_shopSaved'),'prop',2000);renderAdmin();}).catch(()=>err('admFail'));break;}case'spawnGo':spawnGo();break;case'spawnNo':spawnClear();break;case'banAsk':banAsk(v);break;case'banGo':banGo(v);break;case'unban':unban(v);break;case'pfPick':if(v&&!owns(p,'pf',v))break;p.pf=v||'';saveProf();cloudSync();renderAccount();break;case'shWear':{const ty=v,id=w||'';if(id&&!owns(p,ty,id))break;if(ty==='lux'){const s=p.skin||(p.skin={});s.lux=id||'';if(id)s.pat=s.bld='';}else p.pf=id||'';saveProf();cloudSync();{const h=$('#help'),hs=h?h.scrollTop:0,ws=window.scrollY;renderSkins();if(h)h.scrollTop=hs;window.scrollTo(0,ws);}break;}case'gemSel':UI.gemSel=v==='c'?'c':+v;renderStore();{const e=$('#gemPay');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});}break;case'chGo':chStart(v);break;case'daily1':renderDaily();break;case'chHub':renderChallenges();show('help');break;case'install':renderInstall();show('help');break;case'insTab':UI.insTab=v;renderInstall();break;case'insNow':if(INSTALL_EV){INSTALL_EV.prompt();INSTALL_EV.userChoice.finally(()=>{INSTALL_EV=null;renderInstall();});}break;case'tutStart':for(const d of document.querySelectorAll('.ts'))d.remove();startMatch({tut:true});break;case'tutNo':for(const d of document.querySelectorAll('.ts'))d.remove();break;case'tutN':tutGo(UI.tut?UI.tut.i+1:0);break;case'tutX':UI.tut=null;tutDraw();break;case'tutB':if(UI.tut&&UI.tut.i>0){UI.tut.i--;UI.tut.done=0;tutDraw();}break;case'lbP':renderLbProfile(v);break;case'repPlay':if(UI.rep&&!UI.rep.rec){UI.rep.play=!UI.rep.play;if(UI.rep.play&&UI.rep.f>=G.snaps.length-1)UI.rep.f=0;repUi();}break;case'repSpd':if(UI.rep&&!UI.rep.rec){UI.rep.sp=+v;repUi();}break;case'repSave':repSave();break;case'lvLook':p.lvLook=v===''||v==null?null:+v;saveProf();cloudSync();renderAccount();renderMenu();show('help');break;case'myCard':renderMyCard();break;case'myCardBack':renderAccount();break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
     case'admin':openAdmin();break;case'admSt':admStats();renderAdmin();break;
     case'admGive':admGive();break;case'admDel':admDel(v);break;case'lbDel':admLbDel(v);break;case'admMe':admMe();break;case'admMsg':admMsg();break;
     case'closeCard':closeCard();break;
@@ -1659,8 +1675,10 @@ function boot(){
   {const h=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z0-9]{5}$/.test(h)){UI.joinCode=h;renderNet();show('net');}}
   // players without the full season get PayPal ready in the background a few seconds after start
   setTimeout(()=>{if((UI.prof.passT==null?-1:UI.prof.passT)<PASS.length)ppPrep();},5000);
+  // a device that belongs to a banned account stays blocked, even offline (it clears when that account is unbanned and signs in)
+  if(banDev()){UI.banned=true;banShow();}
   setTimeout(accHint,4000);
   moveNotice();if(UI.movedIn)setTimeout(()=>toast(t('mvDone'),'prop',4500),1200);
-  window.__sijal={get G(){return G;},cb:canBuild,NET,LOBBY,snd:{AU,SFX,MUS,atkBeat,defBeat,tone,noise},fn:{badName,upgrade,openBuild,launchMissile,build,launchAttack,setAlly,breakAlly,gift,seaIsShorter,launchBoat,waterPath,useUlt},UI,R,cam,act,tap:onMapTap,setOwnerX:(i,o)=>setOwner(G,i,o),stat:{flush:statFlush,ping:statPing},acc:{gCred,accInfoLoad},run:n=>{for(let i=0;i<n;i++)tick(G);}};
+  window.__sijal={get G(){return G;},cb:canBuild,NET,LOBBY,snd:{AU,SFX,MUS,atkBeat,defBeat,tone,noise},fn:{badName,upgrade,openBuild,launchMissile,build,launchAttack,setAlly,breakAlly,gift,seaIsShorter,launchBoat,waterPath,useUlt},UI,R,cam,act,tap:(i,x,y)=>{onMapTap(i,x,y);if(UI.spawnPick!=null)spawnGo();},spawnAt:spawnPickAt,canSpawn:i=>canSpawn(G,i),setOwnerX:(i,o)=>setOwner(G,i,o),stat:{flush:statFlush,ping:statPing},acc:{gCred,accInfoLoad},run:n=>{for(let i=0;i<n;i++)tick(G);}};
 }
 boot();

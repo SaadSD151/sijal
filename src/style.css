@@ -975,3 +975,17 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 
 .mob .lkm{margin-top:8px;padding:7px 9px;border-radius:12px;background:rgba(241,207,110,.08);border:1px solid rgba(241,207,110,.25);font-size:11px}.mob .lkm b{color:#ffe08a;display:block;margin-bottom:3px}.mob .lkm>div{display:flex;flex-wrap:wrap;gap:4px 10px}.mob .lkm span{display:flex;align-items:center;gap:3px}.mob .lkm i{font-style:normal;color:#f1cf6e;font-size:8px;letter-spacing:.5px}
 .mob .lkm>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}.mob .lkm span{justify-content:space-between}.mob .lkm i{direction:ltr}
+
+#app:not(.mob) #landKey{top:84px;right:16px;width:300px;padding:16px 18px;gap:7px;font-size:16px;border:2px solid rgba(241,207,110,.55);box-shadow:0 0 24px rgba(241,207,110,.25);animation:lkGlow 2.4s ease-in-out infinite}
+#app:not(.mob) #landKey b{font-size:19px}#app:not(.mob) #landKey p{margin:0 0 4px;font-size:13px;line-height:1.6;color:#cfe0f0}#app:not(.mob) #landKey i{font-size:15px}#app:not(.mob) #landKey small{font-size:14px;font-weight:800}
+@keyframes lkGlow{50%{box-shadow:0 0 36px rgba(241,207,110,.5)}}
+.mob .lkm p{margin:0 0 5px;font-size:10.5px;line-height:1.5;color:#cfe0f0}
+.tipg{font-size:12px;color:#ffe08a}.tipg i{font-style:normal;letter-spacing:1px;direction:ltr;display:inline-block}
+
+/* rating the chosen start spot */
+#spawnCf{position:absolute;z-index:12;left:50%;transform:translateX(-50%);bottom:24px;width:min(440px,calc(100% - 24px));padding:14px 16px;border-radius:18px;border:2px solid rgba(255,255,255,.15)}
+#spawnCf.sr3{border-color:#5fd37a;box-shadow:0 0 26px rgba(95,211,122,.35)}#spawnCf.sr2{border-color:#f1cf6e;box-shadow:0 0 22px rgba(241,207,110,.3)}#spawnCf.sr1{border-color:#ff7a6a;box-shadow:0 0 22px rgba(255,122,106,.3)}
+#spawnCf .srh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#spawnCf .srh b{font-size:18px}#spawnCf .srh small{color:#aebdcc}
+#spawnCf ul{margin:8px 0 10px;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:14px}#spawnCf li.g{color:#a6efb6}#spawnCf li.b{color:#ffc0a8}
+#spawnCf .row{margin:0;gap:8px}#spawnCf .row .btn{flex:1}
+.mob #spawnCf{bottom:calc(env(safe-area-inset-bottom) + 96px);padding:10px 12px}.mob #spawnCf ul{font-size:12.5px}.mob #spawnCf .srh b{font-size:16px}

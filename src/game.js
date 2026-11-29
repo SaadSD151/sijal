@@ -623,9 +623,9 @@ function structPass(g){
     else if(s.type==='factory'){n._inc+=3*s.level;if(g.tick>=(s.rr||0)){s.rr=g.tick+600;railBuild(g,s);}if(g.tick>=(s.tcd||0)){s.tcd=g.tick+Math.max(110,240-28*(s.level-1))+((g.rng()*100)|0);launchTrain(g,s);}}
     else if(s.type==='port'){n._inc+=2*s.level*(FAC[n.fac].port||1);if(g.tick>=(s.tcd||0)){s.tcd=g.tick+Math.max(120,250-30*(s.level-1))+((g.rng()*120)|0);launchTrade(g,s);}}}
   for(const n of ns)if(n&&n.alive){const f=FAC[n.fac];
-    // troop ceiling grows with land and cities, but with diminishing returns so huge empires do not reach millions
-    n.maxT=18000+2700*Math.sqrt(n.val)*(1+.1*(n.era-1))+9500*Math.sqrt(n._pop);if(n.minor)n.maxT*=.5;if(n.up)n.maxT*=1+.15*n.up.sol;
-    n.income=(3+n.val*.003+n._inc)*(f.gold||1)*g.sGold*(1+.1*(n.era-1))*(n.human?1:g.diff.gold);
+    // troop ceiling grows with cities only (diminishing returns, so huge empires do not reach millions)
+    n.maxT=18000+9500*Math.sqrt(n._pop);if(n.minor)n.maxT*=.5;if(n.up)n.maxT*=1+.15*n.up.sol;
+    n.income=(3+n._inc)*(f.gold||1)*g.sGold*(1+.1*(n.era-1))*(n.human?1:g.diff.gold);
     if(n.tiles>n.st.peak)n.st.peak=n.tiles;}
 }
 function seasonTick(g){const s=Math.floor(g.tick/SEASON_LEN)%4;if(s!==g.season){g.season=s;const S=SEAS[s];g.sSpd=S.spd;g.sCost=S.cost;g.sGrow=S.grow;g.sGold=S.gold;emit(g,'season',{s});}}

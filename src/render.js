@@ -221,12 +221,13 @@ function drawBadge(c,x,y,s,ts){
 }
 // the canvas font and outline width are restored afterwards, so the realm names drawn next stay as they were
 // the traitor mark: two red swords crossed, each snapped in the middle
-function drawBroken(c,x,y,q,ts){c.save();c.translate(x,y);c.lineCap='round';const glow=.55+.45*Math.sin(ts/300);
+function drawBroken(c,x,y,q,ts){c.save();c.translate(x,y);c.lineCap='round';const glow=.55+.45*Math.sin(ts/350);
+  {const h=c.createRadialGradient(0,0,0,0,0,q*.95);h.addColorStop(0,`rgba(255,60,50,${.55*glow})`);h.addColorStop(1,'rgba(255,60,50,0)');c.fillStyle=h;c.beginPath();c.arc(0,0,q*.95,0,7);c.fill();}
   const blade=(rot,dx)=>{c.save();c.rotate(rot);const L=q*.55,gap=q*.15;
     for(const[w,col]of[[q*.2,'rgba(10,0,0,.85)'],[q*.12,`rgba(230,40,40,${.85+.15*glow})`]]){c.lineWidth=w;c.strokeStyle=col;
       c.beginPath();c.moveTo(-L,0);c.lineTo(-gap,q*.08);c.stroke();c.beginPath();c.moveTo(gap,-q*.12);c.lineTo(L*.85,-q*.05);c.stroke();}
     c.lineWidth=q*.11;c.strokeStyle='#ffd166';c.beginPath();c.moveTo(-L*.78,-q*.16);c.lineTo(-L*.78,q*.16);c.stroke();c.restore();};
-  if(R.q){c.shadowColor='rgba(255,40,40,.8)';c.shadowBlur=q*.4*glow;}blade(Math.PI/4);blade(-Math.PI/4+Math.PI);c.restore();}
+  c.shadowColor='rgba(255,50,40,.95)';c.shadowBlur=q*.5*glow;blade(Math.PI/4);blade(-Math.PI/4+Math.PI);c.restore();}
 function drawEmo(c,e,x,y,q,ts){c.save();drawEmo1(c,e,x,y,q,ts);c.restore();}
 function drawEmo1(c,e,x,y,q,ts){
   if(e!=='67'){c.font=`${q}px sans-serif`;c.fillText(e,x,y);return;}
@@ -423,7 +424,7 @@ function draw(g,dt,ts){
     if(n.badge){const q=Math.max(16,f*1.25);c.font=`700 ${f}px ${FONT}`;drawBadge(c,p.x+c.measureText(nm).width/2+q*.62,y,q,ts);c.font=`700 ${f}px ${FONT}`;c.lineWidth=Math.max(2.5,f*.2);c.strokeStyle='rgba(6,12,20,.78)';}
     c.font=`600 ${Math.round(f*.72)}px ${FONT}`;txt(c,fmt(n.troops),p.x,y+f*.98,rel);
     if(g.hegemon===n.id||n.mon){const q=f*1.1;c.drawImage(R.glyph.crown,p.x-q/2,y-f*1.5,q,q*.9);}
-    if(g.tick<(n.traitor|0)){const q=Math.max(30,f*2),bob=Math.sin(ts/260)*q*.1;drawBroken(c,p.x+hw+q*.8,y-q*.15+bob,q,ts);}
+    if(g.tick<(n.traitor|0)){const q=Math.max(18,f*1.2);drawBroken(c,p.x+hw+q*.75,y,q,ts);}
     if(H&&n.id!==me&&H.ally[n.id]){const q=Math.max(14,f*.95);c.font=`${q}px sans-serif`;c.fillText('🤝',p.x-hw-q*.75,y);c.font=`700 ${f}px ${FONT}`;}
     if(n.emo&&g.tick<n.emoT){const age=1-(n.emoT-g.tick)/60,ez=UI.emoZ||1,q=Math.max(18,f*1.5)*ez*(age<.08?.5+age*6.25:1);c.globalAlpha=age>.85?(1-age)/.15:1;drawEmo(c,EMO[n.emo-1],p.x,y-f*(g.hegemon===n.id||n.mon?2.6:1.5)-q*.4*(ez-1),q,ts);c.globalAlpha=1;c.font=`700 ${f}px ${FONT}`;}
   }
