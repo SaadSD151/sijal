@@ -24,7 +24,7 @@ function addNation(g,p){
   const id=g.nations.length,n={id,nameIdx:p.nameIdx,color:p.color,human:!!p.human,fac:p.fac,pers:p.pers||'conq',alive:true,spawned:false,
     troops:8000,gold:150,tiles:0,val:0,maxT:20000,income:5,era:1,cap:null,
     att:new Float32Array(192),ally:new Uint8Array(192),allyAt:new Int32Array(192),allyUntil:new Int32Array(192),allyRen:new Uint8Array(192),allyWarn:new Uint8Array(192),truce:new Int32Array(192),lastHit:new Int32Array(192).fill(-9999),lastAtk:new Int32Array(192).fill(-9999),pg:new Float32Array(192),emb:new Uint8Array(192),embAll:0,emo:0,emoT:0,emoAt:-999,pAsk:new Int32Array(192).fill(-9999),lastHitAny:-9999,
-    blitz:0,wall:0,collapse:0,ultAt:500,mSpd:1,mAtk:1,mDef:1,up:{sol:0,tank:0,air:0,nav:0,def:0},cx:0,cy:0,x0:0,y0:0,x1:0,y1:0,coast:0,defS:[],defDirty:true,
+    blitz:0,wall:0,collapse:0,ultAt:500,ultN:0,mSpd:1,mAtk:1,mDef:1,up:{sol:0,tank:0,air:0,nav:0,def:0},cx:0,cy:0,x0:0,y0:0,x1:0,y1:0,coast:0,defS:[],defDirty:true,
     cnt:{city:0,fort:0,port:0,factory:0,camp:0,coast:0,silo:0,shield:0,mon:0},bc:{},mon:null,
     ai:{nextBuild:40+id*3,nextDip:30+id*5,nextWar:120+g.rng()*150,nextNaval:300+g.rng()*300,nextMsl:0,focus:0,focusUntil:0,last:0,propAt:-999},
     st:{conq:0,lost:0,cities:0,kills:0,peak:0,nukes:0}};
@@ -303,7 +303,7 @@ function launchBoat(g,a,ti,ratio){
 function landing(g,b){
   const i=b.ti,o=g.owner[i],A=g.nations[b.a],D=o?g.nations[o]:null,now=g.tick;
   if(o===b.a||(D&&(A.ally[o]||now<A.truce[o]))||g.fall[i]>now){A.troops+=b.troops;return;}
-  const k={id:++g.aid,a:b.a,d:o,troops:b.troops,heap:new Heap(),tx:-1,ty:-1,ox:i%g.W,oy:(i/g.W)|0,born:now,gain:1,reseed:now,naval:true};
+  const k={id:++g.aid,a:b.a,d:o,troops:Math.floor(b.troops*(FAC[A.fac].land||1)),heap:new Heap(),tx:-1,ty:-1,ox:i%g.W,oy:(i/g.W)|0,born:now,gain:1,reseed:now,naval:true};
   const c=tileCost(g,k,i,A,D);if(D)warMark(g,A,D);
   if(k.troops<c){emit(g,'landFail',{a:b.a,d:o,x:k.ox,y:k.oy});return;}
   k.troops-=c;if(D){D.troops-=Math.min(D.troops,D.troops/Math.max(D.tiles,25));D.lastHitAny=now;}
@@ -408,7 +408,9 @@ function repairCity(g,n,s){if(!s||s.dead||s.owner!==n.id||s.type!=='city'||!(s.r
 const ARMY_UP={sol:{cost:[600,1400,3000,5600,9500],era:[1,1,2,3,4]},tank:{cost:[1500,3200,5800,9500,15000],era:[2,3,3,4,4]},air:{cost:[2500,5200,8500,13000,20000],era:[3,3,4,4,4]},nav:{cost:[1200,2600,4800,8000,12500],era:[2,2,3,3,4]},def:{cost:[800,1800,3600,6500,10500],era:[1,2,2,3,4]}};
 function canArmy(g,n,k){const A=ARMY_UP[k];if(!A||!n||!n.alive)return'no';const lv=(n.up||(n.up={sol:0,tank:0,air:0,nav:0,def:0}))[k]|0;if(lv>=5)return'lvmax';if(n.era<A.era[lv])return'era';if(n.gold<A.cost[lv])return'gold';return 0;}
 function armyUp(g,n,k){const r=canArmy(g,n,k);if(r)return r;const lv=n.up[k]|0;n.gold-=ARMY_UP[k].cost[lv];n.up[k]=lv+1;emit(g,'armyUp',{a:n.id,k,lv:lv+1});return 0;}
-function upgrade(g,n,s){const r=canUp(g,n,s);if(r)return r;n.gold-=upCost(s);s.upAt=g.tick+60;emit(g,'upStart',{a:n.id,s});return 0;}
+// several levels in one go: all of them are paid now, then they finish one after another
+function upPlan(n,s,cnt){let lv=s.level,cost=0,k=0;for(;k<cnt&&lv<5;k++){const t=Object.assign({},s,{level:lv});if(n.era<upEra(t))break;cost+=upCost(t);lv++;}return{k,cost};}
+function upgrade(g,n,s,cnt){const r=canUp(g,n,s);if(r)return r;const P=upPlan(n,s,Math.max(1,Math.min(5,cnt|0||1)));if(n.gold<P.cost)return'gold';n.gold-=P.cost;s.upQ=P.k-1;s.upAt=g.tick+60;emit(g,'upStart',{a:n.id,s});return 0;}
 // is the target reached sooner by sea? walks the land from the target to our realm (breadth-first) and compares that
 // with the straight gap from our nearest tile, which must be mostly water
 function seaIsShorter(g,a,o,i){
@@ -495,7 +497,7 @@ function blast(g,cx,cy,R,by,o){
     if(by&&by!==ow){O.lastHit[by]=now;O.att[by]=Math.max(-100,O.att[by]-50);if(O.ally[by])breakAlly(g,by,ow);}}
 }
 function useUlt(g,n,ti){
-  const u=FAC[n.fac].ult,U=ULT[u],now=g.tick,W=g.W;if(now<n.ultAt)return'cd';if(n.gold<U.cost)return'gold';
+  const u=FAC[n.fac].ult,U=ULT[u],now=g.tick,W=g.W;if((n.ultN|0)>=ULT_MAX)return'ulim';if(now<n.ultAt)return'cd';if(n.gold<U.cost)return'gold';
   let x=-1,y=-1;
   if(U.tg){
     if(ti==null||ti<0)return'target';x=ti%W;y=(ti/W)|0;
@@ -507,8 +509,8 @@ function useUlt(g,n,ti){
       if(!ok)return'far';if(!list.length)return'no';
       for(const i of list){const o=g.owner[i];if(!o)continue;const O=g.nations[o];if(now-O.lastHit[n.id]>50)warMark(g,n,O);setOwner(g,i,n.id);}
     }else g.pending.push({type:u,x,y,at:now+(u==='beam'?12:18),by:n.id});
-  }else if(u==='blitz')n.blitz=now+220;else if(u==='wall')n.wall=now+250;else n.troops+=n.maxT*.35;
-  n.gold-=U.cost;n.ultAt=now+U.cd;emit(g,'ult',{a:n.id,u,x,y});return 0;
+  }else if(u==='blitz')n.blitz=now+220;else if(u==='wall')n.wall=now+250;else n.troops+=n.maxT*.2;
+  n.gold-=U.cost;n.ultAt=now+U.cd;n.ultN=(n.ultN|0)+1;emit(g,'ult',{a:n.id,u,x,y});return 0;
 }
 function tickPending(g){
   const now=g.tick;for(let j=g.pending.length-1;j>=0;j--){const p=g.pending[j];if(now<p.at)continue;g.pending.splice(j,1);
@@ -594,7 +596,7 @@ function structPass(g){
   for(const s of g.structs)if(!s.dead&&s.type==='port')ports++;
   const CB=g.o.cheats&&g.o.cheats.build;
   for(const s of g.structs){if(s.dead||!s.owner)continue;const n=ns[s.owner];if(CB&&n.human){if(s.build>g.tick)s.build=g.tick;if(s.upAt>g.tick)s.upAt=g.tick;}if(s.build){if(s.build>g.tick)continue;s.build=0;n.defDirty=true;if(s.type==='factory')railBuild(g,s);}
-    if(s.upAt&&s.upAt<=g.tick){s.upAt=0;s.level=Math.min(5,s.level+1);n.defDirty=true;emit(g,'upDone',{a:n.id,s});}
+    if(s.upAt&&s.upAt<=g.tick){s.upAt=0;s.level=Math.min(5,s.level+1);n.defDirty=true;emit(g,'upDone',{a:n.id,s});if(s.upQ>0&&s.level<5){s.upQ--;s.upAt=g.tick+60;}else s.upQ=0;}
     if(s.type==='city'){const rn=s.ruin>g.tick;n._pop+=s.level*(s.capital?1.5:1)*(rn?.3:1);if(!rn)n._inc+=1+s.level;
       if(!rn&&!s.upAt&&s.level<5&&g.tick-n.lastHitAny>150&&++s.grow>=40+35*s.level){s.grow=0;s.level++;emit(g,'cityUp',{a:n.id,s});}}
     else if(s.type==='factory'){n._inc+=3*s.level;if(g.tick>=(s.rr||0)){s.rr=g.tick+600;railBuild(g,s);}if(g.tick>=(s.tcd||0)){s.tcd=g.tick+Math.max(110,240-28*(s.level-1))+((g.rng()*100)|0);launchTrain(g,s);}}

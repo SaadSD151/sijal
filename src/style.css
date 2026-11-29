@@ -780,3 +780,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .rmh{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(420px,100%)}.rmh h3{margin:0}
 .lsk{width:min(420px,100%);display:flex;flex-direction:column;gap:4px;margin-bottom:6px}.lsk small{color:#aebdcc}.lsk>div{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .lsk button{flex:none;width:58px;height:42px;border-radius:9px;border:2px solid rgba(255,255,255,.12);background:rgba(6,12,22,.85);color:#cfe0f0;padding:0;overflow:hidden;cursor:pointer}.lsk button.on{border-color:#f1cf6e;box-shadow:0 0 0 2px rgba(241,207,110,.3)}.lsk img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.upn{display:flex;align-items:center;gap:8px;margin:2px 0 6px}.upn span{font-size:12px;color:#cfe0f0;white-space:nowrap}.upn input{flex:1;accent-color:#f1cf6e}.upn b{min-width:28px;color:#ffe08a}
+.fdet{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:start}.fdet>div{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(var(--fc),.45)}
+.fdet small{font-size:11px;color:#aebdcc}.fdet y{color:#ffe08a;font-weight:700}.fdet b{font-size:12.5px;line-height:1.35;color:#fff}.fdet em{font-style:normal;font-size:10.5px;color:#d9c48a}
+.mob .fdet{grid-template-columns:1fr}.mob .fdet b{font-size:12px}

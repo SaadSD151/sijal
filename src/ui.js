@@ -466,7 +466,7 @@ function renderFac(){
   const e=$('#fpick'),p=UI.prof;{const ap=$('#app');if(ap)ap.classList.toggle('spawning',UI.phase==='spawn');}if(!e)return;e.hidden=UI.phase!=='spawn';if(e.hidden)return;
   // a compact grid: an icon and a name per realm, and only the chosen one's main perk underneath
   const FI={hawks:'🦅',bastion:'🏰',merchants:'💰',mariners:'⚓',scholars:'📜',horde:'🐺'};
-  e.innerHTML=`<h4>${t('faction')}</h4><div class="fgrid">${FKEYS.map(f=>`<button class="fc${p.fac===f?' on':''}" data-a="fac:${f}" style="--fc:${FAC[f].c}"><span>${FI[f]||'⚑'}</span><b>${t('f_'+f)}</b></button>`).join('')}</div><p class="fpk">✨ ${t('fp_'+p.fac)}</p>`;
+  e.innerHTML=`<h4>${t('faction')}</h4><div class="fgrid">${FKEYS.map(f=>`<button class="fc${p.fac===f?' on':''}" data-a="fac:${f}" style="--fc:${FAC[f].c}"><span>${FI[f]||'⚑'}</span><b>${t('f_'+f)}</b></button>`).join('')}</div><div class="fdet" style="--fc:${FAC[p.fac].c}"><div><small>✨ ${t('fPerk')}</small><b>${t('fp_'+p.fac)}</b></div><div><small>⚡ ${t('fUlt')}: <y>${t('fu_'+p.fac)}</y></small><b>${t('fd_'+p.fac)}</b><em>${t('fUltRule',ULT[FAC[p.fac].ult].cost)}</em></div></div>`;
 }
 function renderPause(){
   const p=UI.prof;$('#pause').innerHTML=`<h2>${t('paused')}</h2><div class="mb"><button class="btn big" data-a="resume">${t('resume')}</button><button class="btn" data-a="settings">${t('settings')}</button><button class="btn" data-a="how">${t('how')}</button>
@@ -841,7 +841,7 @@ function hudUpdate(){
   $('#rv').textContent=Math.round(UI.ratio*100)+'% · '+fmt(me.troops*UI.ratio);
   for(const k of BAR){
     const b=$('#bb_'+k);let lock=false,cost=0,txt;
-    if(k==='ult'){cost=ULT[FAC[me.fac].ult].cost;const cd=Math.ceil((me.ultAt-now)/TPS);txt=cd>0?cd+'s':cost;lock=cd>0;}
+    if(k==='ult'){cost=ULT[FAC[me.fac].ult].cost;const cd=Math.ceil((me.ultAt-now)/TPS),left=ULT_MAX-(me.ultN|0);txt=left<=0?'0/'+ULT_MAX:cd>0?cd+'s':cost+' · '+left+'/'+ULT_MAX;lock=cd>0||left<=0;}
     else if(MSL[k]){lock=me.era<MSL[k].era;cost=mslCost(me,k);txt=lock?['','II','III','IV'][MSL[k].era-1]:cost;}
     else{lock=me.era<ST[k].era;cost=buildCost(g,me,k);txt=lock?['','II','III','IV'][ST[k].era-1]:k==='mon'&&me.mon?Math.max(0,Math.ceil((me.mon.cd-now)/TPS))+'s':cost;}
     b.querySelector('.ct').textContent=txt;b.classList.toggle('lock',lock);b.classList.toggle('poor',!lock&&me.gold<cost);b.classList.toggle('on',!!UI.mode&&UI.mode.slice(2)===(k==='ult'?FAC[me.fac].ult:k));
@@ -1013,12 +1013,12 @@ function buildRefresh(){
   $('#bLv').textContent=t('lvl',s.level);$('#bDots').innerHTML=[1,2,3,4,5].map(k=>`<i class="${k<=s.level?'on':''}"></i>`).join('');
   $('#bNow').textContent=effText(s,s.level);
   const rn=s.type==='city'&&s.ruin>g.tick,fc=rn?repairCost(g,s):0;
-  const r=canUp(g,me,s),key=s.level+'|'+r+'|'+(s.upAt>g.tick?Math.ceil((s.upAt-g.tick)/TPS):0)+'|'+(rn?Math.ceil((s.ruin-g.tick)/TPS)+':'+(me.gold>=fc):'');if(key===UI.bKey)return;UI.bKey=key;
+  const r0=canUp(g,me,s),mx=upPlan(me,s,5).k,un=UI.upN=Math.max(1,Math.min(UI.upN||1,mx||1)),P=upPlan(me,s,un),r=r0||(me.gold<P.cost?'gold':0),key=un+'|'+s.level+'|'+r+'|'+(s.upQ|0)+'|'+(s.upAt>g.tick?Math.ceil((s.upAt-g.tick)/TPS):0)+'|'+(rn?Math.ceil((s.ruin-g.tick)/TPS)+':'+(me.gold>=fc):'');if(key===UI.bKey)return;UI.bKey=key;
   $('#bNext').textContent=s.level<5?'⬆ '+effText(s,s.level+1):'';
   // a bombed city: how long until it is rebuilt, and a button to pay and fix it now
   if(rn){$('#bBtn').innerHTML=`<p class="warn">🏚️ ${t('ruinLeft',Math.ceil((s.ruin-g.tick)/TPS))}</p><button class="btn sm ok up" data-a="fixB">🛠️ ${t('fixNow')} · ${fmt(fc)}</button>${me.gold<fc?`<p class="bad">${t('e_gold')}</p>`:''}<p class="keys">${t('ruinWhy')}</p>`;return;}
-  $('#bBtn').innerHTML=s.level>=5?`<p class="good">${t('upMax')}</p>`:s.upAt>g.tick?`<p class="warn">${t('upBusy',Math.ceil((s.upAt-g.tick)/TPS))}</p>`:
-    `<button class="btn sm ok up" data-a="upB"${r&&r!=='gold'?' disabled':''}>${t('upTo',s.level+1)} · ${fmt(upCost(s))}</button>${r==='era'?`<p class="bad">${t('upNeed',t('eras')[upEra(s)-1])}</p>`:r==='gold'?`<p class="bad">${t('e_gold')}</p>`:''}`;
+  $('#bBtn').innerHTML=s.level>=5?`<p class="good">${t('upMax')}</p>`:s.upAt>g.tick?`<p class="warn">${t('upBusy',Math.ceil((s.upAt-g.tick)/TPS))}${s.upQ>0?' · '+t('upQ',s.upQ):''}</p>`:
+    `${mx>1?`<div class="upn"><span>${t('upHow')}</span><input id="upN" type="range" min="1" max="${mx}" value="${un}"><b>×${un}</b></div>`:''}<button class="btn sm ok up" data-a="upB"${r&&r!=='gold'?' disabled':''}>${t('upTo',s.level+un)} · ${fmt(P.cost)}</button>${r==='era'?`<p class="bad">${t('upNeed',t('eras')[upEra(s)-1])}</p>`:r==='gold'?`<p class="bad">${t('e_gold')}</p>`:''}`;
 }
 function closeCard(){if(UI.rad&&!UI.rad.keep)radClose();UI.bs=null;const c=$('#card');if(c)c.hidden=true;UI.sel=0;}
 function cardRefresh(){if(UI.bs)return buildRefresh();if(G&&UI.sel===G.human&&!$('#card').hidden)return selfRefresh();
@@ -1056,7 +1056,7 @@ function sheetClose(){const sh=$('#sheet');if(!sh||sh.hidden)return;
   for(const d of document.querySelectorAll('#dock button'))d.classList.remove('on');}
 function barAct(k){
   const g=G,me=g.nations[g.human];if(UI.phase!=='play'||!me.alive)return;let r=0,m=null;
-  if(k==='ult'){const u=FAC[me.fac].ult;if(g.tick<me.ultAt)r='cd';else if(me.gold<ULT[u].cost)r='gold';else if(ULT[u].tg)m='u:'+u;else send({k:'ult'});}
+  if(k==='ult'){const u=FAC[me.fac].ult;if((me.ultN|0)>=ULT_MAX)r='ulim';else if(g.tick<me.ultAt)r='cd';else if(me.gold<ULT[u].cost)r='gold';else if(ULT[u].tg)m='u:'+u;else send({k:'ult'});}
   else if(MSL[k]){if(me.era<MSL[k].era)r='era';else if(!me.cnt.silo)r='nosilo';else if(me.gold<mslCost(me,k))r='gold';else m='m:'+k;}
   else{r=canBuild(g,me,k,-1);if(!r)m='b:'+k;}
   if(r)return err(r);if(m)setMode(UI.mode===m?null:m);else sfx('click');
@@ -1174,7 +1174,7 @@ function act(a){
     case'gfx':UI.prof.gfx=+v;saveProf();applyGfx();renderSettings();break;
     case'fixB':if(UI.bs){send({k:'fix',i:UI.bs.i});UI.bKey='';}break;
     case'army':sheetClose();openArmy();break;case'sh':if(v==='x')sheetClose();else sheetOpen(v);break;case'rq':UI.ratio=+v/100;{const r=$('#rs');if(r)r.value=+v;}hudUpdate();break;case'spc':if(NET.on&&!NET.host)return err('hostOnly');UI.speed=UI.speed>=3?1:UI.speed+1;UI.paused=false;hudUpdate();break;case'armyX':{const p=$('#armyP');if(p)p.hidden=true;UI.newArmy=null;newMarks();}break;case'armyUp':send({k:'army',t:v});break;
-    case'upB':if(UI.bs){send({k:'up',i:UI.bs.i});UI.bKey='';}break;
+    case'upB':if(UI.bs){send({k:'up',i:UI.bs.i,n:UI.upN||1});UI.upN=1;UI.bKey='';}break;
     case'reload':location.replace(location.pathname+'?v='+(UI.updBuild||Date.now())+location.hash);break;case'updX':{const d=$('#upd');if(d)d.remove();UI.updSkip=UI.updBuild;break;}
     case'giftOpen':amtOpen('gift',+v);break;case'aidOpen':amtOpen('aid',+v);break;case'amtP':if(UI.cardAmt)amtSet(UI.cardAmt.max*(+v)/100);break;case'amtX':UI.cardAmt=null;$('#cAmt').innerHTML='';break;
     case'amtSend':{const A=UI.cardAmt;if(!A)break;send(A.kind==='gift'?{k:'gift',d:A.id,amt:A.v}:{k:'aid',d:A.id,amt:A.v});UI.cardAmt=null;$('#cAmt').innerHTML='';break;}
@@ -1317,7 +1317,7 @@ function bindInput(){
   $('#app').addEventListener('pointerover',e=>{if(UI.mob||!UI.newSet||e.pointerType==='touch')return;const b=e.target.closest&&e.target.closest('.bb.nw');if(b&&UI.newSet.delete(b.id.slice(3)))newMarks();});
   $('#app').addEventListener('input',e=>{if(e.target.id==='inTribes'){UI.prof.tribes=clamp(+e.target.value|0,30,240);$('#tribesV').textContent=UI.prof.tribes;saveProf();return;}if(e.target.id==='inMaxP'){let v=clamp(+e.target.value|0,2,32);if(NET.on&&NET.host)v=Math.max(v,NET.players.length);UI.prof.maxP=v;e.target.value=v;$('#maxPV').textContent=v;saveProf();if(NET.on&&NET.host){regSend();if(UI.screen==='net')renderLobby();}}});
   $('#app').addEventListener('change',e=>{if(e.target.id==='auKeep'||e.target.id==='auMax'||e.target.id==='auRate'){const a=auCfg();a[{auKeep:'keep',auMax:'max',auRate:'rate'}[e.target.id]]=+e.target.value;saveProf();UI.auNext=0;auOpen();}});
-  $('#app').addEventListener('input',e=>{if(e.target.id==='admQ'){UI.admQ=e.target.value;renderAdmin();const q=$('#admQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}return;}if(e.target.id==='inName'){UI.nameDraft=e.target.value.trim().slice(0,15);const ch=UI.nameDraft!==(UI.prof.name||'');const b=$('#nameSave'),u=$('#nameUndo');if(b)b.disabled=!ch;if(u)u.disabled=!ch;const m=$('#nameMsg');if(m)m.textContent='';}else if(e.target.id==='amtR'){amtSet(+e.target.value);}else if(e.target.id==='inRoom'){UI.prof.room=e.target.value.trim().slice(0,24);saveProf();if(NET.on&&NET.host)regSend();}else if(e.target.id==='volM'||e.target.id==='volS'){const k=e.target.id;UI.prof[k]=+e.target.value;UI.prof[k==='volM'?'music':'sound']=+e.target.value>0;$('#'+k+'v').textContent=e.target.value;applyVol();if(k==='volS')sfx('coin');saveProf();}else if(e.target.id==='inBots'){UI.prof.botsN=+e.target.value;$('#botsV').textContent=e.target.value;saveProf();}});
+  $('#app').addEventListener('input',e=>{if(e.target.id==='admQ'){UI.admQ=e.target.value;renderAdmin();const q=$('#admQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}return;}if(e.target.id==='inName'){UI.nameDraft=e.target.value.trim().slice(0,15);const ch=UI.nameDraft!==(UI.prof.name||'');const b=$('#nameSave'),u=$('#nameUndo');if(b)b.disabled=!ch;if(u)u.disabled=!ch;const m=$('#nameMsg');if(m)m.textContent='';}else if(e.target.id==='amtR'){amtSet(+e.target.value);}else if(e.target.id==='upN'){UI.upN=+e.target.value;const s=UI.bs,me=G&&G.nations[G.human];if(s&&me){const P=upPlan(me,s,UI.upN),b=$('#bBtn .up'),l=$('.upn b');if(l)l.textContent='×'+UI.upN;if(b){b.textContent=t('upTo',s.level+UI.upN)+' · '+fmt(P.cost);b.disabled=me.gold<P.cost;}}}else if(e.target.id==='inRoom'){UI.prof.room=e.target.value.trim().slice(0,24);saveProf();if(NET.on&&NET.host)regSend();}else if(e.target.id==='volM'||e.target.id==='volS'){const k=e.target.id;UI.prof[k]=+e.target.value;UI.prof[k==='volM'?'music':'sound']=+e.target.value>0;$('#'+k+'v').textContent=e.target.value;applyVol();if(k==='volS')sfx('coin');saveProf();}else if(e.target.id==='inBots'){UI.prof.botsN=+e.target.value;$('#botsV').textContent=e.target.value;saveProf();}});
   addEventListener('keydown',e=>{
     if(e.target.tagName==='TEXTAREA'||(e.target.tagName==='INPUT'&&e.target.type!=='range'))return;const k=e.key.toLowerCase();UI.keys[k]=true;
     if(!G||G.o.demo)return;
@@ -1390,6 +1390,6 @@ function boot(){
   setTimeout(()=>{if((UI.prof.passT==null?-1:UI.prof.passT)<PASS.length)ppPrep();},5000);
   setTimeout(accHint,4000);
   moveNotice();if(UI.movedIn)setTimeout(()=>toast(t('mvDone'),'prop',4500),1200);
-  window.__sijal={get G(){return G;},cb:canBuild,NET,LOBBY,snd:{AU,SFX,atkBeat,defBeat,tone,noise},fn:{badName,launchMissile,build,launchAttack,setAlly,breakAlly,gift,seaIsShorter,launchBoat,waterPath,useUlt},UI,R,cam,act,tap:onMapTap,setOwnerX:(i,o)=>setOwner(G,i,o),stat:{flush:statFlush,ping:statPing},acc:{gCred,accInfoLoad},run:n=>{for(let i=0;i<n;i++)tick(G);}};
+  window.__sijal={get G(){return G;},cb:canBuild,NET,LOBBY,snd:{AU,SFX,atkBeat,defBeat,tone,noise},fn:{badName,upgrade,openBuild,launchMissile,build,launchAttack,setAlly,breakAlly,gift,seaIsShorter,launchBoat,waterPath,useUlt},UI,R,cam,act,tap:onMapTap,setOwnerX:(i,o)=>setOwner(G,i,o),stat:{flush:statFlush,ping:statPing},acc:{gCred,accInfoLoad},run:n=>{for(let i=0;i<n;i++)tick(G);}};
 }
 boot();

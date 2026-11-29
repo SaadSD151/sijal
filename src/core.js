@@ -6,13 +6,14 @@ const T_DELAY=[0,0,1.5,1.8,1.8,1.9,4.6,2.3],T_COST=[0,0,11,14,13,15,40,17],T_DEF
 const ST={city:{era:1,cost:400,mul:1.4},fort:{era:1,cost:200,mul:1.25},port:{era:2,cost:400,mul:1.35},factory:{era:2,cost:650,mul:1.3},coast:{era:2,cost:350,mul:1.25},silo:{era:3,cost:1500,mul:1.3},shield:{era:3,cost:900,mul:1.3},mon:{era:4,cost:15000,mul:1}};
 const MSL={rocket:{era:3,cost:900,r:4,cd:50},nuke:{era:4,cost:6000,r:10,cd:50},doom:{era:4,cost:18000,r:20,cd:50}};
 const ERA_COST=[0,1500,6000,18000];
-const ULT={blitz:{cost:200,cd:900},wall:{cost:200,cd:900},levy:{cost:250,cd:1000},bribe:{cost:400,cd:1000,tg:1},tsunami:{cost:400,cd:1000,tg:1},beam:{cost:400,cd:900,tg:1}};
+// every realm's special power: at most ULT_MAX times a match, two minutes apart
+const ULT_MAX=3,ULT={blitz:{cost:200,cd:1200},wall:{cost:200,cd:1200},levy:{cost:250,cd:1200},bribe:{cost:400,cd:1200,tg:1},tsunami:{cost:400,cd:1200,tg:1},beam:{cost:400,cd:1200,tg:1}};
 const FAC={
-  hawks:{c:[226,158,44],spd:.78,ult:'blitz'},
-  bastion:{c:[86,134,196],def:1.3,fort:.6,ult:'wall'},
-  merchants:{c:[214,180,60],gold:1.4,ult:'bribe'},
-  mariners:{c:[38,176,186],boat:1.9,slots:2,port:1.5,ult:'tsunami'},
-  scholars:{c:[158,112,226],era:.7,msl:.7,ult:'beam'},
+  hawks:{c:[226,158,44],spd:.75,ult:'blitz'},
+  bastion:{c:[86,134,196],def:1.35,fort:.6,ult:'wall'},
+  merchants:{c:[214,180,60],gold:1.5,ult:'bribe'},
+  mariners:{c:[38,176,186],boat:1.9,slots:2,port:1.5,land:1.3,ult:'tsunami'},
+  scholars:{c:[158,112,226],era:.65,msl:.65,ult:'beam'},
   horde:{c:[206,72,60],grow:1.3,def:.88,ult:'levy'}};
 const FKEYS=Object.keys(FAC);
 const PERS={war:{agg:.9,trust:.3,tre:.4,thr:.9},conq:{agg:.75,trust:.45,tre:.3,thr:1},sly:{agg:.6,trust:.7,tre:.9,thr:1.1},merc:{agg:.45,trust:.9,tre:.12,thr:1.45},sage:{agg:.35,trust:.75,tre:.05,thr:1.65}};

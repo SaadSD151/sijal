@@ -40,7 +40,7 @@ function applyCmd(pid,c){
       if(mine){if(typeof r==='object'){sfx('boat');addFx('text',cc%W,(cc/W)|0,{s:fmt(r.troops),dur:1100,col:'#ffe9a8'});}else err(r);}return;}
     case'army':{r=armyUp(g,n,c.t);if(mine){if(r)err(r);else sfx('build');}return;}
     case'fix':{const si=c.i>=0&&c.i<g.N?g.structAt[c.i]:0,s=si?g.structs[si-1]:null;r=s?repairCity(g,n,s):'no';if(mine){if(r)err(r);else sfx('build');}return;}
-    case'up':{const si=c.i>=0&&c.i<g.N?g.structAt[c.i]:0,s=si?g.structs[si-1]:null;r=s?upgrade(g,n,s):'no';if(mine){if(r)err(r);else sfx('build');}return;}
+    case'up':{const si=c.i>=0&&c.i<g.N?g.structAt[c.i]:0,s=si?g.structs[si-1]:null;r=s?upgrade(g,n,s,c.n|0||1):'no';if(mine){if(r)err(r);else sfx('build');}return;}
     case'build':if(!ST[c.s])return;r=build(g,n,c.s,c.s==='port'||c.s==='coast'?snapPort(g,n,c.i,clamp(c.R|0,0,8),c.s):c.i);if(mine){if(r)err(r);else sfx('build');}return;
     case'msl':if(!MSL[c.s])return;r=launchMissile(g,pid,c.s,c.i);if(mine&&r)err(r);return;
     case'ult':r=useUlt(g,n,c.i);if(mine&&r)err(r);return;
