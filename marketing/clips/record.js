@@ -4,8 +4,8 @@
 // Writes <outdir>/f/00000.jpg… (1080x1920) and <outdir>/marks.json (scene name -> frame index).
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const STORY=process.argv[2]||'empire',OUT=path.resolve(process.argv[3]||'clip-'+STORY),FPS=30;
-const SEEDS={empire:11,revenge:22,naval:33,swarm:44,betray:55,speed:66,dome:77,upgrades:88,comeback:99,mercy:111,six7:167,survive:122,tribes:133,royale:144,rain:155},SEED=+(process.argv[4]||SEEDS[STORY]);
-const SETUP={empire:{type:'continents',fac:'hawks'},revenge:{type:'continents',fac:'bastion'},naval:{type:'islands',fac:'mariners'},swarm:{type:'continents',fac:'bastion'},betray:{type:'continents',fac:'merchants'},speed:{type:'continents',fac:'hawks'},dome:{type:'continents',fac:'scholars'},upgrades:{type:'pangaea',fac:'hawks'},comeback:{type:'continents',fac:'bastion'},mercy:{type:'continents',fac:'hawks'},six7:{type:'continents',fac:'hawks'},survive:{type:'continents',fac:'hawks'},tribes:{type:'continents',fac:'hawks'},royale:{type:'pangaea',fac:'hawks',size:2,bots:30},rain:{type:'continents',fac:'scholars'}}[STORY];
+const SEEDS={empire:11,revenge:22,naval:33,swarm:44,betray:55,speed:66,dome:77,upgrades:88,comeback:99,mercy:111,six7:167,survive:122,tribes:133,dome5:178,royale:144,rain:155},SEED=+(process.argv[4]||SEEDS[STORY]);
+const SETUP={empire:{type:'continents',fac:'hawks'},revenge:{type:'continents',fac:'bastion'},naval:{type:'islands',fac:'mariners'},swarm:{type:'continents',fac:'bastion'},betray:{type:'continents',fac:'merchants'},speed:{type:'continents',fac:'hawks'},dome:{type:'continents',fac:'scholars'},upgrades:{type:'pangaea',fac:'hawks'},comeback:{type:'continents',fac:'bastion'},mercy:{type:'continents',fac:'hawks'},six7:{type:'continents',fac:'hawks'},survive:{type:'continents',fac:'hawks'},tribes:{type:'continents',fac:'hawks'},royale:{type:'pangaea',fac:'hawks',size:2,bots:30},rain:{type:'continents',fac:'scholars'},dome5:{type:'continents',fac:'scholars'}}[STORY];
 
 // helpers that live in the page
 function lib(){
@@ -161,6 +161,31 @@ const STORIES={
         if(k>12)KL.cam(T.x,T.y-2,false&&window.__bAt!=null?3.4:5);const g=__sijal.G;return k>20&&!g.missiles.length&&(window.__bAt!=null?k>window.__bAt+(false?70:12):k>40);}},
     {name:'doom',max:true?150:75,tpf:1,slow:true?(k=>window.__bAt!=null&&k>=window.__bAt-3&&k<window.__bAt+45?.33:1):null,
       start:()=>{const g=__sijal.G,me=KL.me(),T=window.__T,si=g.structAt[window.__sh],sh=si?g.structs[si-1]:null;if(sh){sh.cd=0;if(true)sh.level=2;}
+        for(const s of g.structs)if(s.type==='silo'&&s.owner===me.id){s.build=0;s.cd=0;}me.gold=1e7;__sijal.fn.launchMissile(g,me.id,'doom',T.i);window.__bAt=null;KL.cam((T.x*2+me.cap.x)/3,(T.y*2+me.cap.y)/3-2,3.6);},
+      frame:k=>{const T=window.__T,fx=__sijal.R.fx;if(k===0)window.__ab0=new Set(fx.filter(f=>f.type==='airburst'));if(fx.some(f=>f.type==='airburst'&&!window.__ab0.has(f)))KL.mark('stop2');if(window.__bAt==null&&fx.some(f=>f.type==='boom')){window.__bAt=k;KL.mark('hit2');}
+        if(k>12)KL.cam(T.x,T.y-2,true&&window.__bAt!=null?3.4:5);const g=__sijal.G;return k>20&&!g.missiles.length&&(window.__bAt!=null?k>window.__bAt+(true?70:12):k>40);}},
+    {name:'end',max:40,tpf:2,start:()=>{},frame:k=>{const T=window.__T;KL.cam(T.x,T.y-2,3);return false;}}
+  ],
+  // ── 'the dome at max level': same test, the dome upgraded to 5; the doomsday bomb is shot down this time ──
+  dome5:[
+    {name:'aim',max:40,tpf:1,start:()=>{const g=__sijal.G,me=KL.spawn({x:.4,y:.5});KL.preroll(180,.3);me.era=4;me.gold=1e7;
+        const foes=g.structs.filter(s=>!s.dead&&s.type==='city'&&s.owner&&s.owner!==me.id&&!g.nations[s.owner].minor).sort((a,b)=>KL.d2(a,me.cap)-KL.d2(b,me.cap));
+        const T=foes.find(s=>KL.d2(s,me.cap)>500&&KL.d2(s,me.cap)<3500)||foes[2]||foes[0];window.__T={x:T.x,y:T.y,i:T.i,o:T.owner};const O=g.nations[T.owner];O.era=4;O.gold=1e7;
+        let put=null;for(let r=3;r<9&&!put;r++)for(let a=0;a<12&&!put;a++){const i=Math.round(T.y+Math.sin(a/12*6.28)*r)*g.W+Math.round(T.x+Math.cos(a/12*6.28)*r);if(!__sijal.cb(g,O,'shield',i)){__sijal.fn.build(g,O,'shield',i);put=g.structs[g.structAt[i]-1];}}
+        put.build=0;put.level=5;window.__sh=put.i;KL.placeNear(me,'silo',me.cap.x,me.cap.y,4);KL.placeNear(me,'silo',me.cap.x,me.cap.y,6);
+        for(const n of g.nations)if(n&&!n.human){n.ai.nextWar=1e9;}KL.cam(T.x,T.y-2,5.5);window.__CT.snap=1;}},
+    {name:'rocket',max:false?150:75,tpf:1,slow:false?(k=>window.__bAt!=null&&k>=window.__bAt-3&&k<window.__bAt+45?.33:1):null,
+      start:()=>{const g=__sijal.G,me=KL.me(),T=window.__T,si=g.structAt[window.__sh],sh=si?g.structs[si-1]:null;if(sh){sh.cd=0;if(false)sh.level=2;}
+        for(const s of g.structs)if(s.type==='silo'&&s.owner===me.id){s.build=0;s.cd=0;}me.gold=1e7;__sijal.fn.launchMissile(g,me.id,'rocket',T.i);window.__bAt=null;KL.cam((T.x*2+me.cap.x)/3,(T.y*2+me.cap.y)/3-2,3.6);},
+      frame:k=>{const T=window.__T,fx=__sijal.R.fx;if(k===0)window.__ab0=new Set(fx.filter(f=>f.type==='airburst'));if(fx.some(f=>f.type==='airburst'&&!window.__ab0.has(f)))KL.mark('stop0');if(window.__bAt==null&&fx.some(f=>f.type==='boom')){window.__bAt=k;KL.mark('hit0');}
+        if(k>12)KL.cam(T.x,T.y-2,false&&window.__bAt!=null?3.4:5);const g=__sijal.G;return k>20&&!g.missiles.length&&(window.__bAt!=null?k>window.__bAt+(false?70:12):k>40);}},
+    {name:'nuke',max:false?150:75,tpf:1,slow:false?(k=>window.__bAt!=null&&k>=window.__bAt-3&&k<window.__bAt+45?.33:1):null,
+      start:()=>{const g=__sijal.G,me=KL.me(),T=window.__T,si=g.structAt[window.__sh],sh=si?g.structs[si-1]:null;if(sh){sh.cd=0;if(false)sh.level=2;}
+        for(const s of g.structs)if(s.type==='silo'&&s.owner===me.id){s.build=0;s.cd=0;}me.gold=1e7;__sijal.fn.launchMissile(g,me.id,'nuke',T.i);window.__bAt=null;KL.cam((T.x*2+me.cap.x)/3,(T.y*2+me.cap.y)/3-2,3.6);},
+      frame:k=>{const T=window.__T,fx=__sijal.R.fx;if(k===0)window.__ab0=new Set(fx.filter(f=>f.type==='airburst'));if(fx.some(f=>f.type==='airburst'&&!window.__ab0.has(f)))KL.mark('stop1');if(window.__bAt==null&&fx.some(f=>f.type==='boom')){window.__bAt=k;KL.mark('hit1');}
+        if(k>12)KL.cam(T.x,T.y-2,false&&window.__bAt!=null?3.4:5);const g=__sijal.G;return k>20&&!g.missiles.length&&(window.__bAt!=null?k>window.__bAt+(false?70:12):k>40);}},
+    {name:'doom',max:true?150:75,tpf:1,slow:true?(k=>window.__bAt!=null&&k>=window.__bAt-3&&k<window.__bAt+45?.33:1):null,
+      start:()=>{const g=__sijal.G,me=KL.me(),T=window.__T,si=g.structAt[window.__sh],sh=si?g.structs[si-1]:null;if(sh){sh.cd=0;if(true)sh.level=5;}
         for(const s of g.structs)if(s.type==='silo'&&s.owner===me.id){s.build=0;s.cd=0;}me.gold=1e7;__sijal.fn.launchMissile(g,me.id,'doom',T.i);window.__bAt=null;KL.cam((T.x*2+me.cap.x)/3,(T.y*2+me.cap.y)/3-2,3.6);},
       frame:k=>{const T=window.__T,fx=__sijal.R.fx;if(k===0)window.__ab0=new Set(fx.filter(f=>f.type==='airburst'));if(fx.some(f=>f.type==='airburst'&&!window.__ab0.has(f)))KL.mark('stop2');if(window.__bAt==null&&fx.some(f=>f.type==='boom')){window.__bAt=k;KL.mark('hit2');}
         if(k>12)KL.cam(T.x,T.y-2,true&&window.__bAt!=null?3.4:5);const g=__sijal.G;return k>20&&!g.missiles.length&&(window.__bAt!=null?k>window.__bAt+(true?70:12):k>40);}},

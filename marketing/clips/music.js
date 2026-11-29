@@ -93,6 +93,14 @@ const marks=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),OUT=process.argv
       // the cocky ending
       for(let t=endS;t<end;t+=.25){const i=Math.round((t-endS)/.25);if(i%8===0||i%8===3)kick(t);if(i%8===4)clap(t);hat(t,.7);if(i%8===0)sub(t,46.25,1.8,.45);}
       outroHits();
+    }else if(M.story==='dome5'){
+      // the same tension, then the third interception lands as a victory: impacts and a bright brass hit, no bomb
+      const s0=m('stop0'),s1=m('stop1'),s2=m('stop2'),l2=m('doom')||m('nuke');braam(0,1);choir(0,(m('rocket')||2.5),[146.83,220],.05);
+      ost(m('rocket')||1.5,(l2||8),[73.42,73.42,87.31,73.42,110,73.42,87.31,98],.16,.04);for(let t=m('rocket')||1.5;t<(l2||8);t+=.64)taiko(t,.6);
+      if(s0){impact(s0,.6);braam(s0+.05,.5);}if(s1){impact(s1,.7);braam(s1+.05,.6);}
+      if(l2){riser(l2,Math.max(.6,(s2||l2+2)-l2-.3),.35);swell(l2,Math.max(.6,(s2||l2+2)-l2),[146.83,174.61,220],.06);}
+      if(s2){impact(s2,1);chime(s2+.05);brass(s2+.05,[146.83,185,220,293.66],2,.16);for(let t=s2+.8;t<end;t+=.32){const i=Math.round((t-s2)/.32);if(i%2===0)taiko(t,.7);hat(t,.5);}}
+      outroHits();
     }else if(M.story==='dome'){
       // a question hanging in the air, two denials, then the bomb lands in silence and the orchestra crashes in
       const s0=m('stop0'),s1=m('stop1'),dm=m('hit2')||m('doom'),l2=m('doom')||m('nuke');braam(0,1);choir(0,(m('rocket')||2.5),[146.83,220],.05);
