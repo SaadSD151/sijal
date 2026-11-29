@@ -1058,7 +1058,8 @@ function tutDraw(){let d=$('#tut'),bl=$('#tutblock');const T=UI.tut;if(!T){if(d)
 function tutGo(i){const g=G,me=g&&g.nations[g.human],T=UI.tut;if(!T)return;if(i>=TUT.length)return tutFinish();T.i=i;const st=TUT[i];if(st.go&&me)st.go(g,me);tutDraw();sfx('coin');}
 function tutTick(){const g=G,T=UI.tut;if(!T||!g)return;const me=g.nations[g.human];
   if(!$('#tut'))tutDraw();
-  {const st=TUT[T.i];if(st.hl&&!document.querySelector('.tuthl'))tutHL(st.hl);}
+  // re-light every second so buttons inside a sheet that just opened glow too
+  {const st=TUT[T.i],now=performance.now();if(st.hl&&(!document.querySelector('.tuthl')||now-(T.hlAt||0)>1000)){T.hlAt=now;tutHL(st.hl);}}
   // neighbours leave a learner alone while the lesson runs
   for(const n of g.nations)if(n&&!n.human&&n.ai&&n.ai.nextWar<g.tick+600)n.ai.nextWar=g.tick+600;
   const st=TUT[T.i];if(st.ok&&st.ok(g,me)){T.done=(T.done|0)+1;if(T.done>2){T.done=0;tutGo(T.i+1);}}}

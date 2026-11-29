@@ -925,3 +925,5 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .mob #tut{padding:7px 11px 9px;gap:4px;max-height:38vh;overflow-y:auto}.mob #tut h4{font-size:14.5px}.mob #tut p{font-size:12.5px;line-height:1.45}.mob #tut .tub{height:3px}.mob #tut .tur .btn{padding:6px 12px;min-height:0}
 .mob #tut{top:calc(108px + env(safe-area-inset-top,0px));bottom:auto}
 #tutblock{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.12);touch-action:none}#tut{z-index:9!important}.tuthl{z-index:8!important}
+/* the tutorial stays readable above the build/weapons sheets */
+#tut{z-index:20!important}#sheet .tuthl{z-index:2!important}

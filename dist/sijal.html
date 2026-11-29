@@ -937,6 +937,8 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .mob #tut{padding:7px 11px 9px;gap:4px;max-height:38vh;overflow-y:auto}.mob #tut h4{font-size:14.5px}.mob #tut p{font-size:12.5px;line-height:1.45}.mob #tut .tub{height:3px}.mob #tut .tur .btn{padding:6px 12px;min-height:0}
 .mob #tut{top:calc(108px + env(safe-area-inset-top,0px));bottom:auto}
 #tutblock{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;background:rgba(0,0,0,.12);touch-action:none}#tut{z-index:9!important}.tuthl{z-index:8!important}
+/* the tutorial stays readable above the build/weapons sheets */
+#tut{z-index:20!important}#sheet .tuthl{z-index:2!important}
 
 @supports not (inset-inline-start:0){#lb{left:var(--g)}
 #mini{left:var(--g)}
@@ -977,7 +979,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 </div>
 <script>
 (function(){"use strict";
-const BUILD_ID='c6dae35eb1';
+const BUILD_ID='53cd6ea13e';
 // ── SIJAL · core: constants, utilities, shared data ──
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
@@ -4361,7 +4363,8 @@ function tutDraw(){let d=$('#tut'),bl=$('#tutblock');const T=UI.tut;if(!T){if(d)
 function tutGo(i){const g=G,me=g&&g.nations[g.human],T=UI.tut;if(!T)return;if(i>=TUT.length)return tutFinish();T.i=i;const st=TUT[i];if(st.go&&me)st.go(g,me);tutDraw();sfx('coin');}
 function tutTick(){const g=G,T=UI.tut;if(!T||!g)return;const me=g.nations[g.human];
   if(!$('#tut'))tutDraw();
-  {const st=TUT[T.i];if(st.hl&&!document.querySelector('.tuthl'))tutHL(st.hl);}
+  // re-light every second so buttons inside a sheet that just opened glow too
+  {const st=TUT[T.i],now=performance.now();if(st.hl&&(!document.querySelector('.tuthl')||now-(T.hlAt||0)>1000)){T.hlAt=now;tutHL(st.hl);}}
   // neighbours leave a learner alone while the lesson runs
   for(const n of g.nations)if(n&&!n.human&&n.ai&&n.ai.nextWar<g.tick+600)n.ai.nextWar=g.tick+600;
   const st=TUT[T.i];if(st.ok&&st.ok(g,me)){T.done=(T.done|0)+1;if(T.done>2){T.done=0;tutGo(T.i+1);}}}
