@@ -85,11 +85,14 @@ export async function gemClaim(env, body) {
 }
 
 // spending gems: the price list lives here; the balance changes only if nobody else changed it in between (ETag)
+// the premium skins sell for a limited time (20 days from launch) unless the owner sets another end
+const SHOP_UNTIL = Date.UTC(2026, 11, 18, 21);
 const SHOP = { lux_gold: 300, lux_night: 300, pf_emperor: 100, pf_shadow: 100 };
 export async function buyItem(env, body) {
   const item = String(body.item || ''); if (!SHOP[item]) return json({ ok: false, why: 'item' }, 400);
   // the owner can change a price or take an item off sale from the owner panel (shop/<item> = {p, off})
-  const cfg = await db(env, '/shop/' + item).catch(() => null); if (cfg && cfg.off) return json({ ok: false, why: 'off' }, 409);
+  const cfg = await db(env, '/shop/' + item).catch(() => null), until = cfg && Number.isFinite(cfg.until) ? cfg.until : SHOP_UNTIL;
+  if ((cfg && cfg.off) || Date.now() > until) return json({ ok: false, why: 'off' }, 409);
   const price = cfg && Number.isInteger(cfg.p) && cfg.p > 0 ? cfg.p : SHOP[item];
   const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
   const own = await db(env, '/owned/' + uid + '/' + item); if (own) return json({ ok: true, why: 'owned', gems: (await db(env, '/gems/' + uid)) | 0 });
