@@ -1255,6 +1255,8 @@ function barAct(k){
 function placeAt(i){const m=UI.mode;if(!m||i<0)return;const k=m.slice(2);send(m[0]==='b'?{k:'build',s:k,i,R:UI.mob?6:4}:m[0]==='m'?{k:'msl',s:k,i}:m[0]==='s'?{k:'sea',d:+k,i,at:1,r:UI.ratio}:{k:'ult',i});setMode(null);}
 function onMapTap(i,x,y){
   const g=G;if(!g||g.o.demo||UI.screen)return;const me=g.nations[g.human];
+  // during the tutorial's realm step the map only shows; the capital comes after Next
+  if(UI.phase==='spawn'&&UI.tut&&TUT[UI.tut.i].k!=='spawn'){const d=$('#tut');if(d){d.classList.remove('tutnudge');void d.offsetWidth;d.classList.add('tutnudge');}return;}
   if(UI.phase==='spawn')return send({k:'spawn',i,fac:UI.prof.fac});
   if(UI.phase!=='play'||!me.alive)return;
   const m=UI.mode;
