@@ -942,7 +942,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 </div>
 <script>
 (function(){"use strict";
-const BUILD_ID='3da6687b20';
+const BUILD_ID='8346bff817';
 // ── SIJAL · core: constants, utilities, shared data ──
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
@@ -968,12 +968,12 @@ const SEAS=[{spd:1,cost:1,grow:1.3,gold:1},{spd:.82,cost:1,grow:1,gold:1},{spd:1
 // battle pass: opens at 10,000 experience, then one tier every 1,000; each tier unlocks a land pattern or a building style
 const PASS_AT=10000,PASS_STEP=1000,PATS=['stripes','dots','checker','grid','waves','chevron','bricks','stars','diamonds','zigzag','scales','runes','arab','lattice'],BLDS=['gold','stone','neon','royal','ice','obsidian','fire','jade','crimson','silver','sapphire','legend','goldlux','onyx'];
 // premium store skins (bought with gems): they repaint your whole realm, its pattern, borders and buildings
-const LUX={gold:{f:[196,142,38],p:[255,236,160],b:[255,248,220],pat:'arab',bld:'goldlux',css:'#e0b04a'},night:{f:[16,16,18],p:[236,236,236],b:[255,255,255],pat:'lattice',bld:'onyx',css:'#f2f2f2'}},LUXK=Object.keys(LUX);
+const LUX={gold:{f:[190,136,34],p:[226,182,88],b:[255,251,232],pat:'arab',bld:'goldlux',css:'#f3d27a'},night:{f:[14,14,16],p:[62,62,70],b:[255,255,255],pat:'lattice',bld:'onyx',css:'#ffffff'}},LUXK=Object.keys(LUX);
 // what the store sells and for how many gems (the server keeps its own copy of the prices)
 const SHOP=[['lux','gold',300],['lux','night',300],['pf','emperor',100],['pf','shadow',100]];
 const PASS=[['pat','stripes'],['bld','gold'],['pat','dots'],['bld','stone'],['pat','checker'],['bld','neon'],['pat','grid'],['bld','royal'],['pat','waves'],['bld','ice'],['pat','chevron'],['bld','obsidian'],['pat','bricks'],['bld','fire'],['pat','stars'],['bld','jade'],['pat','diamonds'],['bld','crimson'],['pat','zigzag'],['bld','silver']];
 // building styles: fill, rim, shape, glow
-const BSTY={goldlux:{f:'#c9952d',s:'#fff6d6',sh:'c',gl:'rgba(255,214,120,1)'},onyx:{f:'#0c0c0e',s:'#ffffff',sh:'hex',gl:'rgba(255,255,255,.95)'},gold:{f:'#d9a93c',s:'#fff1c2',sh:'c',gl:'rgba(255,214,120,.9)'},stone:{f:'#8b877f',s:'#3b3833',sh:'hex'},neon:{f:'#0d1828',s:'#3ff0ff',sh:'c',gl:'rgba(63,240,255,.95)'},royal:{f:'#6a3c9e',s:'#ffd36b',sh:'c'},ice:{f:'#4fa6dc',s:'#e9f8ff',sh:'hex',gl:'rgba(190,235,255,.8)'},obsidian:{f:'#1c1a22',s:'#a586ff',sh:'oct'},fire:{f:'#d2461c',s:'#ffd166',sh:'c',gl:'rgba(255,140,40,.95)'},jade:{f:'#2e9e6e',s:'#d6ffe9',sh:'hex',gl:'rgba(120,255,190,.8)'},crimson:{f:'#8e1b2c',s:'#ffb3bd',sh:'oct'},silver:{f:'#b9c2cc',s:'#ffffff',sh:'c',gl:'rgba(230,240,255,.9)'},sapphire:{f:'#1f4fb8',s:'#9fd4ff',sh:'hex',gl:'rgba(90,170,255,.95)'},legend:{f:'#2a0f3d',s:'#ffd86b',sh:'oct',gl:'rgba(255,200,90,1)'}};
+const BSTY={goldlux:{f:'#2a1a05',s:'#ffd56b',sh:'c',gl:'rgba(255,214,120,1)'},onyx:{f:'#5a6272',s:'#ffffff',sh:'hex',gl:'rgba(255,255,255,.95)'},gold:{f:'#d9a93c',s:'#fff1c2',sh:'c',gl:'rgba(255,214,120,.9)'},stone:{f:'#8b877f',s:'#3b3833',sh:'hex'},neon:{f:'#0d1828',s:'#3ff0ff',sh:'c',gl:'rgba(63,240,255,.95)'},royal:{f:'#6a3c9e',s:'#ffd36b',sh:'c'},ice:{f:'#4fa6dc',s:'#e9f8ff',sh:'hex',gl:'rgba(190,235,255,.8)'},obsidian:{f:'#1c1a22',s:'#a586ff',sh:'oct'},fire:{f:'#d2461c',s:'#ffd166',sh:'c',gl:'rgba(255,140,40,.95)'},jade:{f:'#2e9e6e',s:'#d6ffe9',sh:'hex',gl:'rgba(120,255,190,.8)'},crimson:{f:'#8e1b2c',s:'#ffb3bd',sh:'oct'},silver:{f:'#b9c2cc',s:'#ffffff',sh:'c',gl:'rgba(230,240,255,.9)'},sapphire:{f:'#1f4fb8',s:'#9fd4ff',sh:'hex',gl:'rgba(90,170,255,.95)'},legend:{f:'#2a0f3d',s:'#ffd86b',sh:'oct',gl:'rgba(255,200,90,1)'}};
 // skins earned by level, not by the season
 const LVSK=[[25,'pat','scales'],[50,'bld','sapphire'],[75,'pat','runes'],[100,'bld','legend']];
 // whether a land pattern colours tile (x,y)
