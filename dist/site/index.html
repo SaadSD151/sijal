@@ -969,6 +969,10 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .tutnudge{animation:tutnudge .4s ease}@keyframes tutnudge{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .mob #tut.tutnudge{animation:tutnudge2 .4s ease}@keyframes tutnudge2{25%{margin-left:-6px}75%{margin-left:6px}}
 #app.scropen #tut,#app.scropen #tutblock{display:none!important}
+/* computer: the tutorial sits bottom-centre above the building bar, a bit larger */
+#app:not(.mob) #tut{top:auto!important;bottom:200px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(560px,60vw)!important;padding:14px 18px 16px!important;gap:8px}
+#app:not(.mob) #tut .tuh b{font-size:15px}#app:not(.mob) #tut h4{font-size:20px}#app:not(.mob) #tut p{font-size:15.5px;line-height:1.7}#app:not(.mob) #tut .tur .btn{font-size:15px;padding:8px 18px}
+#app:not(.mob):has(#fpick:not([hidden])) #tut{bottom:170px!important}
 
 @supports not (inset-inline-start:0){#lb{left:var(--g)}
 #mini{left:var(--g)}
