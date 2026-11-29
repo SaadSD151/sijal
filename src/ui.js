@@ -1218,6 +1218,9 @@ function cardRefresh(){if(UI.bs)return buildRefresh();if(G&&UI.sel===G.human&&!$
   const a=n.att[me.id],mi=a<-40?0:a<-10?1:a<10?2:a<40?3:4,M=$('#cM'),wr=atWar(g,me.id,id);M.textContent=wr?'⚔️ '+t('moodWar'):mi===0?t('moodHost'):t('moods')[mi];M.className='m'+(wr?0:mi);$('#cMd').className='md m'+mi;
   const ally=me.ally[id],tr=!ally&&g.tick<me.truce[id],war=!tr&&!ally&&atWar(g,me.id,id),key=ally+'|'+war+'|'+tr+'|'+me.emb[id],S=$('#cS');
   S.textContent=t(ally?'st_ally':tr?'st_truce':war?'st_war':'st_peace')+(ally?' · '+t('allyLeft',clock(Math.max(0,me.allyUntil[id]-g.tick))):tr?' · '+clock(me.truce[id]-g.tick):'');S.className=ally||tr?'good':war?'bad':'';
+  // who this realm is allied with: tap a name to fly the camera there
+  {let A=$('#cAl');if(!A){A=document.createElement('div');A.id='cAl';S.insertAdjacentElement('afterend',A);}const L=g.nations.filter(m=>m&&m.alive&&m.id!==id&&n.ally[m.id]),k2=L.map(m=>m.id).join(',');
+    if(A.dataset.k!==k2){A.dataset.k=k2;A.innerHTML=L.length?`<small>🤝 ${t('cAllies')}</small><div>${L.map(m=>`<button data-a="find:${m.id}"><i style="background:${m.css}"></i>${m.id===me.id?t('dYou'):esc(natName(m))}</button>`).join('')}</div>`:'';}}
   if(key===UI.cardKey)return;UI.cardKey=key;let any=false;for(const m of g.nations)if(m&&m.alive&&me.ally[m.id]&&m.id!==id)any=true;
   const B=(a,ic,lb,tt,cls)=>`<button class="ca${cls?' '+cls:''}" data-a="${a}" title="${tt}"><img src="${R.url[ic]}" alt=""><span>${lb}</span></button>`;
   $('#cB').innerHTML=(war&&!n.minor?B('peace:'+id,'flag',t('c_peace'),t('b_peace'),'ok'):'')+(ally||tr?'':B('atk:'+id,'sword',t(canAnnex(g,me.id,id)?'c_annex':'c_atk'),t(canAnnex(g,me.id,id)?'b_annexS':'b_atk'),'go')+B('sea:'+id,'ship',t('c_sea'),t('b_sea'),'sea'))

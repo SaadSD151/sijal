@@ -938,3 +938,4 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 #app:not(.mob) #tut .tuh b{font-size:15px}#app:not(.mob) #tut h4{font-size:20px}#app:not(.mob) #tut p{font-size:15.5px;line-height:1.7}#app:not(.mob) #tut .tur .btn{font-size:15px;padding:8px 18px}
 #app:not(.mob):has(#fpick:not([hidden])) #tut{bottom:170px!important}
 #tut .tupc{color:#ffe08a!important;font-weight:700}
+#cAl:empty{display:none}#cAl{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:rgba(95,211,122,.08);border:1px solid rgba(95,211,122,.25)}#cAl small{color:#9fe8b0;font-size:12px}#cAl div{display:flex;flex-wrap:wrap;gap:5px}#cAl button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#eef3f8;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}#cAl i{width:9px;height:9px;border-radius:3px}
