@@ -71,6 +71,13 @@
         ".write": false
       }
     },
+    "shop": {
+      ".read": true,
+      "$item": {
+        ".write": "auth != null && (auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || auth.token.email === 'saadsd@players.sijal.game')",
+        ".validate": "newData.hasChildren(['p']) && newData.child('p').isNumber() && newData.child('p').val() >= 1 && newData.child('p').val() <= 100000"
+      }
+    },
     "owned": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
