@@ -29,7 +29,7 @@ function natPix(n){
 }
 // pre-render the world once: land (opaque), winter variant, and a water layer drawn over the territory for smooth coasts
 function buildTerrain(g){
-  const M=g.M,W=M.W,H=M.H,N=M.N,TS=R.TS=W*H>150000?2:W*H>70000?3:4,PW=W*TS,PH=H*TS,el=M.elev,ter=M.ter;
+  const M=g.M,W=M.W,H=M.H,N=M.N,TS=R.TS=W*H>600000?1:W*H>150000?2:W*H>70000?3:4,PW=W*TS,PH=H*TS,el=M.elev,ter=M.ter;
   const BC=[[216,200,152],[216,200,152],[124,160,84],[70,118,66],[222,198,136],[148,142,100],[128,122,116],[226,232,236]];
   const cr=new Float32Array(N),cg=new Float32Array(N),cb=new Float32Array(N),sh=new Float32Array(N),fo=new Float32Array(N),sn=new Float32Array(N),e0=k=>el[k]<-.01?-.01:el[k];
   for(let i=0;i<N;i++){
@@ -71,11 +71,13 @@ function buildTerrain(g){
       c.lineTo(P[P.length-1][0],P[P.length-1][1]);c.stroke();
     }
   }
-  R.own=mk(W*2,H*2);R.octx=R.own.getContext('2d');R.oimg=R.octx.createImageData(W*2,H*2);R.o32=new Uint32Array(R.oimg.data.buffer);R.full=true;R.fx.length=0;R.winter=0;
+  const OS=R.OS=W*H>600000?1:2;R.own=mk(W*OS,H*OS);R.octx=R.own.getContext('2d');R.oimg=R.octx.createImageData(W*OS,H*OS);R.o32=new Uint32Array(R.oimg.data.buffer);R.full=true;R.fx.length=0;R.winter=0;
 }
 // territory overlay at 2x: corners are rounded (EPX) so borders flow instead of stair-stepping
 function tileWrite(g,i){
   const W=g.W,W2=W*2,o32=R.o32,ter=g.M.ter,own=g.owner,N=g.nations,x=i%W,y=(i/W)|0,p=y*2*W2+x*2;
+  if(R.OS===1){if(ter[i]<2){o32[i]=0;return;}const P=own[i];let bd=false;if(P){const a=y>0&&ter[i-W]>1?own[i-W]:P,b=x<W-1&&ter[i+1]>1?own[i+1]:P,c=x>0&&ter[i-1]>1?own[i-1]:P,d=y<g.H-1&&ter[i+W]>1?own[i+W]:P;bd=a!==P||b!==P||c!==P||d!==P;}
+    o32[i]=P?(bd?N[P].pB:N[P].pat&&patOn(N[P].pat,x,y)?N[P].pP:N[P].pF):g.fall[i]>g.tick?0xe0101418:0;return;}
   if(ter[i]<2){o32[p]=o32[p+1]=o32[p+W2]=o32[p+W2+1]=0;return;}
   const P=own[i],A=y>0&&ter[i-W]>1?own[i-W]:-1,B=x<W-1&&ter[i+1]>1?own[i+1]:-1,C=x>0&&ter[i-1]>1?own[i-1]:-1,D=y<g.H-1&&ter[i+W]>1?own[i+W]:-1;
   const bd=(A>=0&&A!==P)||(B>=0&&B!==P)||(C>=0&&C!==P)||(D>=0&&D!==P),base=P?(bd?N[P].pB:N[P].pat&&patOn(N[P].pat,x,y)?N[P].pP:N[P].pF):g.fall[i]>g.tick?0xe0101418:0;
@@ -92,10 +94,10 @@ function refreshOwn(g){
   const d=g.dirty,W=g.W,H=g.H,N=g.N;if(!d.length&&!R.full)return;
   if(R.full||d.length>N/4){for(let i=0;i<N;i++)tileWrite(g,i);R.full=false;R.octx.putImageData(R.oimg,0,0);}
   else{
-    let x0=W,y0=H,x1=0,y1=0;
+    const B=64,bw=Math.ceil(W/B),blk=new Set(),OS=R.OS;
     for(const i of d){const x=i%W,y=(i/W)|0;tileWrite(g,i);if(x>0)tileWrite(g,i-1);if(x<W-1)tileWrite(g,i+1);if(i>=W)tileWrite(g,i-W);if(i<N-W)tileWrite(g,i+W);
-      if(x-1<x0)x0=x-1;if(x+1>x1)x1=x+1;if(y-1<y0)y0=y-1;if(y+1>y1)y1=y+1;}
-    x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(W-1,x1);y1=Math.min(H-1,y1);R.octx.putImageData(R.oimg,0,0,x0*2,y0*2,(x1-x0+1)*2,(y1-y0+1)*2);
+      const bx=(x/B)|0,by=(y/B)|0;blk.add(by*bw+bx);if(x%B===0&&bx>0)blk.add(by*bw+bx-1);if(x%B===B-1)blk.add(by*bw+bx+1);if(y%B===0&&by>0)blk.add((by-1)*bw+bx);if(y%B===B-1)blk.add((by+1)*bw+bx);}
+    for(const k of blk){const bx=(k%bw)*B,by=((k/bw)|0)*B;if(by>=H)continue;R.octx.putImageData(R.oimg,0,0,bx*OS,by*OS,Math.min(B,W-bx)*OS,Math.min(B,H-by)*OS);}
   }
   d.length=0;
 }

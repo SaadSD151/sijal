@@ -42,12 +42,33 @@ function setupNations(g){
   // minor tribes: weak villages scattered over the map, easy prey for whoever reaches them first
   // 'auto': enough tribes to fill the map, about one per 450 tiles of land, up to the most realms a game can hold
   const mc=o.minors==null?60:o.minors==='auto'?Math.max(120,Math.min(g.NM-6-g.nations.length,Math.round(g.M.land/450))):o.minors,tn=shuffle([...Array(600).keys()],rng);
-  for(let b=0;b<mc&&g.nations.length<g.NM-5;b++){const i=pickSpawn(g,mc>180?5:mc>90?6:8);if(i<0)break;
+  const spots=tribeSpots(g,mc);
+  for(let b=0;b<mc&&b<spots.length&&g.nations.length<g.NM-5;b++){const i=spots[b];
     const n=addNation(g,{fac:'merchants',pers:'sage',color:[135+((rng()*50)|0),125+((rng()*45)|0),105+((rng()*45)|0)],nameIdx:-2});n.minor=true;n.tribe=tn[b];n.ai.nextWar=60+rng()*120;n.troops=2500;spawn(g,n,i);n.cap.level=1;}
   if(o.mod==='hard')for(const n of g.nations)if(n&&!n.human&&!n.minor)n.troops*=2.5;
   // challenge 'titan': one realm starts as a giant (six times the army, rich, a step ahead in age)
   if(o.mod==='titan'){const M=g.nations.filter(n=>n&&!n.human&&!n.minor);if(M.length){const T=M[(rng()*M.length)|0];T.troops*=6;T.gold+=6000;T.era=Math.max(T.era,2);T.titan=true;}}
   for(const n of g.nations)if(n&&!n.human)for(const m of g.nations)if(m&&m!==n)n.att[m.id]=rng()*40-15+(PERS[n.pers].trust-.5)*20+(m.human?[30,10,-5,-20][o.diff==null?1:o.diff]:0);
+}
+// even spacing: one cell per tribe over the land, a random free spot inside each cell, cells taken in random order
+function tribeSpots(g,mc){const W=g.W,H=g.H,M=g.M,rng=g.rng;if(mc<=0)return[];const d=Math.max(5,Math.sqrt(M.land/mc)),cw=Math.ceil(W/d),ch=Math.ceil(H/d),cells=shuffle([...Array(cw*ch).keys()],rng),out=[],min2=(d*.55)**2;
+  for(const k of cells){if(out.length>=mc)break;const cx=(k%cw)*d,cy=((k/cw)|0)*d;
+    for(let t=0;t<14;t++){const x=Math.min(W-1,(cx+rng()*d)|0),y=Math.min(H-1,(cy+rng()*d)|0),i=y*W+x;if(!canSpawn(g,i))continue;
+      let ok=true;for(const j of out){const dx=j%W-x,dy=((j/W)|0)-y;if(dx*dx+dy*dy<min2){ok=false;break;}}if(!ok)continue;out.push(i);break;}}
+  return out;}
+// before the battle starts, the big realms keep moving around their home area every few seconds, so their spots can't be planned against
+function spawnHop(g){if(g.started)return;const W=g.W,H=g.H,rng=g.rng,R=Math.max(15,Math.round(W/60));
+  for(const n of g.nations){if(!n||!n.alive||n.human||n.minor||!n.cap||n.cap.dead)continue;if(n.home==null){n.home=n.cap.i;n.hopIn=3+((rng()*8)|0);}if(--n.hopIn>0)continue;n.hopIn=3+((rng()*8)|0);
+    const hx=n.home%W,hy=(n.home/W)|0;let to=-1;
+    for(let t=0;t<50&&to<0;t++){const x=hx+((rng()*2-1)*R|0),y=hy+((rng()*2-1)*R|0);if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(!canSpawn(g,i))continue;
+      let ok=true;for(const m of g.nations)if(m&&m!==n&&m.cap&&!m.cap.dead&&!m.minor&&(m.cap.x-x)**2+(m.cap.y-y)**2<144){ok=false;break;}if(ok)to=i;}
+    if(to<0)continue;
+    // lift the realm off its old spot, then set it down on the new one with the same capital
+    // (the capital is moved first, so clearing its old tile is not taken as a capture)
+    const s=n.cap,k=g.structAt[s.i],ox=s.x,oy=s.y;g.structAt[s.i]=0;s.i=to;s.x=to%W;s.y=(to/W)|0;g.structAt[to]=k;n.cx=s.x;n.cy=s.y;
+    // new land first, then the old land is let go (a realm that dropped to no land at all would count as fallen)
+    setOwner(g,to,n.id);for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const X=s.x+dx,Y=s.y+dy;if(X<0||Y<0||X>=W||Y>=H||dx*dx+dy*dy>50)continue;const j=Y*W+X;if(g.M.ter[j]>1&&!g.owner[j]&&!g.structAt[j])setOwner(g,j,n.id);}
+    for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){const X=ox+dx,Y=oy+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(g.owner[j]===n.id&&(X-s.x)**2+(Y-s.y)**2>50)setOwner(g,j,0);}}
 }
 function canSpawn(g,i){
   const M=g.M;if(i<0||M.ter[i]<2||M.ter[i]===6||g.owner[i]||g.structAt[i])return false;

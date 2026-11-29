@@ -13,6 +13,7 @@ function applyCmd(pid,c){
     if(!g.o.mp){startGame(g);UI.phase='play';buildHud();UI.hintT=performance.now();hint(null);if(g.o.mod==='last'){banner(t('m_lastPrep'),'bad');sfx('alert');}else if(g.o.mod==='titan'){banner(t('m_titanPrep'),'bad');sfx('alert');}}
     return;
   }
+  if(c.k==='hop'){spawnHop(g);return;}
   if(c.k==='go'){
     if(g.started)return;for(const m of g.nations)if(m&&m.human&&!m.spawned){const i=pickSpawn(g,12);if(i>=0)spawn(g,m,i);else m.alive=false;}
     startGame(g);UI.phase='play';renderFac();UI.hintT=performance.now();hint(null);const me=g.nations[g.human];if(me&&me.cap)lookAt(me.cap.x,me.cap.y,Math.max(fitZoom(g)*3,UI.mob?7:8.5));return;
@@ -156,7 +157,7 @@ function applyFrame(f){
 function frameOut(r){const f={t:'f',c:NET.q,r};NET.q=[];for(const c of NET.conns)if(c.ok)c.send(f);applyFrame(f);}
 function netTick(){
   const g=G;if(!NET.on||!NET.host||!NET.started||!g||!g.o.mp||g.over)return;const now=performance.now(),dt=Math.min(400,now-NET.last);NET.last=now;
-  if(!g.started){let all=true;for(const n of g.nations)if(n&&n.human&&!n.spawned)all=false;if((all||now>NET.goAt)&&!NET.q.some(c=>c[1].k==='go'))NET.q.push([g.human,{k:'go'}]);if(NET.q.length)frameOut(0);return;}
+  if(!g.started){if(now>(NET.hopAt||0)){NET.hopAt=now+1000;NET.q.push([g.human,{k:'hop'}]);}let all=true;for(const n of g.nations)if(n&&n.human&&!n.spawned)all=false;if((all||now>NET.goAt)&&!NET.q.some(c=>c[1].k==='go'))NET.q.push([g.human,{k:'go'}]);if(NET.q.length)frameOut(0);return;}
   if(UI.paused){if(NET.q.length)frameOut(0);return;}
   // never run more than ~2 s ahead of the slowest player; after 8 s of waiting, carry on without them
   let slow=null,lag=0;for(const p of NET.players){const c=p.conn;if(!p.in||!c||!c.ok||!c.pid)continue;const l=g.tick-(c.ack||0);if(l>lag){lag=l;slow=p;}}
