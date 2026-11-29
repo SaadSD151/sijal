@@ -989,3 +989,8 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 #spawnCf ul{margin:8px 0 10px;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:14px}#spawnCf li.g{color:#a6efb6}#spawnCf li.b{color:#ffc0a8}
 #spawnCf .row{margin:0;gap:8px}#spawnCf .row .btn{flex:1}
 .mob #spawnCf{bottom:calc(env(safe-area-inset-bottom) + 96px);padding:10px 12px}.mob #spawnCf ul{font-size:12.5px}.mob #spawnCf .srh b{font-size:16px}
+
+/* the owner's announcement */
+#annc{position:fixed;inset:0;z-index:9000;background:rgba(4,8,16,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+#annc .anc{width:min(460px,100%);padding:18px 20px;border-radius:18px;border:2px solid rgba(241,207,110,.6);box-shadow:0 0 30px rgba(241,207,110,.25);text-align:center}
+#annc .anh{font-size:20px;font-weight:800;color:#ffe08a;margin-bottom:8px}#annc p{margin:0 0 14px;font-size:16px;line-height:1.7;color:#eef3f8;white-space:normal;word-break:break-word}#annc .btn{min-width:140px}
