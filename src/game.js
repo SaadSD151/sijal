@@ -42,7 +42,9 @@ function setupNations(g){
   }
   // minor tribes: weak villages scattered over the map, easy prey for whoever reaches them first
   // 'auto': enough tribes to fill the map, about one per 450 tiles of land, up to the most realms a game can hold
-  const mc=o.minors==null?60:o.minors==='auto'?Math.max(120,Math.min(g.NM-6-g.nations.length,Math.round(g.M.land/450))):o.minors,tn=shuffle([...Array(600).keys()],rng);
+  let mc=o.minors==null?60:o.minors==='auto'?Math.max(120,Math.min(g.NM-6-g.nations.length,Math.round(g.M.land/450))):o.minors;
+  // very big maps share one budget between big realms and tribes (each realm counts as two tribes)
+  if(g.N>600000)mc=Math.max(60,Math.min(mc,650-2*(o.bots|0)));const _mc=mc,tn=shuffle([...Array(600).keys()],rng);
   const spots=tribeSpots(g,mc);
   for(let b=0;b<mc&&b<spots.length&&g.nations.length<g.NM-5;b++){const i=spots[b];
     const n=addNation(g,{fac:'merchants',pers:'sage',color:[135+((rng()*50)|0),125+((rng()*45)|0),105+((rng()*45)|0)],nameIdx:-2});n.minor=true;n.tribe=tn[b];n.ai.nextWar=60+rng()*120;n.troops=6000;spawn(g,n,i);n.cap.level=1;}

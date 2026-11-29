@@ -6,7 +6,7 @@ function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;r
 const w2s=(x,y)=>({x:(x-cam.x)*cam.z+view.w/2,y:(y-cam.y)*cam.z+view.h/2});
 const s2w=(x,y)=>({x:(x-view.w/2)/cam.z+cam.x,y:(y-view.h/2)/cam.z+cam.y});
 function resize(){
-  const r=cv.getBoundingClientRect();view.w=Math.max(50,r.width);view.h=Math.max(50,r.height);view.dpr=Math.min(window.devicePixelRatio||1,[1,1.5,2][R.q==null?2:R.q]);
+  const r=cv.getBoundingClientRect();view.w=Math.max(50,r.width);view.h=Math.max(50,r.height);view.dpr=Math.min(window.devicePixelRatio||1,[1,1.5,2][R.q==null?2:R.q],G&&G.N>600000&&UI.mob?1.5:9);
   cv.width=Math.round(view.w*view.dpr);cv.height=Math.round(view.h*view.dpr);
 }
 function fitZoom(g){return Math.min(view.w/g.W,view.h/g.H);}
@@ -71,7 +71,7 @@ function buildTerrain(g){
       c.lineTo(P[P.length-1][0],P[P.length-1][1]);c.stroke();
     }
   }
-  const OS=R.OS=W*H>600000?1:2;R.own=mk(W*OS,H*OS);R.octx=R.own.getContext('2d');R.oimg=R.octx.createImageData(W*OS,H*OS);R.o32=new Uint32Array(R.oimg.data.buffer);R.full=true;R.fx.length=0;R.winter=0;
+  const OS=R.OS=W*H>600000?1:2;if(typeof resize==='function')setTimeout(resize,0);R.own=mk(W*OS,H*OS);R.octx=R.own.getContext('2d');R.oimg=R.octx.createImageData(W*OS,H*OS);R.o32=new Uint32Array(R.oimg.data.buffer);R.full=true;R.fx.length=0;R.winter=0;
 }
 // territory overlay at 2x: corners are rounded (EPX) so borders flow instead of stair-stepping
 function tileWrite(g,i){
