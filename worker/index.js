@@ -84,6 +84,23 @@ export async function gemClaim(env, body) {
   return json({ ok: true, n });
 }
 
+// spending gems: the price list lives here; the balance changes only if nobody else changed it in between (ETag)
+const SHOP = { lux_gold: 300, lux_night: 300, pf_emperor: 100, pf_shadow: 100 };
+export async function buyItem(env, body) {
+  const item = String(body.item || ''), price = SHOP[item]; if (!price) return json({ ok: false, why: 'item' }, 400);
+  const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);
+  const own = await db(env, '/owned/' + uid + '/' + item); if (own) return json({ ok: true, why: 'owned', gems: (await db(env, '/gems/' + uid)) | 0 });
+  const url = DB + '/gems/' + uid + '.json?auth=' + encodeURIComponent(env.FIREBASE_DB_SECRET);
+  for (let k = 0; k < 3; k++) {
+    const r = await fetch(url, { headers: { 'X-Firebase-ETag': 'true' } }), tag = r.headers.get('ETag'), have = (await r.json()) | 0;
+    if (have < price) return json({ ok: false, why: 'poor', gems: have }, 402);
+    const w = await fetch(url, { method: 'PUT', headers: { 'if-match': tag }, body: JSON.stringify(have - price) });
+    if (w.ok) { await db(env, '/owned/' + uid + '/' + item, { method: 'PUT', body: JSON.stringify({ '.sv': 'timestamp' }) }); return json({ ok: true, gems: have - price }); }
+    if (w.status !== 412) break;
+  }
+  return json({ ok: false, why: 'busy' }, 409);
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
@@ -97,6 +114,10 @@ export default {
     if (u.pathname === '/api/pass' && req.method === 'POST') {
       if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET || !env.FIREBASE_DB_SECRET) return json({ ok: false, why: 'setup' }, 503);
       try { return await claimPass(env, await req.json()); } catch (e) { return json({ ok: false, why: 'error' }, 500); }
+    }
+    if (u.pathname === '/api/buy' && req.method === 'POST') {
+      if (!env.FIREBASE_DB_SECRET) return json({ ok: false, why: 'setup' }, 503);
+      try { return await buyItem(env, await req.json()); } catch (e) { return json({ ok: false, why: 'error' }, 500); }
     }
     if ((u.pathname === '/api/gem-order' || u.pathname === '/api/gem-claim') && req.method === 'POST') {
       if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET || (u.pathname === '/api/gem-claim' && !env.FIREBASE_DB_SECRET)) return json({ ok: false, why: 'setup' }, 503);

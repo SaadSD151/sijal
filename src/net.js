@@ -113,8 +113,8 @@ function netHost(tries){
           if(d.t==='ping')return k.send({t:'pong',ts:d.ts});
           if(d.t==='hi'&&d.v!==BUILD_ID)return k.send({t:'ver'});
           if(d.t==='ack'){k.ack=d.k;return;}
-          if(d.t==='hi'){if(NET.ban&&NET.ban.has(String(d.name||'').slice(0,18)))return k.send({t:'kicked'});if(NET.started||pl.in||NET.players.length>=maxP())return k.send({t:'full'});pl.name=cleanName(String(d.name||'').slice(0,15))||'?';pl.fac=FAC[d.fac]?d.fac:'hawks';pl.pat=PATS.includes(d.pat)?d.pat:'';pl.bld=BLDS.includes(d.bld)?d.bld:'';pl.badge=d.badge?1:0;pl.pass=d.pass?1:0;pl.in=true;NET.players.push(pl);NET.conns.push(k);lobbyOut();regSend();}
-          else if(d.t==='skin'&&!NET.started&&pl.in){pl.pat=PATS.includes(d.pat)?d.pat:'';pl.bld=BLDS.includes(d.bld)?d.bld:'';}
+          if(d.t==='hi'){if(NET.ban&&NET.ban.has(String(d.name||'').slice(0,18)))return k.send({t:'kicked'});if(NET.started||pl.in||NET.players.length>=maxP())return k.send({t:'full'});pl.name=cleanName(String(d.name||'').slice(0,15))||'?';pl.fac=FAC[d.fac]?d.fac:'hawks';pl.pat=PATS.includes(d.pat)?d.pat:'';pl.bld=BLDS.includes(d.bld)?d.bld:'';pl.badge=d.badge?1:0;pl.pass=d.pass?1:0;pl.lux=LUXK.includes(d.lux)?d.lux:'';pl.in=true;NET.players.push(pl);NET.conns.push(k);lobbyOut();regSend();}
+          else if(d.t==='skin'&&!NET.started&&pl.in){pl.pat=PATS.includes(d.pat)?d.pat:'';pl.bld=BLDS.includes(d.bld)?d.bld:'';pl.lux=LUXK.includes(d.lux)?d.lux:'';}
           else if(d.t==='c'&&NET.started&&k.pid)NET.q.push([k.pid,d.c]);
           else if(d.t==='sum'&&NET.sums[d.k]!=null&&NET.sums[d.k]!==d.v&&!k.bad){k.bad=true;k.send({t:'desync'});toast(t('mpDesync'),'bad',5000);}};
         k.onClose=()=>{if(!pl.in)return;pl.in=false;if(NET.started){if(k.pid)NET.q.push([k.pid,{k:'drop'}]);}else{NET.players=NET.players.filter(x=>x!==pl);NET.conns=NET.conns.filter(x=>x!==k);lobbyOut();regSend();}};},
@@ -140,7 +140,7 @@ function netJoin(code){
 }
 function hostStart(){
   if(!NET.host||NET.started)return;const p=UI.prof;if(p.size<0)p.size=UI.mob?0:1;if(!p.botsN)p.botsN=UI.mob?10:14;
-  const opt={w:SIZES[p.size][0],h:SIZES[p.size][1],seed:(Math.random()*2**31)|0,type:p.type,bots:clamp(p.botsN|0,6,80),xpm:xpMul(p),minors:tribesN(),diff:p.diff,mp:true,players:NET.players.map(x=>({name:x.name,fac:x.fac,pat:x.pat||'',bld:x.bld||'',badge:x.badge?1:0,pass:x.pass?1:0}))};
+  const opt={w:SIZES[p.size][0],h:SIZES[p.size][1],seed:(Math.random()*2**31)|0,type:p.type,bots:clamp(p.botsN|0,6,80),xpm:xpMul(p),minors:tribesN(),diff:p.diff,mp:true,players:NET.players.map(x=>({name:x.name,fac:x.fac,pat:x.pat||'',bld:x.bld||'',lux:x.lux||'',badge:x.badge?1:0,pass:x.pass?1:0}))};
   regUnreg();NET.waitAt=0;NET.waitShown=0;NET.players.forEach((x,i)=>{if(x.conn){x.conn.pid=i+1;x.conn.ack=0;x.conn.send({t:'start',opt,me:i});}});netStart(opt,0);
 }
 function netStart(opt,me){
@@ -214,7 +214,7 @@ function renderNet(){
 // while waiting in a room: wear any skin you own; the host hears about it before the match starts
 function lobbySkins(){const p=UI.prof,k=p.skin||{},row=ty=>{const L=ownedSkins(p,ty);if(!L.length)return'';return`<div class="lsk"><small>${t(ty==='pat'?'bpPat':'bpBld')}</small><div>${['',...L].map(id=>`<button class="${(k[ty]||'')===id?'on':''}" data-a="lobSkin:${ty}:${id}">${id?`<img src="${skinPreview(ty,id)}" alt="">`:'✕'}</button>`).join('')}</div></div>`;};
   const h=row('pat')+row('bld');return h?`<h3>🎨 ${t('lobSkin')}</h3>${h}`:'';}
-function lobbySkin(ty,id){const p=UI.prof;if(id&&!owns(p,ty,id))return;(p.skin||(p.skin={}))[ty]=id||'';saveProf();const s=mySkin();if(NET.host)Object.assign(NET.players[0],{pat:s.pat,bld:s.bld});else if(NET.up)NET.up.send({t:'skin',pat:s.pat,bld:s.bld});renderLobby();}
+function lobbySkin(ty,id){const p=UI.prof;if(id&&!owns(p,ty,id))return;(p.skin||(p.skin={}))[ty]=id||'';saveProf();const s=mySkin();if(NET.host)Object.assign(NET.players[0],{pat:s.pat,bld:s.bld,lux:s.lux});else if(NET.up)NET.up.send({t:'skin',pat:s.pat,bld:s.bld,lux:s.lux});renderLobby();}
 function renderLobby(){
   const web=/^https?:/.test(location.protocol),link=web?location.href.split('#')[0]+'#'+NET.code:'';
   $('#net').innerHTML=`<h2>${esc(NET.host?roomName():NET.room||t('lobby'))}</h2>${NET.host?'':`<p class="keys">${t('pingHost')}: ${pingTag(NET.ping,'myPing')}</p>`}<div class="code" dir="ltr">${NET.code}</div>${link?`<p class="keys" style="user-select:text;-webkit-user-select:text" dir="ltr">${esc(link)}</p>`:''}

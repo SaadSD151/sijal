@@ -24,6 +24,8 @@ function natPix(n){
   const[r,g,b]=n.color,k=n.me?0:.5,m=n.me?.7:0,q=v=>clamp(Math.round(v*(1-k)*(1-m)+255*m),0,255);
   n.pF=((138<<24)|(b<<16)|(g<<8)|r)>>>0;n.pB=((255<<24)|(q(b)<<16)|(q(g)<<8)|q(r))>>>0;n.css=`rgb(${r},${g},${b})`;
   const L=v=>Math.round(v+(255-v)*.38);n.pP=((196<<24)|(L(b)<<16)|(L(g)<<8)|L(r))>>>0;
+  // a premium skin repaints the realm with its own colours
+  const X=n.lux&&LUX[n.lux];if(X){const pk=(a,c)=>((a<<24)|(c[2]<<16)|(c[1]<<8)|c[0])>>>0;n.pF=pk(215,X.f);n.pP=pk(240,X.p);n.pB=pk(255,X.b);n.css=X.css;}
 }
 // pre-render the world once: land (opaque), winter variant, and a water layer drawn over the territory for smooth coasts
 function buildTerrain(g){

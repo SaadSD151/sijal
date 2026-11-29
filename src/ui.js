@@ -295,8 +295,9 @@ const SK={wins:'w',games:'g',xp:'xp',ms:'ms',xps:'xs'};
 // every level needs a bit more than the one before: +10 XP per level up to 100, then +5 per level
 const LVSTEP=l=>l<=100?200+10*(l-1):1200+5*(l-100),lifeXp=p=>(p.xp|0)+(p.xps|0);
 function lvInfo(xp){let l=1,need=LVSTEP(1);while(xp>=need&&l<5000){xp-=need;l++;need=LVSTEP(l);}return{lv:l,cur:xp,need};}
-const lvAv=(p,ch,size)=>lvFrame(lvInfo(lifeXp(p)).lv,size||58,p.avatar|0);
-const lvMini=(L,av,size)=>lvFrame(L,size||34,av|0);
+const myPf=p=>p.pf&&(p.owned||{})['pf_'+p.pf]&&PF_MAT[p.pf]?p.pf:'';
+const lvAv=(p,ch,size)=>lvFrame(lvInfo(lifeXp(p)).lv,size||58,p.avatar|0,myPf(p));
+const lvMini=(L,av,size,pf)=>lvFrame(L,size||34,av|0,PF_MAT[pf]?pf:'');
 function addStat(k,v){const p=UI.prof;p[k]=(p[k]||0)+v;const d=p.pend||(p.pend={});d[k]=(d[k]||0)+v;}
 // never from automated test browsers or the local test mode, so tests cannot leave rows on the real leaderboard
 const cloudOn=()=>!!(LB_DB&&LB_KEY&&/^https?:/.test(location.protocol)&&!navigator.webdriver&&!/[?&]bc=1/.test(location.search));
@@ -308,14 +309,14 @@ function cloudSync(){
   if(!p.games&&!(p.fb&&p.fb.user))return Promise.resolve();
   const sent=Object.assign({},p.pend||{}),hSent=(Array.isArray(p.histPend)?p.histPend:[]).slice();let uid;
   return UI.syncing=lbAuth().then(f=>{uid=f.uid;const body={n:cleanName(p.name||t('defName'),t('defName')).slice(0,15),t:{'.sv':'timestamp'}};if(p.fb&&p.fb.user)body.u=p.fb.user;body.av=p.avatar|0;if(p.dLast){body.dl=p.dLast;body.ds=p.dStreak|0;}if(p.dailyDone)body.dd=p.dailyDone;if(p.polls&&Object.keys(p.polls).length)body.pv=p.polls;for(const k in SK){const v=Math.round(sent[k]||0);if(v)body[SK[k]]={'.sv':{increment:v}};}for(const e of hSent)body['hist/h'+e.d]=e;
-    const flat=()=>fetch(LB_DB+'/lb/'+uid+'.json?auth='+f.tok,{method:'PUT',body:JSON.stringify({n:body.n,w:p.wins|0,h:Math.round(p.ms||0),g:p.games|0,b:hasBadge(p)?1:0,r:rankShow(p),av:p.avatar|0,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,t:{'.sv':'timestamp'}})});
+    const flat=()=>fetch(LB_DB+'/lb/'+uid+'.json?auth='+f.tok,{method:'PUT',body:JSON.stringify({pf:myPf(p),n:body.n,w:p.wins|0,h:Math.round(p.ms||0),g:p.games|0,b:hasBadge(p)?1:0,r:rankShow(p),av:p.avatar|0,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,t:{'.sv':'timestamp'}})});
     return fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok,{method:'PATCH',body:JSON.stringify(body)}).then(r=>{if(!r.ok){UI.noUsers=1;return null;}return fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok).then(r=>r.json());}).then(u=>{
       if(UI.noUsers&&!u)return flat();
       if(!u||(p.fb||{}).uid!==uid)return;histMerge(p,u.hist,hSent,uid,f.tok);if(u.av!=null&&p.avatar==null)p.avatar=u.av|0;if(u.dl>(p.dLast|0)){p.dLast=u.dl;p.dStreak=u.ds|0;}if(u.dd>(p.dailyDone|0))p.dailyDone=u.dd;if(u.pv&&typeof u.pv==='object'){let ch=0;const P=p.polls||(p.polls={});for(const k in u.pv)if(!P[k]&&/^[abc]$/.test(u.pv[k])){P[k]=u.pv[k];ch=1;}if(ch&&UI.screen==='menu')setTimeout(renderMenu,0);}const d=p.pend||{};for(const k in SK){d[k]=(d[k]||0)-(sent[k]||0);if(Math.abs(d[k])<1)d[k]=0;p[k]=(u[SK[k]]||0)+d[k];}
       fetch(LB_DB+'/grants/'+uid+'.json?auth='+f.tok).then(r=>r.ok?r.json():null).then(gr=>{if(gr&&(p.passT==null?-1:p.passT)<PASS.length){p.passT=PASS.length;p.supporter=1;saveProf();toast(t('supOn'),'prop',6000);fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok,{method:'PATCH',body:JSON.stringify({pt:PASS.length})}).catch(()=>{});}}).catch(()=>{});
       const cpt=u.pt!=null?u.pt|0:-1;if(cpt>(p.passT==null?-1:p.passT))p.passT=cpt;saveProf();
       if((p.passT==null?-1:p.passT)>cpt)fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok,{method:'PATCH',body:JSON.stringify({pt:p.passT})}).catch(()=>{});
-      return fetch(LB_DB+'/lb/'+uid+'.json?auth='+f.tok,{method:'PUT',body:JSON.stringify({n:body.n,w:u.w|0,h:Math.round(u.ms||0),g:u.g|0,b:hasBadge(p)?1:0,r:rankShow(p),av:p.avatar|0,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,t:{'.sv':'timestamp'}})});});})
+      return fetch(LB_DB+'/lb/'+uid+'.json?auth='+f.tok,{method:'PUT',body:JSON.stringify({pf:myPf(p),n:body.n,w:u.w|0,h:Math.round(u.ms||0),g:u.g|0,b:hasBadge(p)?1:0,r:rankShow(p),av:p.avatar|0,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,t:{'.sv':'timestamp'}})});});})
     .then(()=>{UI.lbPushed=Date.now();if(UI.screen==='menu')renderMenu();}).catch(()=>{}).then(()=>{UI.syncing=null;});
 }
 const lbPush=cloudSync;
@@ -410,14 +411,14 @@ function renderLB(){
   const rows=UI.lbRows;
   $('#help').innerHTML=head+(rows==null?`<p class="keys">${t('lbLoad')}</p>`:rows==='err'?`<p class="bad">${t('lbErr')}</p>`:
     `<div class="lbt"><div class="lh"><span>#</span><span>${t('lbName')}</span><span>${t('rank')}</span><span>${t('wins')}</span><span>${t('lbHrs')}</span></div>`+
-    rows.map((r,i)=>{const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0;return`<div class="${r.id===me?'me':''}" data-a="lbP:${esc(r.id)}" role="button"><span>${i+1}</span><span>${L?`<i class="lvm">${lvMini(L,r.av)}</i>`:''}${r.b?BADGE:''}${esc(cleanName(r.n||''))}</span><span class="rkt ${rankCls(rk)}">${t('ranks')[rk]||''}</span><span>${r.w|0}</span><span>${hrs(r.h||0)}</span></div>`;}).join('')+'</div>'+(rows.length?'':`<p class="keys">${t('lbNone')}</p>`))+
+    rows.map((r,i)=>{const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0;return`<div class="${r.id===me?'me':''}" data-a="lbP:${esc(r.id)}" role="button"><span>${i+1}</span><span>${L?`<i class="lvm">${lvMini(L,r.av,0,r.pf)}</i>`:''}${r.b?BADGE:''}${esc(cleanName(r.n||''))}</span><span class="rkt ${rankCls(rk)}">${t('ranks')[rk]||''}</span><span>${r.w|0}</span><span>${hrs(r.h||0)}</span></div>`;}).join('')+'</div>'+(rows.length?'':`<p class="keys">${t('lbNone')}</p>`))+
     `<p class="keys">${t('lbYou',p.wins,hrs(p.ms||0))}</p>`+back;
 }
 // a player's card from the leaderboard: their frame, rank and numbers
 function renderLbProfile(id){const rows=Array.isArray(UI.lbRows)?UI.lbRows:[],i=rows.findIndex(r=>r.id===id),r=rows[i];if(!r)return renderLB();
   const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0,ago=r.t?Math.max(0,Math.round((Date.now()-r.t)/6e4)):null;
   const seen=ago==null?'—':ago<2?t('hiNow'):ago<60?t('hiMin',ago):ago<1440?t('hiHr',Math.round(ago/60)):t('hiDay',Math.round(ago/1440));
-  $('#help').innerHTML=`<div class="lbp"><div class="lbpf">${L?lvFrame(L,UI.mob?130:150,r.av|0):avPic(r.av|0,UI.mob?110:126)}</div><h2>${r.b?BADGE:''}${esc(cleanName(r.n||''))}</h2><span class="rkt ${rankCls(rk)}">${t('ranks')[rk]||''}</span>
+  $('#help').innerHTML=`<div class="lbp"><div class="lbpf">${L?lvFrame(L,UI.mob?130:150,r.av|0,PF_MAT[r.pf]?r.pf:''):avPic(r.av|0,UI.mob?110:126)}</div><h2>${r.b?BADGE:''}${esc(cleanName(r.n||''))}</h2><span class="rkt ${rankCls(rk)}">${t('ranks')[rk]||''}</span>
     <div class="acst">${[['🏅','#'+(i+1),t('lbPos')],['⭐',L?t('lvS',L):'—',t('lvL','').trim()],['🏆',fmt(r.w|0),t('wins')],['🎮',fmt(r.g|0),t('accGames')],['⏱️',hrs(r.h||0),t('lbHrs')],['🕘',seen,t('lbSeen')]].map(x=>`<div><i>${x[0]}</i><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div>
     ${r.id===(UI.prof.fb||{}).uid?`<p class="keys">${t('dYou')}</p>`:''}</div><div class="row"><button class="btn big" data-a="lbBack">${t('back')}</button></div>`;
 }
@@ -551,11 +552,11 @@ function passBuy(){
   const h=$('#help'),hs=h?h.scrollTop:0,ws=window.scrollY;renderPass();if(h)h.scrollTop=hs;window.scrollTo(0,ws);
 }
 const canBuy=p=>{const n=p.passT==null?-1:p.passT;return n<0?(p.xp|0)>=PASS_AT:n<PASS.length&&(p.xp|0)>=PASS_STEP;};
-const owns=(p,t,k)=>{const L=lvInfo(lifeXp(p)).lv;for(const e of LVSK)if(e[1]===t&&e[2]===k)return L>=e[0];const n=passTier(p);for(let j=0;j<n;j++)if(PASS[j][0]===t&&PASS[j][1]===k)return true;return false;};
+const owns=(p,t,k)=>{if(t==='lux'||t==='pf')return!!(p.owned||{})[t+'_'+k];const L=lvInfo(lifeXp(p)).lv;for(const e of LVSK)if(e[1]===t&&e[2]===k)return L>=e[0];const n=passTier(p);for(let j=0;j<n;j++)if(PASS[j][0]===t&&PASS[j][1]===k)return true;return false;};
 const hasPass=p=>UI.owner||(p.passT==null?-1:p.passT)>=0,hasBadge=p=>hasPass(p)&&!p.hideBadge;
 const BADGE='<span class="lgb" title="Season 0" aria-label="Season 0"></span>';
 function ownedSkins(p,ty){const n=passTier(p),L=lvInfo(lifeXp(p)).lv,o=PASS.slice(0,n).filter(e=>e[0]===ty).map(e=>e[1]);for(const e of LVSK)if(e[1]===ty&&L>=e[0])o.push(e[2]);return o;}
-function mySkin(){const p=UI.prof,k=p.skin||{};return{pat:k.pat&&owns(p,'pat',k.pat)?k.pat:'',bld:k.bld&&owns(p,'bld',k.bld)?k.bld:'',badge:hasBadge(p)?1:0,pass:hasPass(p)?1:0};}
+function mySkin(){const p=UI.prof,k=p.skin||{};return{lux:k.lux&&owns(p,'lux',k.lux)?k.lux:'',pat:k.pat&&owns(p,'pat',k.pat)?k.pat:'',bld:k.bld&&owns(p,'bld',k.bld)?k.bld:'',badge:hasBadge(p)?1:0,pass:hasPass(p)?1:0};}
 const SKP={};
 function skinPreview(t,k){
   const key=t+k;if(SKP[key])return SKP[key];const c=mk(96,64),x=c.getContext('2d'),col=FAC[UI.prof.fac||'hawks'].c,css=`rgb(${col[0]},${col[1]},${col[2]})`;
@@ -762,7 +763,17 @@ function ppMount(){
 // the main menu's support: any amount, no account needed and nothing to unlock; the Season Zero pass has its own page
 // ── the store: gems (جواهر) in packs or any amount from $1 to $100; paid with PayPal, credited by our server only ──
 const GEM_PACKS=[[5,500,0],[10,1000,50],[20,2200,100],[50,6000,300],[100,15000,800]],gemsFor=u=>{const P=GEM_PACKS.find(x=>x[0]===u);return Math.max(P?P[1]+P[2]:0,u*100);};
-function gemLoad(){const f=UI.prof.fb||{};if(!f.user||!cloudOn())return Promise.resolve();return lbAuth().then(f=>fetch(LB_DB+'/gems/'+f.uid+'.json?auth='+f.tok)).then(r=>r.ok?r.json():null).then(v=>{UI.gems=+v||0;const e=$('#gemBal');if(e)e.textContent=fmt(UI.gems);}).catch(()=>{});}
+function gemLoad(){const f=UI.prof.fb||{};if(!f.user||!cloudOn())return Promise.resolve();return lbAuth().then(f=>Promise.all([fetch(LB_DB+'/gems/'+f.uid+'.json?auth='+f.tok).then(r=>r.ok?r.json():null),fetch(LB_DB+'/owned/'+f.uid+'.json?auth='+f.tok).then(r=>r.ok?r.json():null)])).then(([v,o])=>{UI.gems=+v||0;const p=UI.prof;p.owned=o&&typeof o==='object'?o:{};saveProf();const e=$('#gemBal');if(e)e.textContent=fmt(UI.gems);const sh=$('#shopG');if(sh)sh.innerHTML=shopHtml();}).catch(()=>{});}
+// a premium skin's preview: a patch of land in its colours, pattern and border, with a city in its building style
+function luxPreview(k){const key='lux'+k;if(SKP[key])return SKP[key];const X=LUX[k],c=mk(160,100),x=c.getContext('2d'),T=4;x.fillStyle='#4f8a42';x.fillRect(0,0,160,100);
+  const ins=(i,j)=>{const dx=(i-20)/17,dy=(j-12.5)/11;return dx*dx+dy*dy<1;},rgb=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
+  for(let j=0;j<25;j++)for(let i=0;i<40;i++){if(!ins(i,j))continue;const bd=!ins(i+1,j)||!ins(i-1,j)||!ins(i,j+1)||!ins(i,j-1);x.fillStyle=rgb(bd?X.b:patOn(X.pat,i,j)?X.p:X.f);x.fillRect(i*T,j*T,T,T);}
+  const S=BSTY[X.bld];bShape(x,S.sh,80,50,15);x.save();x.shadowColor=S.gl;x.shadowBlur=14;x.fillStyle=S.f;x.fill();x.restore();x.lineWidth=2.5;x.strokeStyle=S.s;x.stroke();x.drawImage(R.glyph.city,80-11,50-11,22,22);return SKP[key]=c.toDataURL();}
+function shopHtml(){const p=UI.prof,k=p.skin||{};return SHOP.map(([ty,id,price])=>{const own=owns(p,ty,id),on=ty==='lux'?k.lux===id:p.pf===id;
+  const pic=ty==='lux'?`<img src="${luxPreview(id)}" alt="">`:`<div class="shpf">${lvFrame(lvInfo(lifeXp(p)).lv,96,p.avatar|0,id)}</div>`;
+  return`<div class="shi ${ty} s-${id}">${pic}<b>${t('sh_'+id)}</b><small>${t(ty==='lux'?'shLuxD':'shPfD')}</small>${own?`<button class="btn sm${on?'':' ok'}" data-a="shWear:${ty}:${on?'':id}">${on?'✓ '+t('bpOn'):t('bpWear')}</button>`:`<button class="btn sm ok" data-a="shBuy:${ty}_${id}">💎 ${price}</button>`}</div>`;}).join('');}
+function shopBuy(item){const p=UI.prof,f=p.fb||{},it=SHOP.find(([ty,id])=>ty+'_'+id===item);if(!it)return;if(!f.user||!cloudOn())return err('shAcc');if(UI.gems!=null&&UI.gems<it[2])return err('shPoor');loading(true);
+  lbAuth().then(f=>fetch('/api/buy',{method:'POST',body:JSON.stringify({tok:f.tok,item})})).then(r=>r.json()).then(j=>{loading(false);if(j&&j.ok){sfx('win1');stat('buy_'+it[1]);UI.gems=j.gems;(p.owned||(p.owned={}))[item]=1;if(it[0]==='lux')(p.skin||(p.skin={})).lux=it[1];else p.pf=it[1];saveProf();cloudSync();toast('💎 '+t('shGot',t('sh_'+it[1])),'prop',3500);renderStore();}else err(j&&j.why==='poor'?'shPoor':'shFail');}).catch(()=>{loading(false);err('shFail');});}
 function renderStore(){const f=UI.prof.fb||{},sel=UI.gemSel,cu=UI.gemUsd||10;
   const card=([u,g,b],i)=>`<button class="gpk${sel===u?' on':''} t${i}" data-a="gemSel:${u}">${b?`<em>+${fmt(b)} ${t('stoFree')}</em>`:''}<i>💎</i><b>${g.toLocaleString('en')}</b>${b?`<small>+${fmt(b)}</small>`:'<small>&nbsp;</small>'}<span dir="ltr">$${u}</span></button>`;
   $('#help').innerHTML=`${mtabs('store')}<div class="sto"><div class="stoh"><h2>💎 ${t('stoT')}</h2><div class="gbal">💎 <b id="gemBal">${UI.gems==null?'…':fmt(UI.gems)}</b><small>${t('stoGems')}</small></div></div>
@@ -771,7 +782,7 @@ function renderStore(){const f=UI.prof.fb||{},sel=UI.gemSel,cu=UI.gemUsd||10;
   <div class="gpks">${GEM_PACKS.map(card).join('')}</div>
   <div class="gcus${sel==='c'?' on':''}"><div><b>${t('stoCus')}</b><small>${t('stoCusD')}</small></div><input id="gemUsd" type="range" min="1" max="100" value="${cu}"><div class="gcv"><span dir="ltr" id="gemUsdV">$${cu}</span><b id="gemUsdG">💎 ${fmt(gemsFor(cu))}</b><button class="btn sm" data-a="gemSel:c">${t('stoPick')}</button></div></div>
   <div id="gemPay" class="gpay"${sel==null?' hidden':''}><p class="gsum">${sel==null?'':t('stoSum',fmt(gemsFor(sel==='c'?cu:sel)),sel==='c'?cu:sel)}</p><div id="gemBox"></div><p id="gemMsg" class="ppm"></p></div>
-  <div class="hp stsoon"><b>🛍️ ${t('stoSoon')}</b><small>${t('stoSoonD')}</small></div></div>`;
+  <h3 class="shh">🛍️ ${t('shT')}</h3><div class="shg" id="shopG">${shopHtml()}</div></div>`;
   gemLoad();if(sel!=null)gemMount();}
 function gemMount(){const box=$('#gemBox'),f=UI.prof.fb||{};if(!box||!f.user||!cloudOn())return;const usd=UI.gemSel==='c'?(UI.gemUsd||10):UI.gemSel;
   const msg=(k,bad,a)=>{const m=$('#gemMsg');if(m){m.textContent=t(k,a);m.className='ppm'+(bad?' bad':' good');}};
@@ -1263,7 +1274,7 @@ function act(a){
       if(v==='gold')me2.gold+=1e5;else if(v==='troops')me2.troops+=1e5;else if(v==='era')me2.era=4;else if(v==='build'||v==='msl')C[v]=!C[v];
       else if(v==='win'&&!g.over){g.over={w:me2.id,win:true,why:'dom'};g.ev.push({t:'over',win:true,w:me2.id});show(null);}
       if(v!=='win'){renderPause();toast('🛠️ '+t('admDone'),'prop',1500);}break;}
-    case'admTab':UI.admTab=v;if(v==='poll')admPoll();if(v==='bw')admBw();renderAdmin();break;case'pollV':pollVote(v);break;case'store':UI.gemSel=null;renderStore();show('help');break;case'gemSel':UI.gemSel=v==='c'?'c':+v;renderStore();{const e=$('#gemPay');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});}break;case'chGo':chStart(v);break;case'daily1':renderDaily();break;case'chHub':renderChallenges();show('help');break;case'install':renderInstall();show('help');break;case'insTab':UI.insTab=v;renderInstall();break;case'insNow':if(INSTALL_EV){INSTALL_EV.prompt();INSTALL_EV.userChoice.finally(()=>{INSTALL_EV=null;renderInstall();});}break;case'tutStart':for(const d of document.querySelectorAll('.ts'))d.remove();startMatch({tut:true});break;case'tutNo':for(const d of document.querySelectorAll('.ts'))d.remove();break;case'tutN':tutGo(UI.tut?UI.tut.i+1:0);break;case'tutX':UI.tut=null;tutDraw();break;case'lbP':renderLbProfile(v);break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
+    case'admTab':UI.admTab=v;if(v==='poll')admPoll();if(v==='bw')admBw();renderAdmin();break;case'pollV':pollVote(v);break;case'store':UI.gemSel=null;renderStore();show('help');break;case'shBuy':shopBuy(v);break;case'shWear':{const[ty,id]=v.split(':');if(id&&!owns(p,ty,id))break;if(ty==='lux')(p.skin||(p.skin={})).lux=id||'';else p.pf=id||'';saveProf();cloudSync();renderStore();break;}case'gemSel':UI.gemSel=v==='c'?'c':+v;renderStore();{const e=$('#gemPay');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});}break;case'chGo':chStart(v);break;case'daily1':renderDaily();break;case'chHub':renderChallenges();show('help');break;case'install':renderInstall();show('help');break;case'insTab':UI.insTab=v;renderInstall();break;case'insNow':if(INSTALL_EV){INSTALL_EV.prompt();INSTALL_EV.userChoice.finally(()=>{INSTALL_EV=null;renderInstall();});}break;case'tutStart':for(const d of document.querySelectorAll('.ts'))d.remove();startMatch({tut:true});break;case'tutNo':for(const d of document.querySelectorAll('.ts'))d.remove();break;case'tutN':tutGo(UI.tut?UI.tut.i+1:0);break;case'tutX':UI.tut=null;tutDraw();break;case'lbP':renderLbProfile(v);break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
     case'admin':openAdmin();break;case'admSt':admStats();renderAdmin();break;
     case'admGive':admGive();break;case'admDel':admDel(v);break;case'lbDel':admLbDel(v);break;case'admMe':admMe();break;case'admMsg':admMsg();break;
     case'closeCard':closeCard();break;

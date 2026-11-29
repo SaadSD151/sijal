@@ -54,13 +54,26 @@ function lvShape(t){
     default:return`<path d="${Array.from({length:16},(_,k)=>{const a=k*Math.PI/8;return`${k?'L':'M'}${(60+40*Math.cos(a)).toFixed(1)} ${(60+40*Math.sin(a)).toFixed(1)}A7 7 0 0 1 ${(60+40*Math.cos(a+Math.PI/8)).toFixed(1)} ${(60+40*Math.sin(a+Math.PI/8)).toFixed(1)}`;}).join('')}Z"/>`;
   }
 }
-function lvFrame(lv,size,av){
-  const t=lvTier(lv),id='f'+(++_svgN),M=FRAME_MAT[t],A=AVATARS[av|0]||AVATARS[0];
+// premium profile frames from the store: they replace the level frame and keep the level number underneath
+const PF_MAT={emperor:['#c9952d','#fff3c4','#7a5400'],shadow:['#2a1240','#d7a8ff','#0a0414']};
+function pfFrame(k,id){const M=PF_MAT[k];
+  if(k==='emperor'){
+    const laurel=[1,-1].map(sd=>Array.from({length:8},(_,j)=>{const a=(100+j*13)*Math.PI/180,x=60+sd*50*Math.cos(a),y=62+50*Math.sin(a);return`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="7" ry="2.8" transform="rotate(${sd*(j*13+12)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="url(#${id}m)" stroke="#7a5400" stroke-width=".6"/>`;}).join('')).join('');
+    const gems=`<g class="fr-spin" style="transform-origin:60px 60px">${Array.from({length:12},(_,j)=>{const a=j*Math.PI/6,x=60+45*Math.cos(a),y=60+45*Math.sin(a);return`<path d="M${x.toFixed(1)} ${(y-3.6).toFixed(1)}l3 3.6-3 3.6-3-3.6z" fill="${j%3?'#ffffff':'#ff3d6e'}" opacity=".95"/>`;}).join('')}</g>`;
+    return`<g filter="url(#${id}g)"><circle cx="60" cy="60" r="52" fill="none" stroke="url(#${id}m)" stroke-width="3" class="fr-pulse"/></g>${laurel}<circle cx="60" cy="60" r="41" fill="url(#${id}m)" stroke="#7a5400" stroke-width="1.6"/><circle cx="60" cy="60" r="36.5" fill="none" stroke="#fff6d6" stroke-width="1"/>${gems}
+      <path d="M36 30l5-19 9 10 10-15 10 15 9-10 5 19z" fill="url(#${id}m)" stroke="#7a5400" stroke-width="1.4" stroke-linejoin="round"/><circle cx="60" cy="5" r="3.4" fill="#ff3d6e" stroke="#fff" stroke-width=".8"/><circle cx="41" cy="13" r="2.2" fill="#3dd6ff"/><circle cx="79" cy="13" r="2.2" fill="#3dd6ff"/>`;}
+  // shadow: obsidian with purple flames, horns and a turning rune ring
+  const flames=`<g class="fr-pulse"><path d="${starP(14,58,40)}" fill="#8a2be2" opacity=".75"/><path d="${starP(14,52,40,-Math.PI/2+.22)}" fill="#d48cff" opacity=".55"/></g>`;
+  const runes=`<g class="fr-spin2" style="transform-origin:60px 60px" fill="none" stroke="#d7a8ff" stroke-width="1.2">${Array.from({length:8},(_,j)=>{const a=j*Math.PI/4,x=60+44*Math.cos(a),y=60+44*Math.sin(a);return`<path d="M${(x-2.5).toFixed(1)} ${(y-2.5).toFixed(1)}l5 5m0-5l-5 5"/>`;}).join('')}</g>`;
+  return`${flames}<path d="M30 34C20 22 20 10 26 2c2 10 8 16 16 20zM90 34c10-12 10-24 4-32-2 10-8 16-16 20z" fill="url(#${id}m)" stroke="#d7a8ff" stroke-width="1"/><g filter="url(#${id}g)"><circle cx="60" cy="60" r="41" fill="url(#${id}m)" stroke="#d7a8ff" stroke-width="1.6"/></g><circle cx="60" cy="60" r="36.5" fill="none" stroke="#b46cff" stroke-width="1"/>${runes}`;}
+function lvFrame(lv,size,av,pf){
+  const t=lvTier(lv),id='f'+(++_svgN),M=pf&&PF_MAT[pf]?PF_MAT[pf]:FRAME_MAT[t],A=AVATARS[av|0]||AVATARS[0];
   const defs=`<defs><linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${M[1]}"/><stop offset=".55" stop-color="${M[0]}"/><stop offset="1" stop-color="${M[2]}"/></linearGradient>
-    <radialGradient id="${id}a" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${A[1]}"/><stop offset="1" stop-color="${A[0]}"/></radialGradient><clipPath id="${id}c"><circle cx="60" cy="60" r="29"/></clipPath></defs>`;
+    <radialGradient id="${id}a" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${A[1]}"/><stop offset="1" stop-color="${A[0]}"/></radialGradient><clipPath id="${id}c"><circle cx="60" cy="60" r="29"/></clipPath><filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   const fill=`fill="url(#${id}m)" stroke="${M[2]}" stroke-width="1.4" stroke-linejoin="round"`;
   let back='',front='',frame;
-  if(t<10)frame=`<g ${fill}>${lvShape(t)}</g>`;
+  if(pf&&PF_MAT[pf])frame=pfFrame(pf,id);
+  else if(t<10)frame=`<g ${fill}>${lvShape(t)}</g>`;
   else{
     // level 100 and every 100 after: a new emblem each time
     const wings=`<g ${fill}><path d="M26 60C14 50 6 36 8 24c6 8 14 12 22 14-6-8-6-16-2-22 6 10 12 16 22 20z"/><path d="M94 60c12-10 20-24 18-36-6 8-14 12-22 14 6-8 6-16 2-22-6 10-12 16-22 20z"/></g>`;
