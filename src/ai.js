@@ -62,7 +62,8 @@ function aiThink(g,n){
       ai.nextWar=now+110+rng()*220;ai.last=best.id;if(typeof r==='object'&&best.human&&now-(ai.saidWar||-999)>600){ai.saidWar=now;say(g,n,'war',best.id);}
     }else ai.nextWar=now+30;
   }
-  if(now>=ai.nextNaval&&ratio>.5&&n.coast>3&&(nbN===0||rng()<.2)){ai.nextNaval=now+120+rng()*240;aiNaval(g,n);}
+  // landings are rare: only once its own shore has no free land left, and at most every one to two and a half minutes
+  if(now>=ai.nextNaval&&ratio>.5&&n.coast>3){ai.nextNaval=now+600+rng()*900;if(nbN===0&&rng()<.35)aiNaval(g,n);}
   if(n.era>=3&&n.cnt.silo&&now>=ai.nextMsl){ai.nextMsl=now+150+rng()*200;aiMissile(g,n);}
   if(ULT[U].tg)aiUlt(g,n);
 }
@@ -153,6 +154,8 @@ function aiNaval(g,n){
     const x=Math.round(n.cx+(rng()*2-1)*R),y=Math.round(n.cy+(rng()*2-1)*R);if(x<0||y<0||x>=W||y>=g.H)continue;
     const i=y*W+x;if(M.coastD[i]!==1||!portOk(g,i))continue;const o=g.owner[i];if(o===n.id)continue;
     if(o){const m=g.nations[o];if(n.ally[o]||g.tick<n.truce[o])continue;
+      // a player it is not at war with is left alone most of the time
+      if(m.human&&(g.tick<g.grace||(!atWar(g,n.id,o)&&rng()>.25)))continue;
       if(o!==foc){if(g.nb[n.id*K+o]>0)continue;if(m.troops/Math.max(m.tiles,1)>nd*.7&&g.hegemon!==o&&!m.mon)continue;}}
     else if(g.nb[n.id*K]>0&&rng()<.7)continue;
     const d=hyp(i%W-n.cx,((i/W)|0)-n.cy)*(o&&o!==foc?1.5:1);if(d>R*1.5)continue;if(d<bd){bd=d;best=i;}
