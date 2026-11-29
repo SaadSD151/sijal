@@ -80,7 +80,19 @@ function atkBeat(){
   const mel=[0,-1,7,-1,12,-1,14,12,-1,7,-1,12,15,-1,14,-1][s];if(mel>=0&&bar%2===0)tone(root*2*Math.pow(2,mel/12),.26,'square',.036);
   if(bar%2===1&&(s===0||s===6||s===12))tone(root*4*[1,1.189,1.498][s/6|0],.5,'triangle',.05);
 }
-// no background music in the game (the owner's choice); only short sound effects play
+// ── background music: the desert theme in menus and in peace, the war theme while you are at war with a realm (until it falls or you make peace);
+// two looped recordings (music/main.mp3, music/attack.mp3) with a cross-fade between them ──
+const MUS={buf:{},cur:null,loading:{},seen:{}},MUSL={main:[6.2,43.64],attack:[1.4,29.0]};
+function musLoad(k){if(MUS.buf[k]||MUS.loading[k]||!/^https?:/.test(location.protocol)||!AU.ctx)return;MUS.loading[k]=1;
+  fetch('music/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>new Promise((ok,no)=>AU.ctx.decodeAudioData(a,ok,no))).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;});}
+function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return'attack';}return'main';}
+function musTick(){if(!AU.ctx||AU.ctx.state!=='running')return;const k=UI.prof.music===false||document.hidden?null:musWant();if(k)musLoad(k);
+  if(MUS.cur&&MUS.cur.k===k)return;if(k&&!MUS.buf[k])return;const now=AU.ctx.currentTime;
+  if(MUS.cur){const c=MUS.cur;c.g.gain.cancelScheduledValues(now);c.g.gain.setValueAtTime(Math.max(.0001,c.g.gain.value),now);c.g.gain.linearRampToValueAtTime(.0001,now+1.4);try{c.s.stop(now+1.5);}catch(e){}MUS.cur=null;}
+  if(!k)return;const s=AU.ctx.createBufferSource(),g=AU.ctx.createGain();s.buffer=MUS.buf[k];s.loop=true;s.loopStart=MUSL[k][0];s.loopEnd=Math.min(MUSL[k][1],s.buffer.duration);
+  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(1,now+1.4);s.connect(g);g.connect(AU.mus);s.start(now,MUS.seen[k]?MUSL[k][0]:0);MUS.seen[k]=1;MUS.cur={k,s,g};}
+setInterval(musTick,1000);
+// the old synthesised tunes are retired
 function musicTick(){return;
   if(!AU.ctx||!UI.prof.music||document.hidden||AU.ctx.state!=='running')return;AU.dst=AU.mus;AU.t2=!AU.t2;
   if(UI.war&&G&&!G.o.demo){UI.war==='def'?defBeat():atkBeat();AU.dst=AU.fx;return;}
@@ -274,6 +286,7 @@ function applyGfx(){R.q=gfxLv();try{resize();}catch(e){}}
 function renderSettings(){
   const p=UI.prof,vm=p.volM==null?70:p.volM,vs=p.volS==null?70:p.volS;
   $('#help').innerHTML=`<h2>${t('settings')}</h2><div class="opts" style="grid-template-columns:minmax(0,1fr);width:min(460px,100%)">
+  <div><h3>${t('volM')}</h3><div class="rng"><input type="range" id="volM" min="0" max="100" step="5" value="${vm}" aria-label="${t('volM')}"><b id="volMv">${vm}</b></div></div>
   <div><h3>${t('volS')}</h3><div class="rng"><input type="range" id="volS" min="0" max="100" step="5" value="${vs}" aria-label="${t('volS')}"><b id="volSv">${vs}</b></div></div>
   <div><h3>${t('langName')}</h3><div class="chips" style="justify-content:flex-start"><button class="chip${UI.lang==='ar'?' on':''}" data-a="lang:ar">العربية</button><button class="chip${UI.lang==='en'?' on':''}" data-a="lang:en">English</button></div></div>
   <div><h3>${t('gfx')}</h3><div class="chips" style="justify-content:flex-start">${t('gfxs').map((x,i)=>`<button class="chip${gfxLv()===i?' on':''}" data-a="gfx:${i}">${x}</button>`).join('')}</div><div class="gfxp">${[0,1,2].map(i=>`<button class="${gfxLv()===i?'on':''}" data-a="gfx:${i}"><img src="${gfxPreview(i)}" alt="${t('gfxs')[i]}"><span>${t('gfxs')[i]}</span></button>`).join('')}</div><div class="gfxd">${t('gfxD')[gfxLv()]}</div></div>
@@ -1162,7 +1175,7 @@ function closeCard(){if(UI.rad&&!UI.rad.keep)radClose();UI.bs=null;const c=$('#c
 function cardRefresh(){if(UI.bs)return buildRefresh();if(G&&UI.sel===G.human&&!$('#card').hidden)return selfRefresh();
   const g=G,id=UI.sel,c=$('#card');if(!id||!c||c.hidden)return;const n=g.nations[id],me=g.nations[g.human];if(!n.alive||!me.alive)return closeCard();
   $('#cT').textContent=fmt(n.troops);$('#cL').textContent=(n.tiles/g.M.land*100).toFixed(1)+'%';$('#cC').textContent=n.cnt.city;
-  const a=n.att[me.id],mi=a<-40?0:a<-10?1:a<10?2:a<40?3:4,M=$('#cM');M.textContent=t('moods')[mi];M.className='m'+mi;$('#cMd').className='md m'+mi;
+  const a=n.att[me.id],mi=a<-40?0:a<-10?1:a<10?2:a<40?3:4,M=$('#cM'),wr=atWar(g,me.id,id);M.textContent=wr?'⚔️ '+t('moodWar'):mi===0?t('moodHost'):t('moods')[mi];M.className='m'+(wr?0:mi);$('#cMd').className='md m'+mi;
   const ally=me.ally[id],tr=!ally&&g.tick<me.truce[id],war=!tr&&!ally&&atWar(g,me.id,id),key=ally+'|'+war+'|'+tr+'|'+me.emb[id],S=$('#cS');
   S.textContent=t(ally?'st_ally':tr?'st_truce':war?'st_war':'st_peace')+(ally?' · '+t('allyLeft',clock(Math.max(0,me.allyUntil[id]-g.tick))):tr?' · '+clock(me.truce[id]-g.tick):'');S.className=ally||tr?'good':war?'bad':'';
   if(key===UI.cardKey)return;UI.cardKey=key;let any=false;for(const m of g.nations)if(m&&m.alive&&me.ally[m.id]&&m.id!==id)any=true;
@@ -1529,6 +1542,6 @@ function boot(){
   setTimeout(()=>{if((UI.prof.passT==null?-1:UI.prof.passT)<PASS.length)ppPrep();},5000);
   setTimeout(accHint,4000);
   moveNotice();if(UI.movedIn)setTimeout(()=>toast(t('mvDone'),'prop',4500),1200);
-  window.__sijal={get G(){return G;},cb:canBuild,NET,LOBBY,snd:{AU,SFX,atkBeat,defBeat,tone,noise},fn:{badName,upgrade,openBuild,launchMissile,build,launchAttack,setAlly,breakAlly,gift,seaIsShorter,launchBoat,waterPath,useUlt},UI,R,cam,act,tap:onMapTap,setOwnerX:(i,o)=>setOwner(G,i,o),stat:{flush:statFlush,ping:statPing},acc:{gCred,accInfoLoad},run:n=>{for(let i=0;i<n;i++)tick(G);}};
+  window.__sijal={get G(){return G;},cb:canBuild,NET,LOBBY,snd:{AU,SFX,MUS,atkBeat,defBeat,tone,noise},fn:{badName,upgrade,openBuild,launchMissile,build,launchAttack,setAlly,breakAlly,gift,seaIsShorter,launchBoat,waterPath,useUlt},UI,R,cam,act,tap:onMapTap,setOwnerX:(i,o)=>setOwner(G,i,o),stat:{flush:statFlush,ping:statPing},acc:{gCred,accInfoLoad},run:n=>{for(let i=0;i<n;i++)tick(G);}};
 }
 boot();
