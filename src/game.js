@@ -45,6 +45,8 @@ function setupNations(g){
   for(let b=0;b<mc&&g.nations.length<251;b++){const i=pickSpawn(g,mc>180?5:mc>90?6:8);if(i<0)break;
     const n=addNation(g,{fac:'merchants',pers:'sage',color:[135+((rng()*50)|0),125+((rng()*45)|0),105+((rng()*45)|0)],nameIdx:-2});n.minor=true;n.tribe=tn[b];n.ai.nextWar=60+rng()*120;n.troops=2500;spawn(g,n,i);n.cap.level=1;}
   if(o.mod==='hard')for(const n of g.nations)if(n&&!n.human&&!n.minor)n.troops*=2.5;
+  // challenge 'titan': one realm starts as a giant (six times the army, rich, a step ahead in age)
+  if(o.mod==='titan'){const M=g.nations.filter(n=>n&&!n.human&&!n.minor);if(M.length){const T=M[(rng()*M.length)|0];T.troops*=6;T.gold+=6000;T.era=Math.max(T.era,2);T.titan=true;}}
   for(const n of g.nations)if(n&&!n.human)for(const m of g.nations)if(m&&m!==n)n.att[m.id]=rng()*40-15+(PERS[n.pers].trust-.5)*20+(m.human?[30,10,-5,-20][o.diff==null?1:o.diff]:0);
 }
 function canSpawn(g,i){
@@ -67,7 +69,14 @@ function spawn(g,n,i){
   for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=g.H||dx*dx+dy*dy>R2)continue;const j=Y*W+X;if(g.M.ter[j]>1&&!g.owner[j]&&!g.structAt[j])setOwner(g,j,n.id);}
   setOwner(g,i,n.id);n.cap=addStruct(g,'city',i,n.id,2,newCityName(g));n.cap.capital=true;n.cx=x;n.cy=y;
 }
-function startGame(g){g.started=true;structPass(g);statsPass(g);}
+function startGame(g){g.started=true;structPass(g);statsPass(g);if(g.o.mod==='last'&&!g.o.mp)lastStand(g);}
+// challenge 'last stand': the match fast-forwards a few minutes, then your neighbours turn on you at once and your army is worn down
+function lastStand(g){const me=g.nations[g.human];if(!me)return;
+  for(let k=0;k<700&&me.alive;k++){if(k%8===0&&!g.attacks.some(q=>q.a===me.id&&q.d===0&&!q.cancel))launchAttack(g,me.id,0,.3,-1,-1);tick(g);}
+  const K=g.nations.length,N=g.nations.filter(n=>n&&n.alive&&!n.human&&!n.minor&&g.nb[me.id*K+n.id]>0).sort((a,b)=>b.tiles-a.tiles).slice(0,3);
+  const foes=N.length?N:g.nations.filter(n=>n&&n.alive&&!n.human&&!n.minor).sort((a,b)=>b.tiles-a.tiles).slice(0,2);
+  for(const n of foes){n.att[me.id]=-100;n.troops=Math.max(n.troops,me.troops*2.6);n.ally[me.id]=0;me.ally[n.id]=0;me.truce[n.id]=0;n.truce[me.id]=0;launchAttack(g,n.id,me.id,.55,-1,-1);}
+  me.troops*=.35;me.gold=Math.min(me.gold,300);g.lastFoes=foes.map(n=>n.id);g.ev.length=0;}
 function newCityName(g){let nm,t=0;do{nm=(g.rng()*288)|0;}while(g.used.has(nm)&&t++<400);g.used.add(nm);return nm;}
 
 // ── structures ──
@@ -91,7 +100,7 @@ function portOk(g,i){const W=g.W,b=g.M.big,x=i%W;return(x>0&&b[i-1])||(x<W-1&&b[
 // price rises with how many of that kind you have built yourself (captured ones do not count): ×mul for the first 6, then +12% of that each
 function buildCost(g,n,type){const s=ST[type],b=n.bc[type]|0;let c=s.cost;for(let k=0;k<Math.min(b,6);k++)c*=s.mul;if(b>6)c*=1+.12*(b-6);if(type==='fort'&&FAC[n.fac].fort)c*=FAC[n.fac].fort;return Math.round(c/10)*10;}
 function canBuild(g,n,type,i){
-  const s=ST[type];if(type==='silo'&&g.o.mod==='nomsl')return'mod';if(n.era<s.era)return'era';if(n.gold<buildCost(g,n,type))return'gold';if(type==='mon'&&n.mon)return'busy';
+  const s=ST[type];if(type==='silo'&&g.o.mod==='nomsl')return'mod';if(type==='city'&&g.o.mod==='nocity')return'mod';if(n.era<s.era)return'era';if(n.gold<buildCost(g,n,type))return'gold';if(type==='mon'&&n.mon)return'busy';
   if(i==null||i<0)return 0;
   if(g.owner[i]!==n.id)return'own';if(g.structAt[i]||g.fall[i]>g.tick)return'busy';
   const x=i%g.W,y=(i/g.W)|0;
@@ -728,9 +737,11 @@ function checkOver(g){
   const share=top.tiles/g.M.land;let h=share>.3?top.id:0;
   for(const n of g.nations)if(n&&n.alive&&n.mon){h=n.id;if(g.tick>=n.mon.cd){w=n;why='mon';}}
   g.hegemon=h;const c=h&&(share>.4||g.nations[h].mon)?h:0;if(c&&g.coalition!==c)emit(g,'coalition',{d:c});g.coalition=c;
-  if(!w){if(alive===1){w=last;why='last';}else if(share>=(g.o.mp?.99:WIN_SHARE)){w=top;why='dom';}}
+  if(!w){if(alive===1){w=last;why='last';}else if(share>=(g.o.winAt||(g.o.mp?.99:WIN_SHARE))){w=top;why='dom';}}
   const hu=g.nations[g.human];
   if(w)g.over={win:w.id===g.human,w:w.id,why};else if(hu&&!hu.alive&&!g.o.mp)g.over={win:false,w:0,why:'dead'};
+  // a challenge against the clock: not won in time, it is lost
+  if(!g.over&&g.o.limit&&g.tick>g.o.limit&&!g.o.mp)g.over={win:false,w:0,why:'time'};
   if(g.over)emit(g,'over',g.over);
 }
 function snapshot(g){
