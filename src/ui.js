@@ -1029,23 +1029,37 @@ const HINTS=[['h_expand',()=>true],['h_city',(g,me)=>me.st.conq>40],['h_build',(
 const TUT=[
   {k:'intro'},
   {k:'spawn',ok:(g,me)=>me&&me.cap},
-  {k:'hud'},
-  {k:'expand',ok:(g,me)=>me.tiles>(UI.tut.base||0)+120,go:(g,me)=>{UI.tut.base=me.tiles;}},
-  {k:'city',ok:(g,me)=>g.structs.some(s=>!s.dead&&s.owner===me.id&&s.type==='city'&&!s.capital),go:(g,me)=>{me.gold=Math.max(me.gold,buildCost(g,me,'city')+50);}},
+  {k:'army',hl:['#sT']},
+  {k:'gold',hl:['#sG']},
+  {k:'ratio',hl:['#ratio','[data-a^="sh:atk"]','#dkP']},
+  {k:'expand',hl:['#ratio'],ok:(g,me)=>me.tiles>(UI.tut.base||0)+120,go:(g,me)=>{UI.tut.base=me.tiles;}},
+  {k:'amode',hl:['#amode','#dkR']},
+  {k:'city',hl:['#bb_city','[data-a="sh:build"]'],ok:(g,me)=>g.structs.some(s=>!s.dead&&s.owner===me.id&&s.type==='city'&&!s.capital),go:(g,me)=>{me.gold=Math.max(me.gold,buildCost(g,me,'city')+50);}},
   {k:'attack',ok:(g,me)=>g.attacks.some(k=>k.a===me.id&&k.d>0)},
-  {k:'card',ok:(g,me)=>UI.sel&&UI.sel!==me.id},
-  {k:'era',ok:(g,me)=>me.era>=2,go:(g,me)=>{me.gold=Math.max(me.gold,eraCost(me)+50);}},
-  {k:'army'},{k:'msl'},{k:'power'},{k:'win'}];
-function tutDraw(){let d=$('#tut');const T=UI.tut;if(!T){if(d)d.remove();return;}if(!d){d=document.createElement('div');d.id='tut';d.className='pn';$('#hud').appendChild(d);}
+  {k:'lb',hl:['#lb','#bLb']},
+  {k:'card',hl:['#lb','#bLb'],ok:(g,me)=>UI.sel&&UI.sel!==me.id},
+  {k:'era',hl:['#bEra'],ok:(g,me)=>me.era>=2,go:(g,me)=>{me.gold=Math.max(me.gold,eraCost(me)+50);}},
+  {k:'armyUp',hl:['#bArmy','[data-a="army"]']},
+  {k:'msl',hl:['#bb_silo','#bb_rocket','#bb_nuke','#bb_shield','[data-a="sh:arms"]']},
+  {k:'power',hl:['#bb_ult','[data-a="sh:arms"]']},
+  {k:'speed',hl:['#spd']},
+  {k:'win',hl:['#lb','#bLb']}];
+// light up what the step talks about: the first matching element that is on screen
+function tutHL(sels){for(const e of document.querySelectorAll('.tuthl'))e.classList.remove('tuthl');if(!sels)return;
+  for(const q of sels)for(const e of document.querySelectorAll(q)){if(e.offsetParent!==null&&e.getClientRects().length){e.classList.add('tuthl');}}}
+function tutDraw(){let d=$('#tut');const T=UI.tut;if(!T){if(d)d.remove();tutHL(null);return;}if(!d){d=document.createElement('div');d.id='tut';d.className='pn';$('#hud').appendChild(d);}
   const st=TUT[T.i],k=st.k,act=!!st.ok;
   d.innerHTML=`<div class="tuh"><b>🎓 ${t('tutT')}</b><span>${T.i+1} / ${TUT.length}</span><button data-a="tutX" aria-label="${t('tutSkip')}">✕</button></div><div class="tub"><i style="width:${Math.round((T.i+1)/TUT.length*100)}%"></i></div>
-    <h4>${t('tu_'+k+'T')}</h4><p>${t('tu_'+k)}</p>${act?`<p class="tuw">👉 ${t('tutDo')}</p>`:`<div class="row"><button class="btn sm ok" data-a="tutN">${T.i===TUT.length-1?t('tutEnd'):t('tutNext')}</button></div>`}`;}
+    <h4>${t('tu_'+k+'T')}</h4><p>${t('tu_'+k)}</p>${act?`<p class="tuw">👉 ${t('tutDo')}</p>`:''}
+    <div class="row tur">${T.i>0?`<button class="btn sm" data-a="tutB">◀ ${t('tutBack')}</button>`:''}${act?`<button class="btn sm" data-a="tutN">${t('tutSkipStep')}</button>`:`<button class="btn sm ok" data-a="tutN">${T.i===TUT.length-1?t('tutEnd'):t('tutNext')}</button>`}</div>`;
+  tutHL(st.hl);}
 function tutGo(i){const g=G,me=g&&g.nations[g.human],T=UI.tut;if(!T)return;if(i>=TUT.length)return tutFinish();T.i=i;const st=TUT[i];if(st.go&&me)st.go(g,me);tutDraw();sfx('coin');}
 function tutTick(){const g=G,T=UI.tut;if(!T||!g)return;const me=g.nations[g.human];
+  {const st=TUT[T.i];if(st.hl&&!document.querySelector('.tuthl'))tutHL(st.hl);}
   // neighbours leave a learner alone while the lesson runs
   for(const n of g.nations)if(n&&!n.human&&n.ai&&n.ai.nextWar<g.tick+600)n.ai.nextWar=g.tick+600;
   const st=TUT[T.i];if(st.ok&&st.ok(g,me)){T.done=(T.done|0)+1;if(T.done>2){T.done=0;tutGo(T.i+1);}}}
-function tutFinish(){const p=UI.prof,first=!p.tutDone;p.tutDone=1;saveProf();UI.tut=null;tutDraw();banner(t('tutDoneB'),'good');if(first){addStat('xp',200);toast(t('tutReward'),'prop',5000);}}
+function tutFinish(){const p=UI.prof,first=!p.tutDone;p.tutDone=1;saveProf();UI.tut=null;tutDraw();tutHL(null);banner(t('tutDoneB'),'good');if(first){addStat('xp',200);toast(t('tutReward'),'prop',5000);}}
 function tutAsk(){const p=UI.prof;if(p.tutAsk||p.games>0||UI.screen!=='menu')return;p.tutAsk=1;saveProf();
   const d=toast(`<span><b>🎓 ${t('tutAskT')}</b><br>${t('tutAskD')}</span><button class="btn sm ok" data-a="tutStart">${t('tutYes')}</button><button class="btn sm" data-a="tutNo">${t('tutNo')}</button>`,'prop',0);}
 function hintStep(){
@@ -1321,7 +1335,7 @@ function act(a){
       if(v==='gold')me2.gold+=1e5;else if(v==='troops')me2.troops+=1e5;else if(v==='era')me2.era=4;else if(v==='build'||v==='msl')C[v]=!C[v];
       else if(v==='win'&&!g.over){g.over={w:me2.id,win:true,why:'dom'};g.ev.push({t:'over',win:true,w:me2.id});show(null);}
       if(v!=='win'){renderPause();toast('🛠️ '+t('admDone'),'prop',1500);}break;}
-    case'admTab':UI.admTab=v;if(v==='shop')shopLoad();if(v==='poll')admPoll();if(v==='bw')admBw();renderAdmin();break;case'pollV':pollVote(v);break;case'store':UI.gemSel=null;renderStore();show('help');break;case'shBuy':shopBuy(v);break;case'shSave':case'shTog':case'shBack':{const it=SHOP.find(([ty,id])=>ty+'_'+id===v);if(!it)break;const c=shopCfg(it[0],it[1],it[2]),inp=$('#shp_'+v),pv=Math.round(+((inp||{}).value)||c.p);if(pv<1||pv>100000)return err('shPrice');const nw={p:pv,off:k==='shTog'?!c.hidden:c.hidden,until:k==='shBack'?Date.now()+20*DAY:c.until};admReq('/shop/'+v+'.json',{method:'PUT',body:JSON.stringify(nw)}).then(()=>{(UI.shopCfg||(UI.shopCfg={}))[v]=nw;toast('💎 '+t('ap_shopSaved'),'prop',2000);renderAdmin();}).catch(()=>err('admFail'));break;}case'shWear':{const[ty,id]=v.split(':');if(id&&!owns(p,ty,id))break;if(ty==='lux')(p.skin||(p.skin={})).lux=id||'';else p.pf=id||'';saveProf();cloudSync();renderStore();break;}case'gemSel':UI.gemSel=v==='c'?'c':+v;renderStore();{const e=$('#gemPay');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});}break;case'chGo':chStart(v);break;case'daily1':renderDaily();break;case'chHub':renderChallenges();show('help');break;case'install':renderInstall();show('help');break;case'insTab':UI.insTab=v;renderInstall();break;case'insNow':if(INSTALL_EV){INSTALL_EV.prompt();INSTALL_EV.userChoice.finally(()=>{INSTALL_EV=null;renderInstall();});}break;case'tutStart':for(const d of document.querySelectorAll('.ts'))d.remove();startMatch({tut:true});break;case'tutNo':for(const d of document.querySelectorAll('.ts'))d.remove();break;case'tutN':tutGo(UI.tut?UI.tut.i+1:0);break;case'tutX':UI.tut=null;tutDraw();break;case'lbP':renderLbProfile(v);break;case'repPlay':if(UI.rep&&!UI.rep.rec){UI.rep.play=!UI.rep.play;if(UI.rep.play&&UI.rep.f>=G.snaps.length-1)UI.rep.f=0;repUi();}break;case'repSpd':if(UI.rep&&!UI.rep.rec){UI.rep.sp=+v;repUi();}break;case'repSave':repSave();break;case'lvLook':p.lvLook=v===''||v==null?null:+v;saveProf();cloudSync();renderAccount();renderMenu();show('help');break;case'myCard':renderMyCard();break;case'myCardBack':renderAccount();break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
+    case'admTab':UI.admTab=v;if(v==='shop')shopLoad();if(v==='poll')admPoll();if(v==='bw')admBw();renderAdmin();break;case'pollV':pollVote(v);break;case'store':UI.gemSel=null;renderStore();show('help');break;case'shBuy':shopBuy(v);break;case'shSave':case'shTog':case'shBack':{const it=SHOP.find(([ty,id])=>ty+'_'+id===v);if(!it)break;const c=shopCfg(it[0],it[1],it[2]),inp=$('#shp_'+v),pv=Math.round(+((inp||{}).value)||c.p);if(pv<1||pv>100000)return err('shPrice');const nw={p:pv,off:k==='shTog'?!c.hidden:c.hidden,until:k==='shBack'?Date.now()+20*DAY:c.until};admReq('/shop/'+v+'.json',{method:'PUT',body:JSON.stringify(nw)}).then(()=>{(UI.shopCfg||(UI.shopCfg={}))[v]=nw;toast('💎 '+t('ap_shopSaved'),'prop',2000);renderAdmin();}).catch(()=>err('admFail'));break;}case'shWear':{const[ty,id]=v.split(':');if(id&&!owns(p,ty,id))break;if(ty==='lux')(p.skin||(p.skin={})).lux=id||'';else p.pf=id||'';saveProf();cloudSync();renderStore();break;}case'gemSel':UI.gemSel=v==='c'?'c':+v;renderStore();{const e=$('#gemPay');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});}break;case'chGo':chStart(v);break;case'daily1':renderDaily();break;case'chHub':renderChallenges();show('help');break;case'install':renderInstall();show('help');break;case'insTab':UI.insTab=v;renderInstall();break;case'insNow':if(INSTALL_EV){INSTALL_EV.prompt();INSTALL_EV.userChoice.finally(()=>{INSTALL_EV=null;renderInstall();});}break;case'tutStart':for(const d of document.querySelectorAll('.ts'))d.remove();startMatch({tut:true});break;case'tutNo':for(const d of document.querySelectorAll('.ts'))d.remove();break;case'tutN':tutGo(UI.tut?UI.tut.i+1:0);break;case'tutX':UI.tut=null;tutDraw();break;case'tutB':if(UI.tut&&UI.tut.i>0){UI.tut.i--;UI.tut.done=0;tutDraw();}break;case'lbP':renderLbProfile(v);break;case'repPlay':if(UI.rep&&!UI.rep.rec){UI.rep.play=!UI.rep.play;if(UI.rep.play&&UI.rep.f>=G.snaps.length-1)UI.rep.f=0;repUi();}break;case'repSpd':if(UI.rep&&!UI.rep.rec){UI.rep.sp=+v;repUi();}break;case'repSave':repSave();break;case'lvLook':p.lvLook=v===''||v==null?null:+v;saveProf();cloudSync();renderAccount();renderMenu();show('help');break;case'myCard':renderMyCard();break;case'myCardBack':renderAccount();break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
     case'admin':openAdmin();break;case'admSt':admStats();renderAdmin();break;
     case'admGive':admGive();break;case'admDel':admDel(v);break;case'lbDel':admLbDel(v);break;case'admMe':admMe();break;case'admMsg':admMsg();break;
     case'closeCard':closeCard();break;
