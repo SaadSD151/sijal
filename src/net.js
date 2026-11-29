@@ -10,7 +10,7 @@ function applyCmd(pid,c){
     if(FAC[c.fac])n.fac=c.fac;if(!g.o.mp){n.color=FAC[n.fac].c;natPix(n);R.full=true;}
     spawn(g,n,c.i);
     if(mine){const tx=c.i%W,ty=(c.i/W)|0;sfx('city');lookAt(tx,ty,Math.max(fitZoom(g)*3,UI.mob?7:8.5));for(let k=0;k<3;k++)addFx('ring',tx,ty,{r:6+k*3,dur:900+k*500,col:'#ffe9a8'});if(g.o.mp){UI.phase='wait';buildHud();hint(t('mpWait'),true);}}
-    if(!g.o.mp){startGame(g);UI.phase='play';buildHud();UI.hintT=performance.now();hint(null);if(g.o.mod==='last'){banner(t('m_lastStand'),'bad');sfx('siren');}}
+    if(!g.o.mp){startGame(g);UI.phase='play';buildHud();UI.hintT=performance.now();hint(null);if(g.o.mod==='last'){banner(t('m_lastPrep'),'bad');sfx('alert');}else if(g.o.mod==='titan'){banner(t('m_titanPrep'),'bad');sfx('alert');}}
     return;
   }
   if(c.k==='go'){

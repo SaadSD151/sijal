@@ -230,7 +230,7 @@ const CH_D=[{id:'last',ic:'🩸',mod:'last',type:'continents',size:1,bots:14,dif
 const WK_MODS=['titan','last','hard','nomsl'],WK_TRIES=5,WK_XP=5000;
 const chWeek=()=>{const k=weekKey();return{id:'week',ic:'👑',mod:WK_MODS[k%4],type:Object.keys(TX.ar.types)[k%9],size:2,bots:40,diff:2,winAt:.5,xp:WK_XP,key:k};};
 function chState(){const p=UI.prof,d=dayKey(),k=weekKey();if(!p.ch||p.ch.d!==d)p.ch={d,done:{}};if(!p.wk||p.wk.k!==k)p.wk={k,n:0,won:0};return{ch:p.ch,wk:p.wk};}
-function chDoneCount(){const{ch}=chState(),p=UI.prof;return Object.keys(ch.done).length+(p.dailyDone===dayKey()?1:0);}
+function chDoneCount(){const{ch}=chState(),p=UI.prof;return Object.values(ch.done).filter(v=>v==='w').length+(p.dailyDone===dayKey()?1:0);}
 function renderChallenges(){const p=UI.prof,{ch,wk}=chState(),W=chWeek(),wLeft=WK_TRIES-wk.n,dDone=p.dailyDone===dayKey();
   const stat=v=>v==='w'?`<em class="chw">✓ ${t('chWon')}</em>`:v==='l'?`<em class="chl">✗ ${t('chUsed')}</em>`:'';
   $('#help').innerHTML=`<h2>🏆 ${t('chHub')}</h2>
@@ -241,11 +241,11 @@ function renderChallenges(){const p=UI.prof,{ch,wk}=chState(),W=chWeek(),wLeft=W
     ${wk.won?`<p class="good">🏆 ${t('chWkWon')}</p>`:wLeft>0?`<button class="btn big ok" data-a="chGo:week">⚔️ ${t('chPlay')}</button>`:`<p class="keys">🔒 ${t('chWkOut')}</p>`}</div>
   <h3>📅 ${t('chDayT')} <small>(${chDoneCount()}/6)</small></h3><div class="chl6">
     <div class="chc"><i>🏁</i><div><b>${t('daily')}</b><small>${t('ch_raceD')}</small><span>🎁 ${t('ch_raceR')}</span></div>${dDone?`<em class="chw">✓ ${t('chUsed')}</em>`:`<button class="btn sm ok" data-a="daily1">${t('chPlay')}</button>`}</div>
-    ${CH_D.map(c=>`<div class="chc"><i>${c.ic}</i><div><b>${t('ch_'+c.id+'N')}</b><small>${t('ch_'+c.id+'D')}</small><span>🎁 +${c.xp} XP</span></div>${ch.done[c.id]?stat(ch.done[c.id]):`<button class="btn sm ok" data-a="chGo:${c.id}">${t('chPlay')}</button>`}</div>`).join('')}</div>
+    ${CH_D.map(c=>`<div class="chc"><i>${c.ic}</i><div><b>${t('ch_'+c.id+'N')}</b><small>${t('ch_'+c.id+'D')}</small><span>🎁 +${c.xp} XP</span></div>${ch.done[c.id]==='w'?stat('w'):`<div class="chre">${ch.done[c.id]==='l'?`<em class="chl">✗ ${t('chLost')}</em>`:''}<button class="btn sm ok" data-a="chGo:${c.id}">${ch.done[c.id]==='l'?t('chRetry'):t('chPlay')}</button></div>`}</div>`).join('')}</div>
   <p class="keys">${t('chNote')}</p><div class="row"><button class="btn big" data-a="menu">${t('back')}</button></div>`;}
 function chStart(id){const p=UI.prof,{ch,wk}=chState();let c,seed;
   if(id==='week'){c=chWeek();if(wk.won||wk.n>=WK_TRIES)return renderChallenges();wk.n++;seed=c.key*7+wk.n;}
-  else{c=CH_D.find(x=>x.id===id);if(!c||ch.done[id])return renderChallenges();ch.done[id]='l';seed=dayKey()*10+CH_D.indexOf(c);}
+  else{c=CH_D.find(x=>x.id===id);if(!c||ch.done[id]==='w')return renderChallenges();ch.tries=ch.tries||{};ch.tries[id]=(ch.tries[id]|0)+1;seed=dayKey()*10+CH_D.indexOf(c);}
   saveProf();stat('ch_'+id);startMatch({ch:Object.assign({},c,{seed})});}
 function renderDaily(){
   const p=UI.prof,key=dayKey(),ty=Object.keys(TX.ar.types)[key%9],b=p.daily[key],mod=dMod(key),done=p.dailyDone===key,st=dStreakNow(p);
@@ -841,7 +841,7 @@ function startMatch(o){
   {const it=genMapSteps(opt);loadPct(0);
     const step=()=>{const t0=performance.now();let r;do{r=it.next();}while(!r.done&&performance.now()-t0<45);
       if(!r.done){loadPct(r.value*.8);return setTimeout(step,0);}
-      loadPct(.85);setTimeout(()=>{G=newGame(Object.assign({},opt,{M:r.value}));loadPct(.93);setTimeout(()=>{prep(G);loadPct(1);UI.phase='spawn';UI.paused=false;UI.speed=1;buildHud();show(null);if(UI.tut)tutDraw();else hint(t('spawn'),true);loading(false);if(opt.cheats)toast(t('cheatOn'),'prop',5000);},0);},0);};
+      loadPct(.85);setTimeout(()=>{G=newGame(Object.assign({},opt,{M:r.value}));loadPct(.93);setTimeout(()=>{prep(G);loadPct(1);UI.phase='spawn';UI.paused=false;UI.speed=1;buildHud();show(null);if(UI.tut)tutDraw();else if(opt.mod!=='last')hint(t('spawn'),true);loading(false);if(opt.mod==='last'||opt.mod==='titan'){const g=G,T=g.nations.find(n=>n&&n.titan&&n.cap);let best=-1,bd=-1;for(let k=0;k<(T?24:1);k++){const i=pickSpawn(g,12);if(i<0)continue;const d=T?(i%g.W-T.cap.x)**2+(((i/g.W)|0)-T.cap.y)**2:1;if(d>bd){bd=d;best=i;}}if(best>=0)send({k:'spawn',i:best,fac:p.fac});}if(opt.cheats)toast(t('cheatOn'),'prop',5000);},0);},0);};
     setTimeout(step,40);}
 }
 // battle history: the last 40 games, newest first; kept in the account (users/<uid>/hist), so every device shows the same log
@@ -872,7 +872,7 @@ function renderHist(){
   <div class="hlist">${H.length?H.map(row).join(''):`<p class="hempty">${t('hiNone')}</p>`}</div><div class="row"><button class="btn" data-a="menu">${t('back')}</button></div>`;
 }
 function quitXp(){
-  const g=G;if(!g||g.o.demo||!g.started||g.over||g.xpDone||g.o.cheats)return;const me=g.nations[g.human];if(!me)return;g.xpDone=true;
+  const g=G;if(!g||g.o.demo||!g.started||g.over||g.xpDone||g.o.cheats||g.o.ch)return;const me=g.nations[g.human];if(!me)return;g.xpDone=true;
   const xp=Math.round((me.st.cities*4+me.st.kills*15)*(g.o.daily?1.5:g.o.xpm||1));histAdd(g,'q',g.o.cheats?0:xp);if(xp<=0)return;addStat('xp',xp);addStat('games',1);saveProf();setTimeout(()=>{if(canBuy(UI.prof))toast(t('bpHint'),'prop',4000);},3800);return xp;
 }
 function toMenu(){const xp=quitXp();saveProf();lbPush();UI.war=false;UI.threats=[];if(NET.on)netClose();UI.phase='';startDemo();renderMenu();show('menu');if(xp)toast(t('quitXp',xp),'prop',3500);}
@@ -1004,6 +1004,7 @@ function tutAsk(){const p=UI.prof;if(p.tutAsk||p.games>0||UI.screen!=='menu')ret
   const d=toast(`<span><b>🎓 ${t('tutAskT')}</b><br>${t('tutAskD')}</span><button class="btn sm ok" data-a="tutStart">${t('tutYes')}</button><button class="btn sm" data-a="tutNo">${t('tutNo')}</button>`,'prop',0);}
 function hintStep(){
   if(UI.tut)return tutTick();
+  {const g=G,at=g&&(g.lastAt||g.calmAt);if(at){const s=Math.ceil((at-g.tick)/TPS);if(s>0){hint(t(g.lastAt?'lastLeft':'titanLeft',s),true);return;}else if(UI.hintSticky){hint(null);}}}
   const g=G,me=g.nations[g.human],now=performance.now();if(UI.prof.games>=3||UI.hintSticky||UI.hintI>=HINTS.length)return;
   if(UI.hintShown){if(now-UI.hintT>9000){hint(null);UI.hintShown=false;UI.hintI++;UI.hintT=now;}return;}
   if(now-UI.hintT>2500&&HINTS[UI.hintI][1](g,me)){hint(t(HINTS[UI.hintI][0]));UI.hintShown=true;UI.hintT=now;}
@@ -1336,6 +1337,7 @@ function handleEvents(){
       case'capMoved':if(e.d===me){feed(t('m_capYou',cn),'bad');banner(t('m_capYou',cn),'bad');}else feed(t('m_capMoved',nmh(D),cn));break;
       case'collapse':{const K=g.nations.length,near=e.a===me||e.d===me||(g.nb&&(g.nb[me*K+e.d]>0||g.nb[me*K+e.a]>0));if(near)feed(t('m_collapse',nmh(D),nmh(A)),e.a===me?'good':'');if(e.a===me)sfx('win1');break;}
       case'allyWarn':if(e.a===me||e.b===me){const P=N[e.a===me?e.b:e.a],no=!P.human&&!P.allyRen[me];const d=no?toast(t('m_allyNo',nmh(P)),'bad',6000):toast(`<span>${t('m_allyWarn',nmh(P))}</span><button class="btn sm ok" data-a="renew:${P.id}:1">${t('renewY')}</button><button class="btn sm warn" data-a="renew:${P.id}:0">${t('renewN')}</button>`,'prop',0);if(d)d.dataset.ally=P.id;sfx('alert');}break;
+      case'lastStrike':banner(t('m_lastStand'),'bad');sfx('siren');break;
       case'allyRenew':if(e.a===me||e.b===me){const P=N[e.a===me?e.b:e.a];feed(t('m_allyRenew',nmh(P)),'good');UI.cardKey='';}break;
       case'allyEnd':if(e.a===me||e.b===me){const P=N[e.a===me?e.b:e.a];for(const d of document.querySelectorAll('.ts[data-ally="'+P.id+'"]'))d.remove();feed(t('m_allyEnd',nmh(P)),'warn');UI.cardKey='';}break;
       case'ally':if(e.a===me||e.b===me){feed(t('m_ally',nmh(N[e.a]),nmh(N[e.b])),'good');sfx('city');sayLine(N[e.a===me?e.b:e.a],'ally');UI.cardKey='';}break;

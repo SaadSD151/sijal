@@ -69,14 +69,20 @@ function spawn(g,n,i){
   for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=g.H||dx*dx+dy*dy>R2)continue;const j=Y*W+X;if(g.M.ter[j]>1&&!g.owner[j]&&!g.structAt[j])setOwner(g,j,n.id);}
   setOwner(g,i,n.id);n.cap=addStruct(g,'city',i,n.id,2,newCityName(g));n.cap.capital=true;n.cx=x;n.cy=y;
 }
-function startGame(g){g.started=true;structPass(g);statsPass(g);if(g.o.mod==='last'&&!g.o.mp)lastStand(g);}
+function startGame(g){g.started=true;structPass(g);statsPass(g);if(g.o.mod==='last'&&!g.o.mp)lastStand(g);
+  // the titan waits 40 seconds before it moves, so you can get ready
+  if(g.o.mod==='titan'&&!g.o.mp){g.calmAt=g.tick+LAST_PREP;for(const n of g.nations)if(n&&n.titan&&n.ai)n.ai.nextWar=g.calmAt;}}
 // challenge 'last stand': the match fast-forwards a few minutes, then your neighbours turn on you at once and your army is worn down
 function lastStand(g){const me=g.nations[g.human];if(!me)return;
   for(let k=0;k<700&&me.alive;k++){if(k%8===0&&!g.attacks.some(q=>q.a===me.id&&q.d===0&&!q.cancel))launchAttack(g,me.id,0,.3,-1,-1);tick(g);}
   const K=g.nations.length,N=g.nations.filter(n=>n&&n.alive&&!n.human&&!n.minor&&g.nb[me.id*K+n.id]>0).sort((a,b)=>b.tiles-a.tiles).slice(0,3);
   const foes=N.length?N:g.nations.filter(n=>n&&n.alive&&!n.human&&!n.minor).sort((a,b)=>b.tiles-a.tiles).slice(0,2);
-  for(const n of foes){n.att[me.id]=-100;n.troops=Math.max(n.troops,me.troops*2.6);n.ally[me.id]=0;me.ally[n.id]=0;me.truce[n.id]=0;n.truce[me.id]=0;launchAttack(g,n.id,me.id,.55,-1,-1);}
-  me.troops*=.35;me.gold=Math.min(me.gold,300);g.lastFoes=foes.map(n=>n.id);g.ev.length=0;}
+  // they mass on your border now and strike in 40 seconds: time to get ready
+  for(const n of foes){n.att[me.id]=-100;n.troops=Math.max(n.troops,me.troops*2.6);n.ally[me.id]=0;me.ally[n.id]=0;me.truce[n.id]=0;n.truce[me.id]=0;if(n.ai)n.ai.nextWar=g.tick+LAST_PREP+5;}
+  for(const n of g.nations)if(n&&n.ai&&!n.human&&n.ai.nextWar<g.tick+LAST_PREP)n.ai.nextWar=g.tick+LAST_PREP;
+  me.troops*=.35;me.gold=Math.min(me.gold,300);g.lastFoes=foes.map(n=>n.id);g.lastAt=g.tick+LAST_PREP;g.ev.length=0;}
+const LAST_PREP=400;
+function lastStrike(g){const me=g.nations[g.human];if(!me||!me.alive)return;for(const id of g.lastFoes||[]){const n=g.nations[id];if(n&&n.alive){n.troops=Math.max(n.troops,me.troops*2.2);launchAttack(g,n.id,me.id,.55,-1,-1);}}emit(g,'lastStrike',{a:0});}
 function newCityName(g){let nm,t=0;do{nm=(g.rng()*288)|0;}while(g.used.has(nm)&&t++<400);g.used.add(nm);return nm;}
 
 // ── structures ──
@@ -761,7 +767,7 @@ function tickFire(g){
       gen[k]=gi+1;fl.push(k);g.fall[k]=Math.floor(now+F.d*(.6+.4*g.rng())*(1-gi/(F.gen+2)));g.dirty.push(k);}}
 }
 function tick(g){
-  if(g.over||!g.started)return;const now=++g.tick;
+  if(g.over||!g.started)return;const now=++g.tick;if(g.lastAt&&now===g.lastAt)lastStrike(g);
   seasonTick(g);economy(g);if(now%5===0&&g.fallList.length)tickFire(g);tickAttacks(g);tickBoats(g);tickTrades(g);tickTrains(g);tickFills(g);tickTanks(g);tickMissiles(g);tickPending(g);
   if(now%10===0){
     structPass(g);allyPass(g);if(g.ruins.length&&now%100===0)g.ruins=g.ruins.filter(r=>r.until>now);if(now%50===0)for(const n of g.nations)if(n)n.defDirty=true;const fl=g.fallList;for(let j=fl.length-1;j>=0;j--)if(g.fall[fl[j]]<=now){g.dirty.push(fl[j]);fl[j]=fl[fl.length-1];fl.pop();}
