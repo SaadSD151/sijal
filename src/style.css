@@ -825,3 +825,5 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .shi img{width:100%;border-radius:10px;image-rendering:pixelated}.shi b{font-size:14px}.shi small{font-size:11px;color:#aebdcc;line-height:1.4}.shpf{height:96px;display:flex;align-items:center;justify-content:center}
 .shi.s-gold,.shi.s-emperor{border-color:#f1cf6e;box-shadow:0 0 18px rgba(241,207,110,.25)}.shi.s-night{border-color:#e8e8e8;box-shadow:0 0 18px rgba(255,255,255,.12)}.shi.s-shadow{border-color:#b46cff;box-shadow:0 0 18px rgba(180,108,255,.3)}
 .mob .shg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pfw{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none}.pfw>.pfb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:0}.pfw>.lvf{position:relative;z-index:1}
+.ach .pfw,.lbpf .pfw{margin:14px}.pchip .pfw{margin:0 6px}

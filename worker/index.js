@@ -85,7 +85,7 @@ export async function gemClaim(env, body) {
 }
 
 // spending gems: the price list lives here; the balance changes only if nobody else changed it in between (ETag)
-const SHOP = { lux_gold: 300, lux_night: 300, pf_emperor: 100, pf_shadow: 100 };
+const SHOP = { lux_gold: 300, lux_night: 300, pf_emperor: 300, pf_shadow: 300 };
 export async function buyItem(env, body) {
   const item = String(body.item || ''), price = SHOP[item]; if (!price) return json({ ok: false, why: 'item' }, 400);
   const uid = await whoIs(String(body.tok || '')); if (!uid) return json({ ok: false, why: 'auth' }, 401);

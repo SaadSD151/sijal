@@ -66,14 +66,20 @@ function pfFrame(k,id){const M=PF_MAT[k];
   const flames=`<g class="fr-pulse"><path d="${starP(14,58,40)}" fill="#8a2be2" opacity=".75"/><path d="${starP(14,52,40,-Math.PI/2+.22)}" fill="#d48cff" opacity=".55"/></g>`;
   const runes=`<g class="fr-spin2" style="transform-origin:60px 60px" fill="none" stroke="#d7a8ff" stroke-width="1.2">${Array.from({length:8},(_,j)=>{const a=j*Math.PI/4,x=60+44*Math.cos(a),y=60+44*Math.sin(a);return`<path d="M${(x-2.5).toFixed(1)} ${(y-2.5).toFixed(1)}l5 5m0-5l-5 5"/>`;}).join('')}</g>`;
   return`${flames}<path d="M30 34C20 22 20 10 26 2c2 10 8 16 16 20zM90 34c10-12 10-24 4-32-2 10-8 16-16 20z" fill="url(#${id}m)" stroke="#d7a8ff" stroke-width="1"/><g filter="url(#${id}g)"><circle cx="60" cy="60" r="41" fill="url(#${id}m)" stroke="#d7a8ff" stroke-width="1.6"/></g><circle cx="60" cy="60" r="36.5" fill="none" stroke="#b46cff" stroke-width="1"/>${runes}`;}
-function lvFrame(lv,size,av,pf){
-  const t=lvTier(lv),id='f'+(++_svgN),M=pf&&PF_MAT[pf]?PF_MAT[pf]:FRAME_MAT[t],A=AVATARS[av|0]||AVATARS[0];
+// the premium look drawn as a backdrop behind the level frame (bigger than it, so it shows around the edges)
+function pfBack(k,size){const id='b'+(++_svgN),M=PF_MAT[k];
+  const rays=k==='emperor'?`<g class="fr-spin" style="transform-origin:60px 60px" fill="#ffe08a" opacity=".35"><path d="${starP(20,78,30)}"/></g>`:`<g class="fr-spin2" style="transform-origin:60px 60px" fill="#b46cff" opacity=".3"><path d="${starP(18,76,30)}"/></g>`;
+  return`<svg class="pfb" viewBox="-20 -20 160 160" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${M[1]}"/><stop offset=".55" stop-color="${M[0]}"/><stop offset="1" stop-color="${M[2]}"/></linearGradient>
+    <radialGradient id="${id}r"><stop offset="0" stop-color="${k==='emperor'?'rgba(255,214,120,.75)':'rgba(170,90,255,.75)'}"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient><filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <circle cx="60" cy="60" r="80" fill="url(#${id}r)"/>${rays}<g transform="translate(60 60) scale(1.32) translate(-60 -60)">${pfFrame(k,id)}</g></svg>`;}
+const pfWrap=(k,size,inner)=>k&&PF_MAT[k]?`<span class="pfw" style="width:${size}px;height:${size}px">${pfBack(k,Math.round(size*1.38))}${inner}</span>`:inner;
+function lvFrame(lv,size,av,pf){if(pf&&PF_MAT[pf])return pfWrap(pf,size,lvFrame(lv,size,av));
+  const t=lvTier(lv),id='f'+(++_svgN),M=FRAME_MAT[t],A=AVATARS[av|0]||AVATARS[0];
   const defs=`<defs><linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${M[1]}"/><stop offset=".55" stop-color="${M[0]}"/><stop offset="1" stop-color="${M[2]}"/></linearGradient>
     <radialGradient id="${id}a" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${A[1]}"/><stop offset="1" stop-color="${A[0]}"/></radialGradient><clipPath id="${id}c"><circle cx="60" cy="60" r="29"/></clipPath><filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   const fill=`fill="url(#${id}m)" stroke="${M[2]}" stroke-width="1.4" stroke-linejoin="round"`;
   let back='',front='',frame;
-  if(pf&&PF_MAT[pf])frame=pfFrame(pf,id);
-  else if(t<10)frame=`<g ${fill}>${lvShape(t)}</g>`;
+  if(t<10)frame=`<g ${fill}>${lvShape(t)}</g>`;
   else{
     // level 100 and every 100 after: a new emblem each time
     const wings=`<g ${fill}><path d="M26 60C14 50 6 36 8 24c6 8 14 12 22 14-6-8-6-16-2-22 6 10 12 16 22 20z"/><path d="M94 60c12-10 20-24 18-36-6 8-14 12-22 14 6-8 6-16 2-22-6 10-12 16-22 20z"/></g>`;
