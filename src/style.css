@@ -955,3 +955,5 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .cright .row{margin:0}.cright .row .btn{flex:1}
 .mob .ccols{grid-template-columns:minmax(0,1fr)}.mob .cright{position:static}.mob .cwts{grid-template-columns:repeat(3,minmax(0,1fr))}.mob .csel img{width:90px}
 .shbuy{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.btn.cbuy{background:linear-gradient(180deg,#f6d77c,#c9952d);color:#1a1200}
+
+.cwt em.real{background:#4aa3ff;color:#04182c}

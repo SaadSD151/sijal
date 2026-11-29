@@ -146,7 +146,10 @@ function renderMenu(){bwLoad();setTimeout(pollSend,1500);
 // small preview of each world shape, generated once from a fixed seed
 const THUMB={};
 function worldThumb(k){
-  if(THUMB[k])return THUMB[k];const M=genMap({w:200,h:125,seed:4242,type:k}),c=mk(200,125),x=c.getContext('2d'),im=x.createImageData(200,125),d=new Uint32Array(im.data.buffer);
+  if(THUMB[k])return THUMB[k];
+  // real maps: drawn straight from the coastline, kept in their own shape
+  if(REAL_MAPS[k]){const m=REAL_MAPS[k],A=realMask(k),w=200,h=125,c=mk(w,h),x=c.getContext('2d'),im=x.createImageData(w,h),d=new Uint32Array(im.data.buffer),s=Math.max(m.W/w,m.H/h),ox=(w-m.W/s)/2,oy=(h-m.H/s)/2;
+    for(let y=0;y<h;y++)for(let X=0;X<w;X++){const mx=((X-ox)*s)|0,my=((y-oy)*s)|0;d[y*w+X]=mx<0||my<0||mx>=m.W||my>=m.H?0xff3a2410:A[my*m.W+mx]?0xff54a07c:0xff6e3a10;}x.putImageData(im,0,0);return THUMB[k]=c.toDataURL();}const M=genMap({w:200,h:125,seed:4242,type:k}),c=mk(200,125),x=c.getContext('2d'),im=x.createImageData(200,125),d=new Uint32Array(im.data.buffer);
   const C=[0xff6e3a10,0xff9c6f2a,0xff54a07c,0xff427646,0xff88c6de,0xff648c94,0xff72787e,0xffeee8e2];
   for(let i=0;i<M.N;i++)d[i]=C[M.ter[i]];x.putImageData(im,0,0);return THUMB[k]=c.toDataURL();
 }
@@ -170,14 +173,14 @@ function maxP(){const v=UI.prof.maxP|0;return v>=2&&v<=32?v:16;}
 function renderSetup(){
   const p=UI.prof;if(p.size<0)p.size=UI.mob?0:1;if(!p.botsN||(!p.b2&&(p.botsN===10||p.botsN===14)))p.botsN=UI.mob?16:20;p.b2=1;
   const chips=(key,arr,cur)=>arr.map((s,i)=>`<button class="chip${i===cur?' on':''}" data-a="set:${key}:${i}">${s}${key==='size'||key==='diff'?xpTag(key,i):''}</button>`).join('');
-  const host=UI.setupMode==='host'||(NET.on&&NET.host),TY=Object.keys(t('types')).concat(host?[]:['sandbox']),nm=k=>k==='sandbox'?t('sandboxT'):t('types')[k];
+  const host=UI.setupMode==='host'||(NET.on&&NET.host),TY=Object.keys(t('types')).concat(host?[]:['sandbox'],Object.keys(REAL_MAPS)),nm=k=>k==='sandbox'?t('sandboxT'):REAL_MAPS[k]?t('rtypes')[k]:t('types')[k];
   if(host&&p.type==='sandbox')p.type='continents';
   const sec=(ic,title,body,cls)=>`<section class="csec${cls?' '+cls:''}"><h3><i>${ic}</i>${title}</h3>${body}</section>`;
   $('#setup').innerHTML=`<div class="cset"><h2>${t(host?'hostRoom':'custom')}</h2>
   <div class="ccols"><div class="cleft">${host?sec('🏷️',t('roomName'),`<input id="inRoom" class="cin" maxlength="24" value="${esc(p.room||'')}" placeholder="${esc(t('roomOf',p.name||t('defName')))}" autocomplete="off">`):''}
-    ${sec('🗺️',t('world'),`<div class="cwts">${TY.map(k=>`<button class="cwt${p.type===k?' on':''}${k==='sandbox'?' sbx':''}" data-a="type:${k}"><img src="${worldThumb(k)}" alt=""><span>${nm(k)}</span>${k==='sandbox'?`<em>${t('sandboxTag')}</em>`:''}</button>`).join('')}</div>`)}</div>
-  <div class="cright"><div class="csel"><img src="${worldThumb(p.type)}" alt=""><div><small>${t('world')}</small><b>${nm(p.type)}</b>${p.type==='sandbox'?`<p>${t('sandboxD')}</p>`:''}</div></div>
-    ${sec('📐',t('size'),`<div class="chips">${chips('size',t('sizes'),p.size)}</div>`)}
+    ${sec('🗺️',t('world'),`<div class="cwts">${TY.map(k=>`<button class="cwt${p.type===k?' on':''}${k==='sandbox'?' sbx':''}" data-a="type:${k}"><img src="${worldThumb(k)}" alt=""><span>${nm(k)}</span>${k==='sandbox'?`<em>${t('sandboxTag')}</em>`:REAL_MAPS[k]?`<em class="real">${t('realTag')}</em>`:''}</button>`).join('')}</div>`)}</div>
+  <div class="cright"><div class="csel"><img src="${worldThumb(p.type)}" alt=""><div><small>${t('world')}</small><b>${nm(p.type)}</b>${p.type==='sandbox'?`<p>${t('sandboxD')}</p>`:REAL_MAPS[p.type]?`<p>${t('realD')}</p>`:''}</div></div>
+    ${REAL_MAPS[p.type]?sec('📐',t('size'),`<p class="keys">${t('realSize')}</p>`):sec('📐',t('size'),`<div class="chips">${chips('size',t('sizes'),p.size)}</div>`)}
     ${sec('⚔️',t('diff'),`<div class="chips">${chips('diff',t('diffs'),p.diff)}</div>`)}
     ${sec('🏰',t('foes'),`<div class="rng"><input type="range" id="inBots" min="6" max="80" step="1" value="${p.botsN}" aria-label="${t('foes')}"><b id="botsV">${p.botsN}</b></div>`)}
     ${sec('🏕️',t('tribes'),`<div class="rng"><input type="range" id="inTribes" min="${p.type==='sandbox'?0:30}" max="240" step="5" value="${tribesN()}" aria-label="${t('tribes')}"><b id="tribesV">${tribesN()}</b></div>`)}
@@ -281,7 +284,7 @@ function renderDaily(){
 // quick battle: more rivals on bigger maps and harder difficulties
 const quickBots=p=>clamp([14,20,52,68][p.size<0?1:p.size]+[0,2,4,6][p.diff|0],6,80);
 // bonus XP for a bigger map and a harder game, added together
-const XP_SIZE=[0,.25,.5,1],XP_DIFF=[0,.25,.5,1],xpMul=p=>1+XP_SIZE[p.size<0?1:p.size]+XP_DIFF[p.diff|0],
+const XP_SIZE=[0,.25,.5,1],XP_DIFF=[0,.25,.5,1],xpMul=p=>1+XP_SIZE[REAL_MAPS[p.type]?2:p.size<0?1:p.size]+XP_DIFF[p.diff|0],
   xpTag=(key,i)=>{const v=(key==='size'?XP_SIZE:XP_DIFF)[i];return v?`<small class="xpt">⭐ +${Math.round(v*100)}%</small>`:'';};
 function renderQuick(){
   const p=UI.prof;if(p.size<0)p.size=UI.mob?0:1;
@@ -879,7 +882,7 @@ const CHEATS=['gold','troops','build','era','msl'];
 function startMatch(o){
   UI.newSet=null;UI.newArmy=null;const p=UI.prof;UI.mType=o.quick?'q':'c';if(p.size<0)p.size=UI.mob?0:1;if(!p.botsN||(!p.b2&&(p.botsN===10||p.botsN===14)))p.botsN=UI.mob?16:20;p.b2=1;saveProf();
   // quick battle: a different world shape every time
-  const TY=Object.keys(TX.ar.types);let qt=p.type;if(o.quick){do{qt=TY[(Math.random()*TY.length)|0];}while(TY.length>1&&qt===UI.lastQType);UI.lastQType=qt;}
+  const TY=Object.keys(TX.ar.types),RTY=Object.keys(REAL_MAPS);let qt=p.type;if(o.quick){do{const L=Math.random()<.33?RTY:TY;qt=L[(Math.random()*L.length)|0];}while(qt===UI.lastQType);UI.lastQType=qt;}
   let opt={w:SIZES[p.size][0],h:SIZES[p.size][1],seed:(Math.random()*2**31)|0,type:qt,bots:o.quick?quickBots(p):clamp(p.botsN|0,6,80),xpm:xpMul(p),minors:o.quick?'auto':tribesN(),diff:p.diff,faction:p.fac};
   opt.skin=mySkin();const ch=p.cheat||{};if(!o.quick&&!o.daily&&!o.same&&!NET.on&&CHEATS.some(k=>ch[k]))opt.cheats=Object.assign({},ch);
   if(o.ch){const c=o.ch;opt={skin:mySkin(),w:SIZES[c.size][0],h:SIZES[c.size][1],seed:c.seed,type:c.type,bots:c.bots,diff:c.diff,faction:p.fac,minors:'auto',xpm:1.5,mod:c.mod,limit:c.limit,winAt:c.winAt,ch:c.id,chXp:c.xp};}
@@ -907,7 +910,7 @@ function histMerge(p,cloud,sent,uid,tok){
   if(UI.screen==='help'&&$('.hlist'))renderHist();
 }
 function histAdd(g,res,xp){
-  const p=UI.prof,me=g.nations[g.human];if(!me)return;const si=SIZES.findIndex(s=>s[0]===g.W&&s[1]===g.H);
+  const p=UI.prof,me=g.nations[g.human];if(!me)return;const si=REAL_MAPS[g.o.type]?2:SIZES.findIndex(s=>s[0]===g.W&&s[1]===g.H);
   const e={d:Date.now(),r:res,xp:xp|0,m:g.o.daily?'d':NET.on?'o':UI.mType||'c',s:si,f:g.o.diff|0,t:Math.round(g.tick/TPS),c:me.st.cities|0,k:me.st.kills|0,ch:g.o.cheats?1:0,dv:UI.mob?'m':'p',x:+(g.o.daily?1.5:g.o.xpm||1).toFixed(2)};
   p.hist=[e].concat(Array.isArray(p.hist)?p.hist:[]).slice(0,40);p.histPend=(Array.isArray(p.histPend)?p.histPend:[]).concat([e]).slice(-40);saveProf();
 }
