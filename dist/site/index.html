@@ -942,7 +942,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 </div>
 <script>
 (function(){"use strict";
-const BUILD_ID='8346bff817';
+const BUILD_ID='b6dce3a3fd';
 // ── SIJAL · core: constants, utilities, shared data ──
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
@@ -3275,6 +3275,7 @@ function loadProf(){
   let p={};try{p=JSON.parse(localStorage.getItem('sijal.v1')||'{}')||{};}catch(e){}
   UI.prof=Object.assign({xp:0,games:0,wins:0,ms:0,fb:{},lang:'ar',sound:true,music:true,ui:0,fac:'hawks',name:'',type:'continents',size:-1,bots:-1,diff:1,daily:{}},p);
   UI.lang=UI.prof.lang==='en'?'en':'ar';
+  if(!UI.prof.vm2){if(UI.prof.volM!=null)UI.prof.volM=Math.min(100,Math.round(UI.prof.volM*5));UI.prof.vm2=1;}
   // a name saved before the filter existed is dropped, so the player is asked for a new one
   if(UI.prof.name&&badName(UI.prof.name))UI.prof.name='';if(UI.prof.room&&badName(UI.prof.room))UI.prof.room='';
 }
@@ -3287,7 +3288,7 @@ function applyMode(){
 
 // ── audio: everything is synthesised ──
 const AU={ctx:null,out:null,fx:null,mus:null,dst:null,deg:4,step:0};
-function applyVol(){const p=UI.prof;if(!AU.ctx)return;AU.fx.gain.value=p.sound?(p.volS==null?70:p.volS)/100*1.2:0;AU.mus.gain.value=p.music?(p.volM==null?70:p.volM)/100*1.3:0;}
+function applyVol(){const p=UI.prof;if(!AU.ctx)return;AU.fx.gain.value=p.sound?(p.volS==null?70:p.volS)/100*1.2:0;AU.mus.gain.value=p.music?(p.volM==null?100:p.volM)/100*1.3*.2:0;}
 function auInit(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{if(AU.ctx&&AU.ctx.state==='closed')AU.ctx=null;
     if(!AU.ctx){const a=AU.ctx=new C();AU.out=a.createGain();AU.out.gain.value=.55;AU.out.connect(a.destination);AU.fx=a.createGain();AU.mus=a.createGain();AU.fx.connect(AU.out);AU.mus.connect(AU.out);applyVol();}
     if(AU.ctx.state!=='running'){AU.ctx.resume();clearTimeout(AU.fix);AU.fix=setTimeout(()=>{if(AU.ctx&&AU.ctx.state!=='running'){try{AU.ctx.close();}catch(e){}AU.ctx=null;}},600);}}catch(e){}}
@@ -3548,7 +3549,7 @@ function renderQuick(){
 function gfxLv(){const v=UI.prof.gfx;return v==null?(UI.mob?1:2):v;}
 function applyGfx(){R.q=gfxLv();try{resize();}catch(e){}}
 function renderSettings(){
-  const p=UI.prof,vm=p.volM==null?70:p.volM,vs=p.volS==null?70:p.volS;
+  const p=UI.prof,vm=p.volM==null?100:p.volM,vs=p.volS==null?70:p.volS;
   $('#help').innerHTML=`<h2>${t('settings')}</h2><div class="opts" style="grid-template-columns:minmax(0,1fr);width:min(460px,100%)">
   <div><h3>${t('volM')}</h3><div class="rng"><input type="range" id="volM" min="0" max="100" step="5" value="${vm}" aria-label="${t('volM')}"><b id="volMv">${vm}</b></div></div>
   <div><h3>${t('volS')}</h3><div class="rng"><input type="range" id="volS" min="0" max="100" step="5" value="${vs}" aria-label="${t('volS')}"><b id="volSv">${vs}</b></div></div>
