@@ -125,7 +125,7 @@ function renderMenu(){bwLoad();setTimeout(pollSend,1500);
     ${pollCard(p)}
     <button class="hero" data-a="quick"><span class="sx" aria-hidden="true"><svg class="a" viewBox="0 0 40 160"><use href="#swd"/></svg><svg class="b" viewBox="0 0 40 160"><use href="#swd"/></svg><em></em></span><span class="hb"><b>${t('quick')}</b><small>${t('h_quick')}</small></span><span class="play">▶ ${t('h_play')}</span></button>
     <div class="mtiles">${tile('online','🌐',t('online'),t('h_onl'))}${tile('daily','📅',t('daily'),(done?'✓ '+t('h_done'):t('h_left',left))+(dStreakNow(p)?' · 🔥'+dStreakNow(p):''),done?'dn':'')}${tile('custom','🛠️',t('custom'),t('h_cus'))}</div>
-    <div class="lnk"><button data-a="board">🏆 ${t('lb')}</button><button data-a="suggest">💬 ${t('d_sug')}</button><button class="ls" data-a="supMenu">💜 ${t('d_sup')}</button><button data-a="social">📱 ${t('d_follow')}</button><button data-a="hist">📜 ${t('hiT')}</button></div>
+    <div class="lnk"><button data-a="board">🏆 ${t('lb')}</button><button data-a="suggest">💬 ${t('d_sug')}</button><button class="ls" data-a="supMenu">💜 ${t('d_sup')}</button><button data-a="social">📱 ${t('d_follow')}</button><button data-a="tutStart">🎓 ${t('tutBtn')}</button><button data-a="hist">📜 ${t('hiT')}</button></div>
   </div>
   <div class="mf"><span class="made">${t('made')}</span><span class="made beta">${t('beta')}</span><span class="legal"><button data-a="legal:terms">${t('lgTerms')}</button>·<button data-a="legal:privacy">${t('lgPriv')}</button>·<span>© 2026 سِجال</span></span></div>${mtabs('menu')}`;
 }
@@ -173,7 +173,7 @@ function renderLegal(k){const L=t(k==='terms'?'lgT':'lgP');
 // how to play: the short version first, then every topic in detail with a picture from the game (pictures live next to the page on the website)
 function renderHelp(){
   const web=/^https?:/.test(location.protocol);
-  $('#help').innerHTML=`<h2>${t('how')}</h2><div class="hwq"><h3>⚡ ${t('hwQuick')}</h3><ol>${t('hwQ').map(x=>`<li>${x}</li>`).join('')}</ol></div>
+  $('#help').innerHTML=`<h2>${t('how')}</h2><button class="btn big ok tutgo" data-a="tutStart">🎓 ${t('tutBtn')}</button><div class="hwq"><h3>⚡ ${t('hwQuick')}</h3><ol>${t('hwQ').map(x=>`<li>${x}</li>`).join('')}</ol></div>
   <h3 class="hwh">📖 ${t('hwFull')}</h3><div class="hwd">${t('hwD').map((d,i)=>`<details${i===0?' open':''}><summary><span>${d[0]}</span></summary><div>${d[1]&&web?`<img loading="lazy" src="howto/${d[1]}.jpg" alt="">`:''}${d[2].map(x=>`<p>${x}</p>`).join('')}</div></details>`).join('')}</div>
   <p class="keys">${t('keys')}</p><div class="row"><button class="btn big" data-a="helpBack">${t('back')}</button></div>`;
 }
@@ -746,6 +746,8 @@ function startMatch(o){
   const TY=Object.keys(TX.ar.types);let qt=p.type;if(o.quick){do{qt=TY[(Math.random()*TY.length)|0];}while(TY.length>1&&qt===UI.lastQType);UI.lastQType=qt;}
   let opt={w:SIZES[p.size][0],h:SIZES[p.size][1],seed:(Math.random()*2**31)|0,type:qt,bots:o.quick?quickBots(p):clamp(p.botsN|0,6,80),xpm:xpMul(p),minors:o.quick?'auto':tribesN(),diff:p.diff,faction:p.fac};
   opt.skin=mySkin();const ch=p.cheat||{};if(!o.quick&&!o.daily&&!o.same&&!NET.on&&CHEATS.some(k=>ch[k]))opt.cheats=Object.assign({},ch);
+  if(o.tut)opt={skin:mySkin(),w:SIZES[0][0],h:SIZES[0][1],seed:(Math.random()*2**31)|0,type:'continents',bots:8,diff:0,faction:p.fac,minors:'auto',xpm:1,tut:1};
+  UI.tut=o.tut?{i:0,t0:0}:null;
   if(o.daily){const key=dayKey();opt={skin:mySkin(),w:540,h:340,seed:key,type:Object.keys(TX.ar.types)[key%9],bots:14,diff:2,faction:p.fac,daily:key,mod:dMod(key)};}
   if(o.same&&UI.lastOpt&&UI.lastOpt.daily){renderDaily();show('help');return;}
   if(o.same&&UI.lastOpt)opt=Object.assign({},UI.lastOpt,{seed:UI.lastOpt.daily?UI.lastOpt.seed:(Math.random()*2**31)|0});
@@ -754,7 +756,7 @@ function startMatch(o){
   {const it=genMapSteps(opt);loadPct(0);
     const step=()=>{const t0=performance.now();let r;do{r=it.next();}while(!r.done&&performance.now()-t0<45);
       if(!r.done){loadPct(r.value*.8);return setTimeout(step,0);}
-      loadPct(.85);setTimeout(()=>{G=newGame(Object.assign({},opt,{M:r.value}));loadPct(.93);setTimeout(()=>{prep(G);loadPct(1);UI.phase='spawn';UI.paused=false;UI.speed=1;buildHud();show(null);hint(t('spawn'),true);loading(false);if(opt.cheats)toast(t('cheatOn'),'prop',5000);},0);},0);};
+      loadPct(.85);setTimeout(()=>{G=newGame(Object.assign({},opt,{M:r.value}));loadPct(.93);setTimeout(()=>{prep(G);loadPct(1);UI.phase='spawn';UI.paused=false;UI.speed=1;buildHud();show(null);if(UI.tut)tutDraw();else hint(t('spawn'),true);loading(false);if(opt.cheats)toast(t('cheatOn'),'prop',5000);},0);},0);};
     setTimeout(step,40);}
 }
 // battle history: the last 40 games, newest first; kept in the account (users/<uid>/hist), so every device shows the same log
@@ -891,7 +893,31 @@ function hudUpdate(){
 }
 function hint(s,sticky){const h=$('#hint');if(!h)return;UI.hintSticky=!!(s&&sticky);h.hidden=!s;if(s)h.textContent=s;}
 const HINTS=[['h_expand',()=>true],['h_city',(g,me)=>me.st.conq>40],['h_build',(g,me)=>g.tick>500&&me.gold>=buildCost(g,me,'city')],['h_era',(g,me)=>me.era<4&&me.gold>=eraCost(me)],['h_dip',g=>g.tick>1300]];
+// ── the tutorial: a real small battle with a guide panel; each step waits for the player to do the thing (or press Next) ──
+const TUT=[
+  {k:'intro'},
+  {k:'spawn',ok:(g,me)=>me&&me.cap},
+  {k:'hud'},
+  {k:'expand',ok:(g,me)=>me.tiles>(UI.tut.base||0)+120,go:(g,me)=>{UI.tut.base=me.tiles;}},
+  {k:'city',ok:(g,me)=>g.structs.some(s=>!s.dead&&s.owner===me.id&&s.type==='city'&&!s.capital),go:(g,me)=>{me.gold=Math.max(me.gold,buildCost(g,me,'city')+50);}},
+  {k:'attack',ok:(g,me)=>g.attacks.some(k=>k.a===me.id&&k.d>0)},
+  {k:'card',ok:(g,me)=>UI.sel&&UI.sel!==me.id},
+  {k:'era',ok:(g,me)=>me.era>=2,go:(g,me)=>{me.gold=Math.max(me.gold,eraCost(me)+50);}},
+  {k:'army'},{k:'msl'},{k:'power'},{k:'win'}];
+function tutDraw(){let d=$('#tut');const T=UI.tut;if(!T){if(d)d.remove();return;}if(!d){d=document.createElement('div');d.id='tut';d.className='pn';$('#hud').appendChild(d);}
+  const st=TUT[T.i],k=st.k,act=!!st.ok;
+  d.innerHTML=`<div class="tuh"><b>🎓 ${t('tutT')}</b><span>${T.i+1} / ${TUT.length}</span><button data-a="tutX" aria-label="${t('tutSkip')}">✕</button></div><div class="tub"><i style="width:${Math.round((T.i+1)/TUT.length*100)}%"></i></div>
+    <h4>${t('tu_'+k+'T')}</h4><p>${t('tu_'+k)}</p>${act?`<p class="tuw">👉 ${t('tutDo')}</p>`:`<div class="row"><button class="btn sm ok" data-a="tutN">${T.i===TUT.length-1?t('tutEnd'):t('tutNext')}</button></div>`}`;}
+function tutGo(i){const g=G,me=g&&g.nations[g.human],T=UI.tut;if(!T)return;if(i>=TUT.length)return tutFinish();T.i=i;const st=TUT[i];if(st.go&&me)st.go(g,me);tutDraw();sfx('coin');}
+function tutTick(){const g=G,T=UI.tut;if(!T||!g)return;const me=g.nations[g.human];
+  // neighbours leave a learner alone while the lesson runs
+  for(const n of g.nations)if(n&&!n.human&&n.ai&&n.ai.nextWar<g.tick+600)n.ai.nextWar=g.tick+600;
+  const st=TUT[T.i];if(st.ok&&st.ok(g,me)){T.done=(T.done|0)+1;if(T.done>2){T.done=0;tutGo(T.i+1);}}}
+function tutFinish(){const p=UI.prof,first=!p.tutDone;p.tutDone=1;saveProf();UI.tut=null;tutDraw();banner(t('tutDoneB'),'good');if(first){addStat('xp',200);toast(t('tutReward'),'prop',5000);}}
+function tutAsk(){const p=UI.prof;if(p.tutAsk||p.games>0||UI.screen!=='menu')return;p.tutAsk=1;saveProf();
+  const d=toast(`<span><b>🎓 ${t('tutAskT')}</b><br>${t('tutAskD')}</span><button class="btn sm ok" data-a="tutStart">${t('tutYes')}</button><button class="btn sm" data-a="tutNo">${t('tutNo')}</button>`,'prop',0);}
 function hintStep(){
+  if(UI.tut)return tutTick();
   const g=G,me=g.nations[g.human],now=performance.now();if(UI.prof.games>=3||UI.hintSticky||UI.hintI>=HINTS.length)return;
   if(UI.hintShown){if(now-UI.hintT>9000){hint(null);UI.hintShown=false;UI.hintI++;UI.hintT=now;}return;}
   if(now-UI.hintT>2500&&HINTS[UI.hintI][1](g,me)){hint(t(HINTS[UI.hintI][0]));UI.hintShown=true;UI.hintT=now;}
@@ -1117,7 +1143,7 @@ function act(a){
   switch(k){
     case'quick':renderQuick();show('help');break;case'go':startMatch({});break;case'goQ':startMatch({quick:true});break;case'cfm':placeAt(UI.pend);break;case'cfx':setMode(null);break;case'again':if(NET.on)return toMenu();startMatch({same:true});break;
     case'online':renderNet();show('net');break;case'joinR':netJoin(v);break;case'rematch':netRematch();break;case'lobbyBack':renderLobby();show('net');break;case'pub':p.pub=v==='1';if(NET.on&&NET.host){NET.pub=p.pub;if(NET.pub)regSend();else regUnreg();}renderSetup();break;case'hostRoom':netHost();break;case'join':netJoin(($('#inCode')||{}).value);break;case'netStart':hostStart();break;case'leave':netClose();renderMenu();show('menu');break;case'daily':renderDaily();show('help');break;case'dailyGo':if(p.dailyDone===dayKey()){renderDaily();break;}startMatch({daily:true});break;
-    case'custom':UI.setupMode='solo';renderSetup();show('setup');break;case'hostSetup':UI.setupMode='host';renderSetup();show('setup');break;case'menu':renderMenu();show('menu');setTimeout(accHint,900);break;case'toMenu':toMenu();break;
+    case'custom':UI.setupMode='solo';renderSetup();show('setup');break;case'hostSetup':UI.setupMode='host';renderSetup();show('setup');break;case'menu':renderMenu();show('menu');setTimeout(accHint,900);setTimeout(tutAsk,700);break;case'toMenu':toMenu();break;
     case'how':UI.helpBack=UI.screen;renderHelp();show('help');break;case'helpBack':show(UI.helpBack==='pause'?'pause':'menu');break;
     case'lang':p.lang=UI.lang=v||(UI.lang==='ar'?'en':'ar');applyMode();if(G&&!G.o.demo)buildHud();renderSettings();break;
     case'snd':p.sound=!p.sound;applyVol();UI.screen==='pause'?renderPause():renderMenu();break;case'mus':p.music=!p.music;applyVol();UI.screen==='pause'?renderPause():renderMenu();break;
@@ -1162,7 +1188,7 @@ function act(a){
       if(v==='gold')me2.gold+=1e5;else if(v==='troops')me2.troops+=1e5;else if(v==='era')me2.era=4;else if(v==='build'||v==='msl')C[v]=!C[v];
       else if(v==='win'&&!g.over){g.over={w:me2.id,win:true,why:'dom'};g.ev.push({t:'over',win:true,w:me2.id});show(null);}
       if(v!=='win'){renderPause();toast('🛠️ '+t('admDone'),'prop',1500);}break;}
-    case'admTab':UI.admTab=v;if(v==='poll')admPoll();if(v==='bw')admBw();renderAdmin();break;case'pollV':pollVote(v);break;case'lbP':renderLbProfile(v);break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
+    case'admTab':UI.admTab=v;if(v==='poll')admPoll();if(v==='bw')admBw();renderAdmin();break;case'pollV':pollVote(v);break;case'tutStart':for(const d of document.querySelectorAll('.ts'))d.remove();startMatch({tut:true});break;case'tutNo':for(const d of document.querySelectorAll('.ts'))d.remove();break;case'tutN':tutGo(UI.tut?UI.tut.i+1:0);break;case'tutX':UI.tut=null;tutDraw();break;case'lbP':renderLbProfile(v);break;case'lbBack':renderLB();break;case'bwAdd':admBwAdd();break;case'bwDel':admBwDel(v);break;case'admBad':UI.admBad=v==='1';renderAdmin();break;
     case'admin':openAdmin();break;case'admSt':admStats();renderAdmin();break;
     case'admGive':admGive();break;case'admDel':admDel(v);break;case'lbDel':admLbDel(v);break;case'admMe':admMe();break;case'admMsg':admMsg();break;
     case'closeCard':closeCard();break;
