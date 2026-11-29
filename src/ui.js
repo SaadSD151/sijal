@@ -1383,7 +1383,7 @@ function act(a){
     case'sea':closeCard();setMode('s:'+v);break;
     case'goatk':{const q=g.attacks.find(q=>q.id===+v),D=q&&q.d?g.nations[q.d]:null;if(D)lookAt(D.cx,D.cy,Math.max(cam.tz,4));else if(q)lookAt(q.ox,q.oy,Math.max(cam.tz,4));break;}
     case'annex':{const n=g.nations[+v];if(n&&n.cap)send({k:'atk',i:n.cap.i,r:UI.ratio});break;}
-    case'ally':send({k:'ally',d:+v});break;case'break':send({k:'break',d:+v});break;case'peace':send({k:'peace',d:+v});break;
+    case'ally':send({k:'ally',d:+v});break;case'break':{const n=g.nations[+v],d=toast(`<span><b>⚠️ ${t('brkT',esc(natName(n)))}</b><br>${t('brkD',Math.round((1-.4)*100),60)}</span><button class="btn sm warn" data-a="breakGo:${v}">${t('brkYes')}</button><button class="btn sm" data-a="tsX">${t('brkNo')}</button>`,'bad',0);break;}case'breakGo':for(const d of document.querySelectorAll('.ts'))if(/breakGo/.test(d.innerHTML))d.remove();send({k:'break',d:+v});break;case'tsX':for(const d of document.querySelectorAll('.ts'))if(/tsX/.test(d.innerHTML))d.remove();break;case'peace':send({k:'peace',d:+v});break;
     case'gift':if(me.gold<10)return err('gold');send({k:'gift',d:+v,amt:UI.cardGift});break;
     case'arms':send({k:'arms',d:+v});break;case'armsPick':UI.armsPick=+v;closeCard();hint(t('armsPickHint',natName(g.nations[+v])),true);break;
     case'find':{const n=g.nations[+v];if(n.cap)lookAt(n.cap.x,n.cap.y,Math.max(cam.tz,5));if(UI.mob)closeCard();break;}
@@ -1415,7 +1415,7 @@ function handleEvents(){
       case'allyRenew':if(e.a===me||e.b===me){const P=N[e.a===me?e.b:e.a];feed(t('m_allyRenew',nmh(P)),'good');UI.cardKey='';}break;
       case'allyEnd':if(e.a===me||e.b===me){const P=N[e.a===me?e.b:e.a];for(const d of document.querySelectorAll('.ts[data-ally="'+P.id+'"]'))d.remove();feed(t('m_allyEnd',nmh(P)),'warn');UI.cardKey='';}break;
       case'ally':if(e.a===me||e.b===me){feed(t('m_ally',nmh(N[e.a]),nmh(N[e.b])),'good');sfx('city');sayLine(N[e.a===me?e.b:e.a],'ally');UI.cardKey='';}break;
-      case'betray':if(e.a===me||e.b===me){feed(t('m_betray',nmh(N[e.a]),nmh(N[e.b])),'bad');if(e.b===me)sfx('alert');UI.cardKey='';}break;
+      case'betray':if(e.a===me)banner(t('m_traitor'),'bad');if(e.a===me||e.b===me){feed(t('m_betray',nmh(N[e.a]),nmh(N[e.b])),'bad');if(e.b===me)sfx('alert');UI.cardKey='';}break;
       case'armyUp':if(e.a===me){UI.armyFx=e.k;sfx('era');renderArmy();const M=N[me];UI.armyK=M.era+'|'+JSON.stringify(M.up);UI.armyHold=performance.now()+900;}break;
       case'repair':if(e.a===me){addFx('ring',e.s.x,e.s.y,{r:5,col:'#7ee08a',dur:800});feed(t('m_fixed',cn),'good');}break;
       case'cityHit':addFx('ring',e.s.x,e.s.y,{r:4,col:'#b9b0a6',dur:900});if(e.d===me)feed(t('m_cityRuinYou',cn),'bad');else if(e.a===me)feed(t('m_cityRuin',cn),'good');break;
