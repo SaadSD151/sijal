@@ -845,6 +845,18 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 @keyframes pbgflame{0%{transform:scaleY(.85) scaleX(1);opacity:.75}100%{transform:scaleY(1.12) scaleX(1.03);opacity:1}}
 .shpf{height:auto!important;flex-direction:column;gap:4px;padding:12px 6px;border-radius:12px;border:1px solid;width:100%}.shpf b{font-size:13px}
 @media (prefers-reduced-motion:reduce){.pbg::before,.pbg::after{animation:none}}
+/* calmer premium backgrounds: soft drifting light and a slow shimmer instead of spinning rays */
+.pbg-emperor{background:linear-gradient(160deg,#3a2808 0%,#1c1305 55%,#2e1f06 100%)!important;box-shadow:0 0 18px rgba(241,207,110,.25),inset 0 0 0 1px rgba(255,230,160,.12)!important;animation:pbgglow 4s ease-in-out infinite}
+.pbg-emperor::before{top:-20%;right:-20%;bottom:-20%;left:-20%;background:radial-gradient(40% 35% at 30% 30%,rgba(255,210,110,.28),transparent 70%),radial-gradient(35% 30% at 75% 70%,rgba(255,190,80,.2),transparent 70%);animation:pbgdrift 14s ease-in-out infinite alternate}
+.pbg-emperor::after{top:0;right:0;bottom:0;left:0;background:linear-gradient(115deg,transparent 35%,rgba(255,244,210,.13) 48%,rgba(255,244,210,.2) 50%,rgba(255,244,210,.13) 52%,transparent 65%);background-size:250% 100%;animation:pbgshine 7s ease-in-out infinite}
+.pbg-shadow{background:linear-gradient(160deg,#1e0f36 0%,#0c0618 55%,#190b2c 100%)!important;box-shadow:0 0 18px rgba(180,108,255,.28),inset 0 0 0 1px rgba(210,170,255,.12)!important;animation:pbgglow2 4s ease-in-out infinite}
+.pbg-shadow::before{top:-20%;right:-20%;bottom:-20%;left:-20%;background:radial-gradient(40% 35% at 70% 25%,rgba(170,90,255,.26),transparent 70%),radial-gradient(35% 30% at 25% 75%,rgba(120,60,220,.22),transparent 70%);animation:pbgdrift 16s ease-in-out infinite alternate-reverse}
+.pbg-shadow::after{left:0;right:0;bottom:0;height:60%;background:linear-gradient(0deg,rgba(150,80,240,.16),transparent);transform-origin:50% 100%;animation:pbgmist 6s ease-in-out infinite alternate}
+@keyframes pbgdrift{0%{transform:translate(-4%,-3%) scale(1)}100%{transform:translate(4%,3%) scale(1.08)}}
+@keyframes pbgshine{0%,35%{background-position:120% 0}75%,100%{background-position:-20% 0}}
+@keyframes pbgmist{0%{opacity:.6;transform:scaleY(.9)}100%{opacity:1;transform:scaleY(1.05)}}
+@keyframes pbgglow{0%,100%{border-color:rgba(241,207,110,.7)}50%{border-color:#ffe7a0}}
+@keyframes pbgglow2{0%,100%{border-color:rgba(180,108,255,.7)}50%{border-color:#d9b8ff}}
 
 @supports not (inset-inline-start:0){#lb{left:var(--g)}
 #mini{left:var(--g)}
