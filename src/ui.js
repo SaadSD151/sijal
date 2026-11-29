@@ -1053,7 +1053,7 @@ function tutDraw(){let d=$('#tut'),bl=$('#tutblock');const T=UI.tut;if(!T){if(d)
   // steps that only explain lock the map (no taps or drags) until Next is pressed
   if(!act&&k!=='fac'){if(!bl){bl=document.createElement('div');bl.id='tutblock';$('#app').appendChild(bl);for(const ev of['pointerdown','pointermove','pointerup','wheel','touchstart','touchmove','click','dblclick','contextmenu'])bl.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();},{passive:false});}}else if(bl)bl.remove();
   d.innerHTML=`<div class="tuh"><b>🎓 ${t('tutT')}</b><span>${T.i+1} / ${TUT.length}</span><button data-a="tutX" aria-label="${t('tutSkip')}">✕</button></div><div class="tub"><i style="width:${Math.round((T.i+1)/TUT.length*100)}%"></i></div>
-    <h4>${t('tu_'+k+'T')}</h4><p>${t('tu_'+k)}</p>${act?`<p class="tuw">👉 ${t('tutDo')}</p>`:''}
+    <h4>${t('tu_'+k+'T')}</h4><p>${t('tu_'+k)}</p>${k==='card'&&!UI.mob?`<p class="tupc">🖱️ ${t('tu_cardPc')}</p>`:''}${act?`<p class="tuw">👉 ${t('tutDo')}</p>`:''}
     <div class="row tur">${T.i>0?`<button class="btn sm" data-a="tutB">◀ ${t('tutBack')}</button>`:''}${act?`<button class="btn sm" data-a="tutN">${t('tutSkipStep')}</button>`:`<button class="btn sm ok" data-a="tutN">${T.i===TUT.length-1?t('tutEnd'):t('tutNext')}</button>`}</div>`;
   tutHL(st.hl);if(typeof renderFac==='function')renderFac();}
 function tutGo(i){const g=G,me=g&&g.nations[g.human],T=UI.tut;if(!T)return;if(i>=TUT.length)return tutFinish();T.i=i;const st=TUT[i];if(st.go&&me)st.go(g,me);tutDraw();sfx('coin');}
