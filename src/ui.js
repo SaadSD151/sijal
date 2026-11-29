@@ -1626,7 +1626,7 @@ function frame(ts){
   else if(!UI.screen){const K=UI.keys,s=dt*.55/cam.z;if(K.a||K.arrowleft)cam.tx-=s;if(K.d||K.arrowright)cam.tx+=s;if(K.w||K.arrowup)cam.ty-=s;if(K.s||K.arrowdown)cam.ty+=s;}
   if(!g.started&&!g.o.mp&&!g.o.demo&&UI.phase==='spawn'&&!UI.screen&&ts>(UI.hopAt||0)){UI.hopAt=ts+1000;applyCmd(g.human,{k:'hop'});}
   if(g.started&&!g.over&&!g.o.mp&&(g.o.demo||(!UI.paused&&!UI.screen))){acc+=dt*(g.o.demo?2:UI.speed);let n=0;while(acc>=100&&n<10){tick(g);acc-=100;n++;}if(n===10)acc=0;}
-  handleEvents();if(!(UI.mob&&g.N>600000&&!g.o.demo)||ts-(UI.lastDraw||0)>=30){UI.lastDraw=ts;draw(g,dt,ts);}
+  handleEvents();draw(g,dt,ts);
   if(ts-UI.lastHud>250){UI.lastHud=ts;hudUpdate();const m=$('#mini');if(m&&!UI.mob&&!g.o.demo&&!UI.screen)drawMini(g,m);}
   if(UI.screen==='end')repStep(dt);
 }
