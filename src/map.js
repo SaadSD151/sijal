@@ -1,12 +1,18 @@
 // ── SIJAL · procedural world generation (pure data, no DOM) ──
 // a generator, so the loading screen can show real progress between steps; genMap runs it straight through
 function genMap(o){const it=genMapSteps(o);let r=it.next();while(!r.done)r=it.next();return r.value;}
+// the real world's dry and wet belts, as [lat from, lat to, lon from, lon to] (deserts, and thick forests)
+const WDRY=[[15,32,-17,35],[12,32,35,60],[24,38,55,72],[24,29,69,75],[37,46,52,66],[36,46,75,112],[-32,-19,115,142],[-28,-17,12,24],[-28,-16,-71,-68],[25,37,-117,-103],[-50,-40,-71,-65]],
+  WWET=[[-15,5,-75,-45],[-8,5,10,30],[-8,22,95,150],[50,63,-130,-60],[52,64,20,140]];
 function* genMapSteps(o){
   // real-world maps have one fixed size, whatever size was picked
   // (o.thumb: a small preview of a real map, keeping its shape)
   const RT=typeof REAL_MAPS!=='undefined'&&REAL_MAPS[o.type];let RM=null;
   if(RT&&o.thumb){const A=realMask(o.type),w=o.w,h=o.h;RM=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)RM[y*w+x]=A[((y+.5)*RT.H/h|0)*RT.W+((x+.5)*RT.W/w|0)];}
   else if(RT){RM=realMask(o.type);o.w=RT.W;o.h=RT.H;}
+  // real heights where we have them (the world map): metres at a tile, smoothed from the coarse grid
+  const RE=RT&&typeof realElev==='function'?realElev(o.type):null,mAt=(x,y)=>{const fx=Math.max(0,(x+.5)/o.w*RE.W-.5),fy=Math.max(0,(y+.5)/o.h*RE.H-.5),x0=Math.min(RE.W-1,fx|0),y0=Math.min(RE.H-1,fy|0),x1=Math.min(RE.W-1,x0+1),y1=Math.min(RE.H-1,y0+1),tx=fx-x0,ty=fy-y0,b=v=>v>=128?(v-128)*50:-(127-v)*50,a=RE.a,W0=RE.W;
+    return(b(a[y0*W0+x0])*(1-tx)+b(a[y0*W0+x1])*tx)*(1-ty)+(b(a[y1*W0+x0])*(1-tx)+b(a[y1*W0+x1])*tx)*ty;};
   // real map: how far each land tile is from the sea, so the ground rises inland and rivers run down to the coast
   const RD=RM?new Uint8Array(RM.length).fill(255):null,SD=RM?new Uint8Array(RM.length).fill(255):null;if(RM){const W0=o.w,q0=new Int32Array(RM.length);let h0=0,t0=0;for(let i=0;i<RM.length;i++)if(!RM[i]){RD[i]=0;q0[t0++]=i;}
     while(h0<t0){const c=q0[h0++],d=RD[c]+1,x=c%W0;if(d>80)continue;for(const n of[x>0?c-1:-1,x<W0-1?c+1:-1,c-W0,c+W0])if(n>=0&&n<RM.length&&RD[n]>d){RD[n]=d;q0[t0++]=n;}}
@@ -26,6 +32,8 @@ function* genMapSteps(o){
     else if(T==='shores')e=e*.95+(.5-rc)*.35;else if(T==='crescent')e=e*.6+(.26-Math.abs(hyp(cx+.35,cy*.9)-.78))*1.3;
     else if(T==='straits')e=e*.8-bump(ny-.34,.0032)*.8-bump(ny-.67,.0032)*.8;else if(T==='lakes')e=e*.9+(.6-rc)*.3;
     // real map: land and sea come from the real coastline; the noise only shapes hills, mountains and shallow water
+    if(RM&&RE){let m=mAt(x,y);const la=RT.lat[1]-(y+.5)/H*(RT.lat[1]-RT.lat[0]);if(RM[i]){if(Math.abs(la)>60)m=Math.min(m,400);elev[i]=.004+Math.max(0,m)/5000+(e+.6)*.012;}else elev[i]=m<0?Math.min(-.001,m/5000):-.02;
+      moist[i]=fb2(u*3+40,v*3+17,4);if(x===W-1&&y%Math.max(1,(H/10)|0)===0)yield .62*y/H;continue;}
     if(RM){elev[i]=RM[i]?.004+(e+.6)*.3+Math.min(RD[i],80)*.006*(o.thumb?RT.W/W:1):-.02-Math.min(SD[i],40)*.012*(o.thumb?RT.W/W:1)-Math.abs(e)*.04;moist[i]=fb2(u*3+40,v*3+17,4);if(x===W-1&&y%Math.max(1,(H/10)|0)===0)yield .62*y/H;continue;}
     if(T==='highlands')e=Math.abs(e)*1.25+fbm(u*6+3,v*6+9,4)*.25;else if(T==='flat')e*=.3;else if(T==='sandbox'){elev[i]=e;moist[i]=.05;if(x===W-1&&y%Math.max(1,(H/10)|0)===0)yield .62*y/H;continue;}
     elev[i]=T==='flat'||T==='highlands'?e:e-(1-smooth(0,.09,ed))*1.5;moist[i]=fb2(u*3+40,v*3+17,4);
@@ -36,7 +44,9 @@ function* genMapSteps(o){
   if(RM){let n=0;for(let i=0;i<N;i++)n+=RM[i];L0=Math.min(N-1,N-n);sea=0;}
   const LN=N-L0;
   // no-sea worlds: flat ground has no hills at all; highlands are half hills, a fifth peaks
-  const HQ=T==='flat'||T==='sandbox'?[2,2]:RT?[.84,.94]:T==='highlands'?[.55,.88]:[.74,.9],hHill=srt[Math.min(N-1,L0+Math.floor(LN*HQ[0]))]-sea+(T==='flat'||T==='sandbox'?1e9:0),hMnt=srt[Math.min(N-1,L0+Math.floor(LN*HQ[1]))]-sea+(T==='flat'||T==='sandbox'?1e9:0),hmax=srt[N-1]-sea;
+  let HQ=T==='flat'||T==='sandbox'?[2,2]:RT?[.84,.94]:T==='highlands'?[.55,.88]:[.74,.9],hHill=srt[Math.min(N-1,L0+Math.floor(LN*HQ[0]))]-sea+(T==='flat'||T==='sandbox'?1e9:0),hMnt=srt[Math.min(N-1,L0+Math.floor(LN*HQ[1]))]-sea+(T==='flat'||T==='sandbox'?1e9:0),hmax=srt[N-1]-sea;
+  // real heights: hills from about 800 m, mountains from about 2000 m
+  if(RE){hHill=.16;hMnt=.4;}
   for(let i=0;i<N;i++)elev[i]-=sea;
   yield .64;
   // remove specks & ponds, mark open water
@@ -56,7 +66,9 @@ function* genMapSteps(o){
     const e=elev[i];if(!land[i]){ter[i]=e>-.05?1:0;continue;}landN++;
     const u=x/H*SC,v=y/H*SC,m=moist[i];let temp=(y/H)*.9+.05+fb2(u*2+80,v*2+33,3)*.35-(e/hmax)*.2;
     // real map: snow toward the poles, deserts in the dry belts, green near the equator
-    if(RT){const al=Math.abs(RT.lat[1]-(y+.5)/H*(RT.lat[1]-RT.lat[0]))+fb2(u*2+80,v*2+33,3)*6;temp=al>58?.2:al>14&&al<33?.75:.45;}
+    if(RT){const al=Math.abs(RT.lat[1]-(y+.5)/H*(RT.lat[1]-RT.lat[0]))+fb2(u*2+80,v*2+33,3)*6;temp=al>(RE?63:58)?.2:al>14&&al<33?.75:.45;}
+    if(RE){const la=RT.lat[1]-(y+.5)/H*(RT.lat[1]-RT.lat[0]),lo=RT.lon[0]+(x+.5)/W*(RT.lon[1]-RT.lon[0]),jl=fb2(u*4+80,v*4+33,4)*10,jo=fb2(u*4+11,v*4+71,4)*12,inB=b=>la+jl>=b[0]&&la+jl<=b[1]&&lo+jo>=b[2]&&lo+jo<=b[3];
+      ter[i]=e>=hMnt?6:temp<.26?7:WDRY.some(inB)?4:e>=hHill?5:WWET.some(inB)||m>.12?3:2;continue;}
     ter[i]=T==='sandbox'?2:e>=hMnt?6:e>=hHill?5:temp<.26?7:(temp>.6&&(m<.03||RT&&m<.35))?4:m>.07?3:2;
   }
   yield .74;
@@ -75,7 +87,7 @@ function* genMapSteps(o){
     while(qh<qt){const c=q[qh++],x=c%W;for(const n of[x>0?c-1:-1,x<W-1?c+1:-1,c>=W?c-W:-1,c<N-W?c+W:-1])if(n>=0&&land[n]&&!lid[n]){lid[n]=nl;q[qt++]=n;}}}
   yield .84;
   // rivers: steepest descent from the highlands to the sea
-  const riv=new Uint8Array(N),rivers=[],want=T==='flat'||T==='sandbox'?0:T==='highlands'?Math.min(40,Math.round(landN/2500)+6):Math.round(landN/2000)+2,noSea=T==='flat'||T==='highlands'||T==='sandbox';
+  const riv=new Uint8Array(N),rivers=[],want=T==='flat'||T==='sandbox'?0:RE?Math.min(140,Math.round(landN/4000)):T==='highlands'?Math.min(40,Math.round(landN/2500)+6):Math.round(landN/2000)+2,noSea=T==='flat'||T==='highlands'||T==='sandbox';
   for(let t=0;t<want*10&&rivers.length<want;t++){
     let i=-1;for(let k=0;k<50;k++){const j=(rng()*N)|0;if(land[j]&&elev[j]>hHill*.85&&!riv[j]){i=j;break;}}if(i<0)continue;
     const path=[i],seen=new Set([i]);let ok=false;
@@ -91,7 +103,7 @@ function* genMapSteps(o){
   if(T!=='flat'&&T!=='sandbox'&&landN){let sv=0;for(let i=0;i<N;i++)if(land[i])sv+=val[i];const k=.9*landN/sv;if(sv>0)for(let i=0;i<N;i++)if(land[i])val[i]*=k;}
   yield .92;
   // neutral cities
-  const cities=[],used=new Set(),nc=T==='sandbox'?0:clamp(Math.round(landN/1700),5,Math.min(280,Math.round(60*SC*SC)));
+  const cities=[],used=new Set(),nc=T==='sandbox'?0:clamp(Math.round(landN/1700),5,Math.min(280,Math.round(60*Math.max(SC*SC,N/180000))));
   for(let t=0;t<nc*120&&cities.length<nc;t++){
     const x=4+(rng()*(W-8))|0,y=4+(rng()*(H-8))|0,i=y*W+x,tt=ter[i];if(tt<2||tt===6)continue;
     if(rng()>(cd[i]<=2?.5:0)+(riv[i]?.4:0)+T_VAL[tt]*.5+.12)continue;

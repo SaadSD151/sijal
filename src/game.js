@@ -35,8 +35,9 @@ function setupNations(g){
   if(o.players){o.players.forEach((p,i)=>{const n=addNation(g,{human:true,fac:FAC[p.fac]?p.fac:'hawks',color:PAL[i%PAL.length],nameIdx:-1});n.pname=String(p.name||'').slice(0,18)||'P'+(i+1);n.pat=PATS.includes(p.pat)?p.pat:'';n.bld=BLDS.includes(p.bld)?p.bld:'';n.badge=!!p.badge;n.pass=!!p.pass;if(LUXK.includes(p.lux)){n.lux=p.lux;n.pat=LUX[p.lux].pat;n.bld=LUX[p.lux].bld;}});g.human=(o.me|0)+1;}
   else if(!o.demo){const n=addNation(g,{human:true,fac:o.faction||'hawks',color:FAC[o.faction||'hawks'].c,nameIdx:-1}),k=o.skin||{};n.pat=PATS.includes(k.pat)?k.pat:'';n.bld=BLDS.includes(k.bld)?k.bld:'';n.badge=!!k.badge;n.pass=!!k.pass;if(LUXK.includes(k.lux)){n.lux=k.lux;n.pat=LUX[k.lux].pat;n.bld=LUX[k.lux].bld;}}
   const pc=o.demo||o.players?null:FAC[o.faction||'hawks'].c,pal=shuffle(PAL.filter((c,i)=>o.players?i>=o.players.length||o.players.length>=PAL.length:!pc||Math.abs(c[0]-pc[0])+Math.abs(c[1]-pc[1])+Math.abs(c[2]-pc[2])>90),rng);
+  const hl=REAL_HOMES[o.type]?shuffle(REAL_HOMES[o.type].slice(),rng):null;
   for(let b=0;b<o.bots;b++){
-    const n=addNation(g,{fac:FKEYS[(rng()*FKEYS.length)|0],pers:PKEYS[(rng()*PKEYS.length)|0],color:b<pal.length?pal[b]:pal[b%pal.length].map(v=>clamp(v+((rng()*90)|0)-45,30,240)),nameIdx:b<idx.length?idx[b]:1000+xi[b-idx.length]}),i=pickSpawn(g);
+    const n=addNation(g,{fac:FKEYS[(rng()*FKEYS.length)|0],pers:PKEYS[(rng()*PKEYS.length)|0],color:b<pal.length?pal[b]:pal[b%pal.length].map(v=>clamp(v+((rng()*90)|0)-45,30,240)),nameIdx:b<idx.length?idx[b]:1000+xi[b-idx.length]}),RH=REAL_HOMES[o.type],hs=RH&&b<RH.length*2?homeSpot(g,b,hl):-1,i=hs>=0?hs:pickSpawn(g);
     if(i<0){n.alive=false;continue;}spawn(g,n,i);
   }
   // minor tribes: weak villages scattered over the map, easy prey for whoever reaches them first
@@ -70,6 +71,17 @@ function spawnHop(g){if(g.started)return;const W=g.W,H=g.H,rng=g.rng,R=Math.max(
     setOwner(g,to,n.id);for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const X=s.x+dx,Y=s.y+dy;if(X<0||Y<0||X>=W||Y>=H||dx*dx+dy*dy>50)continue;const j=Y*W+X;if(g.M.ter[j]>1&&!g.owner[j]&&!g.structAt[j])setOwner(g,j,n.id);}
     for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){const X=ox+dx,Y=oy+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(g.owner[j]===n.id&&(X-s.x)**2+(Y-s.y)**2>50)setOwner(g,j,0);}}
 }
+// real maps: big realms start near real cities (lat, lon), then move around them until the battle starts
+const REAL_HOMES={world:[[61.2,-149.9],[49.3,-123.1],[47.6,-122.3],[37.8,-122.4],[34.1,-118.2],[33.4,-112.1],[39.7,-105],[32.8,-96.8],[29.8,-95.4],[41.9,-87.6],[33.7,-84.4],[25.8,-80.2],[40.7,-74],[43.7,-79.4],[45.5,-73.6],[49.9,-97.1],[51,-114.1],[19.4,-99.1],[25.7,-100.3],[14.6,-90.5],[23.1,-82.4],[9,-79.5],[62.5,-114.4],[64.2,-51.7],
+[4.7,-74.1],[10.5,-66.9],[-0.2,-78.5],[-12,-77],[-3.1,-60],[-1.5,-48.5],[-8,-34.9],[-15.8,-47.9],[-22.9,-43.2],[-23.5,-46.6],[-16.5,-68.1],[-33.4,-70.6],[-34.6,-58.4],[-25.3,-57.6],[-45,-69],
+[64.1,-21.9],[53.3,-6.3],[51.5,-0.1],[48.9,2.4],[40.4,-3.7],[38.7,-9.1],[41.9,12.5],[52.5,13.4],[52.2,21],[59.3,18.1],[59.9,10.8],[60.2,24.9],[50.5,30.5],[55.8,37.6],[38,23.7],[44.4,26.1],[48.2,16.4],
+[41,29],[39.9,32.9],[24.7,46.7],[21.5,39.2],[30,31.2],[33.3,44.4],[35.7,51.4],[33.5,36.3],[23.6,58.4],[15.4,44.2],[25.2,55.3],[29.4,48],[31.9,35.9],
+[33.6,-7.6],[36.8,3],[36.8,10.2],[32.9,13.2],[15.6,32.5],[9,38.7],[-1.3,36.8],[2,45.3],[6.5,3.4],[14.7,-17.5],[12.6,-8],[5.6,-0.2],[-4.3,15.3],[-8.8,13.2],[-6.8,39.3],[-15.4,28.3],[-26.2,28],[-33.9,18.4],[-18.9,47.5],[13.5,2.1],[12.1,15],[16.8,-3],
+[24.9,67],[28.6,77.2],[19.1,72.9],[22.6,88.4],[13.1,80.3],[34.5,69.2],[41.3,69.3],[43.2,76.9],[55,82.9],[56.8,60.6],[52.3,104.3],[62,129.7],[43.1,131.9],[39.9,116.4],[31.2,121.5],[30.7,104.1],[23.1,113.3],[43.8,87.6],[29.7,91.1],[47.9,106.9],[37.6,127],[35.7,139.7],[34.7,135.5],[25,121.5],[14.6,121],[21,105.8],[13.8,100.5],[16.8,96.2],[23.8,90.4],[3.1,101.7],[-6.2,106.8],[0.5,114],[-6,145],[59.6,150.8],[53,158.6],[69.3,88.2],
+[-31.9,115.9],[-12.5,130.8],[-23.7,133.9],[-27.5,153],[-33.9,151.2],[-37.8,145],[-36.8,174.8],[-43.5,172.6]]};
+function homeSpot(g,b,list){const M=REAL_MAPS[g.o.type],W=g.W,H=g.H,[la,lo]=list[b%list.length],L=lo<M.lon[0]?lo+360:lo,cx=Math.round((L-M.lon[0])/(M.lon[1]-M.lon[0])*W),cy=Math.round((M.lat[1]-la)/(M.lat[1]-M.lat[0])*H);
+  for(let r=0;r<=24;r++)for(let t=0;t<12+r*4;t++){const x=cx+((g.rng()*2-1)*r|0),y=cy+((g.rng()*2-1)*r|0);if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(!canSpawn(g,i))continue;
+    let ok=true;for(const n of g.nations)if(n&&n.cap&&(n.cap.x-x)**2+(n.cap.y-y)**2<100){ok=false;break;}if(ok)return i;}return -1;}
 function canSpawn(g,i){
   const M=g.M;if(i<0||M.ter[i]<2||M.ter[i]===6||g.owner[i]||g.structAt[i])return false;
   const x=i%g.W,y=(i/g.W)|0;
