@@ -106,7 +106,7 @@ function musicTick(){return;
 }
 
 // ── screens ──
-function show(name){if(name)radClose();if(name!=='menu'){const h=document.getElementById('acchint');if(h)h.remove();}
+function show(name){if(name)radClose();{const ap=document.getElementById('app');if(ap)ap.classList.toggle('scropen',!!name);}if(name!=='menu'){const h=document.getElementById('acchint');if(h)h.remove();}
   UI.screen=name;for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==name;
   $('#hud').hidden=!(G&&!G.o.demo&&(!name||name==='pause'));
 }

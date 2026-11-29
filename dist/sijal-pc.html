@@ -944,6 +944,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 #fpick{z-index:8!important}
 .tutnudge{animation:tutnudge .4s ease}@keyframes tutnudge{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .mob #tut.tutnudge{animation:tutnudge2 .4s ease}@keyframes tutnudge2{25%{margin-left:-6px}75%{margin-left:6px}}
+#app.scropen #tut,#app.scropen #tutblock{display:none!important}
 
 @supports not (inset-inline-start:0){#lb{left:var(--g)}
 #mini{left:var(--g)}
@@ -984,7 +985,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 </div>
 <script>
 window.SIJAL_MODE='pc';(function(){"use strict";
-const BUILD_ID='ea170e8144';
+const BUILD_ID='1871deec29';
 // ── SIJAL · core: constants, utilities, shared data ──
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
@@ -3416,7 +3417,7 @@ function musicTick(){return;
 }
 
 // ── screens ──
-function show(name){if(name)radClose();if(name!=='menu'){const h=document.getElementById('acchint');if(h)h.remove();}
+function show(name){if(name)radClose();{const ap=document.getElementById('app');if(ap)ap.classList.toggle('scropen',!!name);}if(name!=='menu'){const h=document.getElementById('acchint');if(h)h.remove();}
   UI.screen=name;for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==name;
   $('#hud').hidden=!(G&&!G.o.demo&&(!name||name==='pause'));
 }
