@@ -217,7 +217,9 @@ function drawBadge(c,x,y,s,ts){
   const pulse=.55+.45*Math.sin(ts/420);c.save();if(R.q){c.shadowColor=`rgba(200,140,255,${.55+.4*pulse})`;c.shadowBlur=s*.9;}c.drawImage(g,x-s/2,y-s*.56,s,s*1.12);c.restore();
   if(R.q){const sx=x-s*.3+((ts/9)%(s*1.6))-s*.2;c.save();c.globalAlpha=.35*pulse;c.fillStyle='#fff';c.beginPath();c.arc(sx,y-s*.15,s*.09,0,7);c.fill();c.restore();}
 }
-function drawEmo(c,e,x,y,q,ts){
+// the canvas font and outline width are restored afterwards, so the realm names drawn next stay as they were
+function drawEmo(c,e,x,y,q,ts){c.save();drawEmo1(c,e,x,y,q,ts);c.restore();}
+function drawEmo1(c,e,x,y,q,ts){
   if(e!=='67'){c.font=`${q}px sans-serif`;c.fillText(e,x,y);return;}
   const b=Math.sin(ts/140)*q*.28;c.font=`900 ${q*.95}px ${FONT}`;c.lineWidth=Math.max(3,q*.16);c.strokeStyle='rgba(6,12,20,.9)';c.save();c.direction='ltr';txt(c,'67',x,y,'#ffd166');c.restore();
   c.font=`${q*.78}px sans-serif`;c.save();c.translate(x-q*1.05,y-b);c.scale(-1,1);c.fillText('🫴',0,0);c.restore();c.fillText('🫴',x+q*1.05,y+b);

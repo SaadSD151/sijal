@@ -48,6 +48,7 @@ const SFX={
   boom:()=>noise(.8,.42,900,60),nuke:()=>{noise(2.6,.7,520,30);tone(58,2.2,'sine',.4,.5);},
   alert:()=>{tone(740,.14,'square',.07);tone(554,.22,'square',.07,1,.16);},
   city:()=>[523,659,784].forEach((f,i)=>tone(f,.24,'triangle',.11,1,i*.09)),
+  cap:()=>tone(880,.07,'triangle',.06),
   era:()=>[392,523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.1,1,i*.08)),
   // one call per season: spring rises bright, summer blares, autumn falls warm, winter rings cold and low
   season0:()=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>{tone(f,.5,'triangle',.08,1,i*.11);tone(f*2,.3,'sine',.02,1,i*.11);}),
@@ -495,6 +496,7 @@ const canBuy=p=>{const n=p.passT==null?-1:p.passT;return n<0?(p.xp|0)>=PASS_AT:n
 const owns=(p,t,k)=>{const L=lvInfo(lifeXp(p)).lv;for(const e of LVSK)if(e[1]===t&&e[2]===k)return L>=e[0];const n=passTier(p);for(let j=0;j<n;j++)if(PASS[j][0]===t&&PASS[j][1]===k)return true;return false;};
 const hasPass=p=>UI.owner||(p.passT==null?-1:p.passT)>=0,hasBadge=p=>hasPass(p)&&!p.hideBadge;
 const BADGE='<span class="lgb" title="Season 0" aria-label="Season 0"></span>';
+function ownedSkins(p,ty){const n=passTier(p),L=lvInfo(lifeXp(p)).lv,o=PASS.slice(0,n).filter(e=>e[0]===ty).map(e=>e[1]);for(const e of LVSK)if(e[1]===ty&&L>=e[0])o.push(e[2]);return o;}
 function mySkin(){const p=UI.prof,k=p.skin||{};return{pat:k.pat&&owns(p,'pat',k.pat)?k.pat:'',bld:k.bld&&owns(p,'bld',k.bld)?k.bld:'',badge:hasBadge(p)?1:0,pass:hasPass(p)?1:0};}
 const SKP={};
 function skinPreview(t,k){
@@ -861,6 +863,11 @@ function hudUpdate(){
     if(!c){const d=k.d?g.nations[k.d]:null;c=document.createElement('div');c.className='ac pn';c.dataset.a='goatk:'+k.id;c.style.cursor='pointer';c.innerHTML=`<i style="background:${d?d.css:'#8a8d92'}"></i><span class="n"></span><b></b><button data-a="cancel:${k.id}" title="${t('retreat')}" aria-label="${t('retreat')}">✕</button>`;c.querySelector('.n').textContent=d?natName(d):t('neutral');ab.appendChild(c);UI.chips.set(k.id,c);}
     c.querySelector('b').textContent=fmt(k.troops);
   }
+  // fleets at sea, each with a recall button, and how many boats are free
+  for(const b of g.boats){if(b.a!==me.id||b.id==null)continue;const key='b'+b.id;seen.add(key);let c=UI.chips.get(key);
+    if(!c){const d=g.owner[b.ti]?g.nations[g.owner[b.ti]]:null;c=document.createElement('div');c.className='ac pn bt';c.innerHTML=`<i style="background:${d?d.css:'#8a8d92'}"></i><span class="n"></span><b></b><button data-a="cancelB:${b.id}" title="${t('retreat')}" aria-label="${t('retreat')}">✕</button>`;c.querySelector('.n').textContent='🚢 '+(d?natName(d):t('neutral'));ab.appendChild(c);UI.chips.set(key,c);}
+    c.querySelector('b').textContent=fmt(b.troops);}
+  {const sl=boatSlots(me),used=g.boats.filter(b=>b.a===me.id).length,key='bslots';if(me.cnt.port>0||used){seen.add(key);let c=UI.chips.get(key);if(!c){c=document.createElement('div');c.className='ac pn bslots';c.innerHTML='<span class="n"></span>';ab.appendChild(c);UI.chips.set(key,c);}c.querySelector('.n').textContent=t('boatsFree',Math.max(0,sl-used),sl);}}
   for(const[id,c]of UI.chips)if(!seen.has(id)){c.remove();UI.chips.delete(id);}
   // one-click annexation of fully encircled realms
   for(const n of g.nations){if(!n||n.id===me.id)continue;const ok=n.alive&&me.alive&&canAnnex(g,me.id,n.id);let c=UI.anx.get(n.id);
@@ -1180,7 +1187,7 @@ function act(a){
     case'gift':if(me.gold<10)return err('gold');send({k:'gift',d:+v,amt:UI.cardGift});break;
     case'arms':send({k:'arms',d:+v});break;
     case'find':{const n=g.nations[+v];if(n.cap)lookAt(n.cap.x,n.cap.y,Math.max(cam.tz,5));if(UI.mob)closeCard();break;}
-    case'cancel':send({k:'cancel',id:+v});break;
+    case'cancel':send({k:'cancel',id:+v});break;case'cancelB':send({k:'cancelB',id:+v});break;case'lobSkin':{const[ty,id]=v.split(':');lobbySkin(ty,id||'');break;}case'roomsRef':for(const c in PING)delete PING[c];LOBBY.ok=LOBBY.ok&&true;{const e=$('#rooms');if(e)e.innerHTML=`<p class="keys">${t('roomsWait')}</p>`;}regTick();setTimeout(regDraw,1500);sfx('coin');break;
     case'acc':case'rej':send({k,d:+v});for(const d of document.querySelectorAll('.ts[data-from="'+(+v)+'"]'))d.remove();break;
   }
   sfx('click');saveProf();
@@ -1199,10 +1206,10 @@ function handleEvents(){
       case'shot':addFx('shot',e.x,e.y,{tx:e.tx,ty:e.ty,dur:900});break;
       case'sunk':addFx('boom',e.x,e.y,{r:2.5,dur:700});if(e.a===me){feed(t('m_sunk'),'good');sfx('boom');}else if(e.d===me){feed(t('m_sunkYou'),'bad');sfx('boom');}break;
       case'cityFall':addFx('ring',e.s.x,e.s.y,{r:7+e.s.level,col:A?A.css:'#fff',dur:1300});
-        if(e.a===me){feed(t('m_cityYou',cn),'good');banner(cn);sfx('city');}else if(e.d===me){feed(t('m_cityLost',cn),'bad');if(!e.cap)banner(t('m_cityLost',cn),'bad');sfx('lose1');}break;
+        if(e.a===me){if(e.cap){feed(t('m_cityYou',cn),'good');banner(cn);sfx('city');}else sfx('cap');}else if(e.d===me){feed(t('m_cityLost',cn),'bad');if(!e.cap)banner(t('m_cityLost',cn),'bad');sfx('lose1');}break;
       case'cityJoin':if(e.a===me){feed(t('m_join',cn),'good');sfx('city');addFx('ring',e.s.x,e.s.y,{r:5,col:'#ffe9a8'});}break;
       case'capMoved':if(e.d===me){feed(t('m_capYou',cn),'bad');banner(t('m_capYou',cn),'bad');}else feed(t('m_capMoved',nmh(D),cn));break;
-      case'collapse':feed(t('m_collapse',nmh(D),nmh(A)),e.a===me?'good':'');if(e.a===me)sfx('win1');break;
+      case'collapse':{const K=g.nations.length,near=e.a===me||e.d===me||(g.nb&&(g.nb[me*K+e.d]>0||g.nb[me*K+e.a]>0));if(near)feed(t('m_collapse',nmh(D),nmh(A)),e.a===me?'good':'');if(e.a===me)sfx('win1');break;}
       case'allyWarn':if(e.a===me||e.b===me){const P=N[e.a===me?e.b:e.a],no=!P.human&&!P.allyRen[me];const d=no?toast(t('m_allyNo',nmh(P)),'bad',6000):toast(`<span>${t('m_allyWarn',nmh(P))}</span><button class="btn sm ok" data-a="renew:${P.id}:1">${t('renewY')}</button><button class="btn sm warn" data-a="renew:${P.id}:0">${t('renewN')}</button>`,'prop',0);if(d)d.dataset.ally=P.id;sfx('alert');}break;
       case'allyRenew':if(e.a===me||e.b===me){const P=N[e.a===me?e.b:e.a];feed(t('m_allyRenew',nmh(P)),'good');UI.cardKey='';}break;
       case'allyEnd':if(e.a===me||e.b===me){const P=N[e.a===me?e.b:e.a];for(const d of document.querySelectorAll('.ts[data-ally="'+P.id+'"]'))d.remove();feed(t('m_allyEnd',nmh(P)),'warn');UI.cardKey='';}break;
@@ -1306,6 +1313,8 @@ function bindInput(){
   // no browser menu over the map, the radial menu or the HUD during a match
   document.addEventListener('contextmenu',e=>{if(G&&!G.o.demo&&!UI.screen&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();});
   $('#app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a);});
+  // computer: pointing at a new building or weapon is enough to clear its 'new' mark
+  $('#app').addEventListener('pointerover',e=>{if(UI.mob||!UI.newSet||e.pointerType==='touch')return;const b=e.target.closest&&e.target.closest('.bb.nw');if(b&&UI.newSet.delete(b.id.slice(3)))newMarks();});
   $('#app').addEventListener('input',e=>{if(e.target.id==='inTribes'){UI.prof.tribes=clamp(+e.target.value|0,30,240);$('#tribesV').textContent=UI.prof.tribes;saveProf();return;}if(e.target.id==='inMaxP'){let v=clamp(+e.target.value|0,2,32);if(NET.on&&NET.host)v=Math.max(v,NET.players.length);UI.prof.maxP=v;e.target.value=v;$('#maxPV').textContent=v;saveProf();if(NET.on&&NET.host){regSend();if(UI.screen==='net')renderLobby();}}});
   $('#app').addEventListener('change',e=>{if(e.target.id==='auKeep'||e.target.id==='auMax'||e.target.id==='auRate'){const a=auCfg();a[{auKeep:'keep',auMax:'max',auRate:'rate'}[e.target.id]]=+e.target.value;saveProf();UI.auNext=0;auOpen();}});
   $('#app').addEventListener('input',e=>{if(e.target.id==='admQ'){UI.admQ=e.target.value;renderAdmin();const q=$('#admQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}return;}if(e.target.id==='inName'){UI.nameDraft=e.target.value.trim().slice(0,15);const ch=UI.nameDraft!==(UI.prof.name||'');const b=$('#nameSave'),u=$('#nameUndo');if(b)b.disabled=!ch;if(u)u.disabled=!ch;const m=$('#nameMsg');if(m)m.textContent='';}else if(e.target.id==='amtR'){amtSet(+e.target.value);}else if(e.target.id==='inRoom'){UI.prof.room=e.target.value.trim().slice(0,24);saveProf();if(NET.on&&NET.host)regSend();}else if(e.target.id==='volM'||e.target.id==='volS'){const k=e.target.id;UI.prof[k]=+e.target.value;UI.prof[k==='volM'?'music':'sound']=+e.target.value>0;$('#'+k+'v').textContent=e.target.value;applyVol();if(k==='volS')sfx('coin');saveProf();}else if(e.target.id==='inBots'){UI.prof.botsN=+e.target.value;$('#botsV').textContent=e.target.value;saveProf();}});

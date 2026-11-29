@@ -55,6 +55,8 @@ function applyCmd(pid,c){
     case'aid':if(D){r=sendAid(g,pid,c.d,+c.amt||0);if(mine&&r)err(r);}return;
     case'arms':if(D){const ok=callArms(g,pid,c.d);if(mine)feed(t(ok?'m_arms':'m_noAllies'));}return;
     case'cancel':{const q=g.attacks.find(q=>q.id===c.id&&q.a===pid);if(q)q.cancel=true;return;}
+    // calling a fleet back: the troops come home and the boat slot frees up
+    case'cancelB':{const j=g.boats.findIndex(b=>b.id===c.id&&b.a===pid);if(j>=0){n.troops+=g.boats[j].troops;g.boats.splice(j,1);}return;}
     case'acc':case'rej':{const j=g.proposals.findIndex(q=>q.from===c.d&&q.to===pid);if(j>=0){const q=g.proposals[j];g.proposals.splice(j,1);if(c.k==='acc'&&D){if(q.k==='peace'){if(atWar(g,c.d,pid))makePeace(g,c.d,pid);}else setAlly(g,c.d,pid);}else if(q.k==='peace')emit(g,'peaceRej',{a:pid,b:c.d,why:'no'});}return;}
   }
 }
@@ -112,6 +114,7 @@ function netHost(tries){
           if(d.t==='hi'&&d.v!==BUILD_ID)return k.send({t:'ver'});
           if(d.t==='ack'){k.ack=d.k;return;}
           if(d.t==='hi'){if(NET.ban&&NET.ban.has(String(d.name||'').slice(0,18)))return k.send({t:'kicked'});if(NET.started||pl.in||NET.players.length>=maxP())return k.send({t:'full'});pl.name=cleanName(String(d.name||'').slice(0,15))||'?';pl.fac=FAC[d.fac]?d.fac:'hawks';pl.pat=PATS.includes(d.pat)?d.pat:'';pl.bld=BLDS.includes(d.bld)?d.bld:'';pl.badge=d.badge?1:0;pl.pass=d.pass?1:0;pl.in=true;NET.players.push(pl);NET.conns.push(k);lobbyOut();regSend();}
+          else if(d.t==='skin'&&!NET.started&&pl.in){pl.pat=PATS.includes(d.pat)?d.pat:'';pl.bld=BLDS.includes(d.bld)?d.bld:'';}
           else if(d.t==='c'&&NET.started&&k.pid)NET.q.push([k.pid,d.c]);
           else if(d.t==='sum'&&NET.sums[d.k]!=null&&NET.sums[d.k]!==d.v&&!k.bad){k.bad=true;k.send({t:'desync'});toast(t('mpDesync'),'bad',5000);}};
         k.onClose=()=>{if(!pl.in)return;pl.in=false;if(NET.started){if(k.pid)NET.q.push([k.pid,{k:'drop'}]);}else{NET.players=NET.players.filter(x=>x!==pl);NET.conns=NET.conns.filter(x=>x!==k);lobbyOut();regSend();}};},
@@ -205,14 +208,19 @@ function renderNet(){
   $('#net').innerHTML=`<h2>${t('online')}</h2><p class="keys">${t('netNote')}</p>
   <div class="opts" style="grid-template-columns:minmax(0,1fr);width:min(420px,100%)"><label class="fld"><h3>${t('code')}</h3><input id="inCode" maxlength="5" value="${esc(UI.joinCode||'')}" placeholder="ABCDE" autocomplete="off" style="text-transform:uppercase;letter-spacing:.3em;text-align:center" dir="ltr"></label></div>
   <div class="row"><button class="btn" data-a="menu">${t('back')}</button><button class="btn" data-a="hostSetup">${t('hostRoom')}</button><button class="btn big" data-a="join">${t('join')}</button></div>
-  <p id="diag" class="keys diag"></p><h3>${t('rooms')}</h3><div id="rooms" class="rooms"></div>`;
+  <p id="diag" class="keys diag"></p><div class="rmh"><h3>${t('rooms')}</h3><button class="btn sm" data-a="roomsRef">🔄 ${t('roomsRef')}</button></div><div id="rooms" class="rooms"></div>`;
   regStart();regDraw();diagDraw();
 }
+// while waiting in a room: wear any skin you own; the host hears about it before the match starts
+function lobbySkins(){const p=UI.prof,k=p.skin||{},row=ty=>{const L=ownedSkins(p,ty);if(!L.length)return'';return`<div class="lsk"><small>${t(ty==='pat'?'bpPat':'bpBld')}</small><div>${['',...L].map(id=>`<button class="${(k[ty]||'')===id?'on':''}" data-a="lobSkin:${ty}:${id}">${id?`<img src="${skinPreview(ty,id)}" alt="">`:'✕'}</button>`).join('')}</div></div>`;};
+  const h=row('pat')+row('bld');return h?`<h3>🎨 ${t('lobSkin')}</h3>${h}`:'';}
+function lobbySkin(ty,id){const p=UI.prof;if(id&&!owns(p,ty,id))return;(p.skin||(p.skin={}))[ty]=id||'';saveProf();const s=mySkin();if(NET.host)Object.assign(NET.players[0],{pat:s.pat,bld:s.bld});else if(NET.up)NET.up.send({t:'skin',pat:s.pat,bld:s.bld});renderLobby();}
 function renderLobby(){
   const web=/^https?:/.test(location.protocol),link=web?location.href.split('#')[0]+'#'+NET.code:'';
   $('#net').innerHTML=`<h2>${esc(NET.host?roomName():NET.room||t('lobby'))}</h2>${NET.host?'':`<p class="keys">${t('pingHost')}: ${pingTag(NET.ping,'myPing')}</p>`}<div class="code" dir="ltr">${NET.code}</div>${link?`<p class="keys" style="user-select:text;-webkit-user-select:text" dir="ltr">${esc(link)}</p>`:''}
   <p class="keys">${t(NET.host?'lobbyHost':'lobbyWait')}</p>${NET.host?`<p class="keys"><b>${t(NET.pub?'roomPub':'roomPriv')}</b></p>`:''}<h3>${t('players',NET.players.length)} ${NET.host?'/ '+maxP():''}</h3>
   <div class="pls">${NET.players.map((p,i)=>`<div class="pl"><i style="background:rgb(${PAL[i%PAL.length]})"></i><b>${p.badge?BADGE:''}${esc(p.name)}</b><small>${i===0?t('hostTag'):''}</small>${NET.host&&i>0?`<button class="btn sm warn kick" data-a="kick:${i}">${t('kick')}</button>`:''}</div>`).join('')}</div>
+  ${lobbySkins()}
   <div class="row"><button class="btn" data-a="leave">${t('leave')}</button>${NET.host?`<button class="btn big" data-a="netStart">${t('startNet')}</button>`:''}</div>`;
 }
 setInterval(regTick,4000);

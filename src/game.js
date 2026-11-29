@@ -298,7 +298,7 @@ function launchBoat(g,a,ti,ratio){
   let c=0;for(const b of g.boats)if(b.a===a)c++;if(c>=boatSlots(A))return'maxb';
   const tr=Math.floor(A.troops*ratio);if(tr<200)return'few';
   const path=waterPath(g,a,ti);if(!path)return'nopath';
-  A.troops-=tr;const b={a,troops:tr,path,p:0,ti,spd:.5*(FAC[A.fac].boat||1)*(1+.15*(A.up?A.up.nav|0:0))};g.boats.push(b);emit(g,'boat',{a,d:o});return b;
+  A.troops-=tr;const b={id:++g.aid,a,troops:tr,path,p:0,ti,spd:.5*(FAC[A.fac].boat||1)*(1+.15*(A.up?A.up.nav|0:0))};g.boats.push(b);emit(g,'boat',{a,d:o});return b;
 }
 function landing(g,b){
   const i=b.ti,o=g.owner[i],A=g.nations[b.a],D=o?g.nations[o]:null,now=g.tick;
