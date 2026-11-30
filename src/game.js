@@ -679,34 +679,45 @@ function structPass(g){
 }
 function seasonTick(g){const s=Math.floor(g.tick/SEASON_LEN)%4;if(s!==g.season){g.season=s;const S=SEAS[s];g.sSpd=S.spd;g.sCost=S.cost;g.sGrow=S.grow;g.sGold=S.gold;emit(g,'season',{s});}}
 // centroids, bounding boxes, border lengths between every pair (index 0 = neutral)
-function statsPass(g){
+// statistics over the whole map (borders between realms, bounding boxes, label spots), worked out in slices of rows:
+// a sweep runs over 8 ticks so no single tick has to walk the whole map; the results replace the old ones at the end of the sweep
+const SWEEP=8;
+function statsPass(g){g.st=null;while(!statsStep(g));}
+function statsStep(g){
   const K=g.nations.length,W=g.W,H=g.H,own=g.owner,ter=g.M.ter,cd=g.M.coastD,ns=g.nations;
-  const nb=g.nb&&g.nb.length===K*K?g.nb.fill(0):(g.nb=new Int32Array(K*K)),sx=new Float64Array(K),sy=new Float64Array(K),ct=new Int32Array(K);
-  for(const n of ns)if(n){n.x0=W;n.y0=H;n.x1=0;n.y1=0;n.coast=0;n.bbOk=1;}
-  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
+  let S=g.st;if(!S||S.K!==K){S=g.st={K,y:0,nb:new Int32Array(K*K),sx:new Float64Array(K),sy:new Float64Array(K),ct:new Int32Array(K),x0:new Int32Array(K).fill(W),y0:new Int32Array(K).fill(H),x1:new Int32Array(K),y1:new Int32Array(K),co:new Int32Array(K),
+    ids:g.splitIds||new Map(),hist:null};S.hist=[...S.ids.keys()].map(()=>new Map());}
+  const C=32,cw=Math.ceil(W/C),rows=Math.ceil(H/SWEEP),y1=Math.min(H,S.y+rows),nb=S.nb;
+  for(let y=S.y,i=S.y*W;y<y1;y++)for(let x=0;x<W;x++,i++){
     if(ter[i]<2)continue;const o=own[i];
-    if(o){const n=ns[o];sx[o]+=x;sy[o]+=y;ct[o]++;if(x<n.x0)n.x0=x;if(x>n.x1)n.x1=x;if(y<n.y0)n.y0=y;if(y>n.y1)n.y1=y;if(cd[i]===1)n.coast++;}
+    if(o){S.sx[o]+=x;S.sy[o]+=y;S.ct[o]++;if(x<S.x0[o])S.x0[o]=x;if(x>S.x1[o])S.x1[o]=x;if(y<S.y0[o])S.y0[o]=y;if(y>S.y1[o])S.y1[o]=y;if(cd[i]===1)S.co[o]++;
+      const j=S.ids.get(o);if(j!==undefined){const k=((y/C)|0)*cw+((x/C)|0),m=S.hist[j];m.set(k,(m.get(k)||0)+1);}}
     if(x<W-1&&ter[i+1]>1){const p=own[i+1];if(p!==o){nb[o*K+p]++;nb[p*K+o]++;}}
     if(y<H-1&&ter[i+W]>1){const p=own[i+W];if(p!==o){nb[o*K+p]++;nb[p*K+o]++;}}
   }
-  const split=[];
-  for(const n of ns)if(n&&n.alive&&ct[n.id]){const x=Math.round(sx[n.id]/ct[n.id]),y=Math.round(sy[n.id]/ct[n.id]);
+  S.y=y1;if(y1<H)return false;
+  // the sweep is done: publish it
+  g.nb=nb;g.st=null;const split=[];
+  for(const n of ns)if(n){const o=n.id;n.x0=S.x0[o];n.y0=S.y0[o];n.x1=S.x1[o];n.y1=S.y1[o];n.coast=S.co[o];n.bbOk=1;
+    if(!n.alive||!S.ct[o])continue;const x=Math.round(S.sx[o]/S.ct[o]),y=Math.round(S.sy[o]/S.ct[o]);
     // (spread thin over a wide box also counts as in pieces, even if the middle lands on a small island of its own)
-    n.lt=0;if(own[y*W+x]===n.id&&ct[n.id]>(n.x1-n.x0+1)*(n.y1-n.y0+1)*.2){n.cx=x;n.cy=y;}else split.push(n);}
-  // a realm in pieces (its middle falls on someone else or the sea): its name goes on its biggest piece, sized to that piece
-  if(split.length){const C=32,cw=Math.ceil(W/C),ids=new Map(split.map((n,j)=>[n.id,j])),H2=split.map(()=>new Map());
-    for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const o=own[i];if(!o)continue;const j=ids.get(o);if(j===undefined)continue;const k=((y/C)|0)*cw+((x/C)|0),m=H2[j];m.set(k,(m.get(k)||0)+1);}
-    split.forEach((n,j)=>{const m=H2[j];let best=-1,bv=-1;for(const[k,v]of m){let t=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)t+=m.get(k+dy*cw+dx)||0;if(t>bv){bv=t;best=k;}}
-      if(best<0)return;n.lt=bv;const bx=(best%cw)*C,by=((best/cw)|0)*C;let sx2=0,sy2=0,c2=0;
-      for(let y=Math.max(0,by-C);y<Math.min(H,by+2*C);y++)for(let x=Math.max(0,bx-C);x<Math.min(W,bx+2*C);x++)if(own[y*W+x]===n.id){sx2+=x;sy2+=y;c2++;}
-      if(!c2)return;let x=Math.round(sx2/c2),y=Math.round(sy2/c2);
-      if(own[y*W+x]!==n.id){let bd=1e9,X=x,Y=y;for(let yy=Math.max(0,by-C);yy<Math.min(H,by+2*C);yy++)for(let xx=Math.max(0,bx-C);xx<Math.min(W,bx+2*C);xx++)if(own[yy*W+xx]===n.id){const d=(xx-x)**2+(yy-y)**2;if(d<bd){bd=d;X=xx;Y=yy;}}x=X;y=Y;}
-      n.cx=x;n.cy=y;});}
+    if(own[y*W+x]===o&&S.ct[o]>(n.x1-n.x0+1)*(n.y1-n.y0+1)*.2){n.lt=0;n.cx=x;n.cy=y;}else split.push(n);}
+  // a realm in pieces: its name goes on its biggest piece (from this sweep's counts when we had them, otherwise next sweep)
+  [...S.ids.keys()].forEach((id,j)=>{const n=ns[id];if(!n||!split.includes(n))return;const m=S.hist[j];let best=-1,bv=-1;for(const[k,v]of m){let t=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)t+=m.get(k+dy*cw+dx)||0;if(t>bv){bv=t;best=k;}}
+    if(best<0)return;n.lt=bv;const bx=(best%cw)*C,by=((best/cw)|0)*C;let sx2=0,sy2=0,c2=0;
+    for(let y=Math.max(0,by-C);y<Math.min(H,by+2*C);y++)for(let x=Math.max(0,bx-C);x<Math.min(W,bx+2*C);x++)if(own[y*W+x]===id){sx2+=x;sy2+=y;c2++;}
+    if(!c2)return;let x=Math.round(sx2/c2),y=Math.round(sy2/c2);
+    if(own[y*W+x]!==id){let bd=1e9,X=x,Y=y;for(let yy=Math.max(0,by-C);yy<Math.min(H,by+2*C);yy++)for(let xx=Math.max(0,bx-C);xx<Math.min(W,bx+2*C);xx++)if(own[yy*W+xx]===id){const d=(xx-x)**2+(yy-y)**2;if(d<bd){bd=d;X=xx;Y=yy;}}x=X;y=Y;}
+    n.cx=x;n.cy=y;});
+  g.splitIds=new Map(split.map((n,j)=>[n.id,j]));
+  return true;
 }
 // encirclement: small landlocked enemy pockets and tiny neutral gaps fall to whoever surrounds them
-function pocketPass(g){
-  const W=g.W,N=g.N,own=g.owner,ter=g.M.ter,lab=g.lab,q=g.q,now=g.tick;lab.fill(0);
-  for(let s=0;s<N;s++){
+function pocketPass(g){g.pkS=0;while(pocketStep(g));}
+// (one slice of the map's starting points per call; returns true while there is more of the sweep to do)
+function pocketStep(g){
+  const W=g.W,N=g.N,own=g.owner,ter=g.M.ter,lab=g.lab,q=g.q,now=g.tick;if(!g.pkS){g.pkS=0;lab.fill(0);}const s0=g.pkS,s1=Math.min(N,s0+Math.ceil(N/SWEEP));g.pkS=s1>=N?0:s1;
+  for(let s=s0;s<s1;s++){
     if(lab[s]||ter[s]<2)continue;const o=own[s];let qh=0,qt=0,nbo=-1,water=false,bad=false,hasS=false,edge=false;q[qt++]=s;lab[s]=1;
     while(qh<qt){const c=q[qh++],x=c%W;if(g.fall[c]>now)bad=true;if(g.structAt[c])hasS=true;
       for(let d=0;d<4;d++){let j;if(d===0){if(x===0){edge=true;continue;}j=c-1;}else if(d===1){if(x===W-1){edge=true;continue;}j=c+1;}else if(d===2){if(c<W){edge=true;continue;}j=c-W;}else{if(c>=N-W){edge=true;continue;}j=c+W;}
@@ -723,6 +734,7 @@ function pocketPass(g){
     const inP=new Set(list);while(h<ord.length){const c=ord[h++],x=c%W;for(const j of[x>0?c-1:-1,x<W-1?c+1:-1,c>=W?c-W:-1,c<N-W?c+W:-1])if(j>=0&&inP.has(j)&&!dist.has(j)){dist.set(j,dist.get(c)+1);ord.push(j);}}
     let cx=0,cy=0;for(const i of list){cx+=i%W;cy+=(i/W)|0;}g.fills.push({a:nbo,o,tiles:ord,p:0,step:Math.ceil(ord.length/15)});emit(g,'enclave',{a:nbo,d:o,n:qt,x:Math.round(cx/qt),y:Math.round(cy/qt)});
   }
+  return g.pkS>0;
 }
 // ── tank camps: each finished camp rolls out up to 5 tanks, one every 3 seconds. Tanks only ever drive over their own land.
 // At peace they patrol the border near where they are; in an offensive each tank takes its own spot along the front line ──
@@ -842,7 +854,8 @@ function tick(g){
     if(now>=g.nextEvent)worldEvent(g);
     checkOver(g);if(g.over)return;
   }
-  if(now%20===5){statsPass(g);pocketPass(g);}
+  // the two whole-map sweeps, each spread over 8 ticks, never on the same tick
+  {const k=now%20;if(k>=1&&k<=SWEEP)statsStep(g);else if(k>=11&&k<11+SWEEP)pocketStep(g);}
   for(const n of g.nations)if(n&&n.alive&&!n.human&&(now+n.id)%10===0)aiThink(g,n);
   if(now%g.snapEvery===0)snapshot(g);
   if(g.ev.length>4000)g.ev.splice(0,2000);
