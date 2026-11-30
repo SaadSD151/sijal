@@ -946,7 +946,9 @@ function newsLocal(){if(Date.now()<ANNC_LOCAL.until&&UI.prof.msgLocal!==ANNC_LOC
 function newsCheck(){newsLocal();if(!cloudOn())return;fetch(LB_DB+'/msg.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.m||!j.ts||UI.prof.msgSeen===j.ts)return;if(UI.annc&&UI.annc.local&&!$('#annc'))UI.annc=null;if(!UI.annc){UI.annc=j;anncShow();}}).catch(()=>{});}
 const inBattle=()=>!!(G&&!G.o.demo&&!G.over&&(UI.phase==='play'||UI.phase==='spawn'||UI.phase==='wait'));
 function anncShow(){const j=UI.annc;if(!j||$('#annc')||inBattle())return;const d=document.createElement('div');d.id='annc';
-  d.innerHTML=`<div class="anc pn"><div class="anh">📣 ${t('anncT')}</div><p>${esc(j.m).replace(/\n/g,'<br>')}</p>${j.local?`<button class="btn big ok" data-a="anncGo">🌍 ${t('anncGo')}</button><button class="btn sm" data-a="anncOk">${t('anncLater')}</button>`:`<button class="btn big ok" data-a="anncOk">${t('anncOk')}</button>`}</div>`;document.body.appendChild(d);sfx('era');}
+  d.innerHTML=`<div class="anc pn"><div class="anh">📣 ${t('anncT')}</div><p>${esc(j.m).replace(/\n/g,'<br>')}</p>${j.local?`<button class="btn big ok" data-a="anncGo">🌍 ${t('anncGo')}</button><button class="btn sm" data-a="anncOk">${t('anncLater')}</button>`:`<button class="btn big ok" data-a="anncOk">${t('anncOk')}</button>`}</div>`;document.body.appendChild(d);
+  // the card sits outside the game's own area, so its buttons are wired here
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.stopPropagation();act(b.dataset.a);}});sfx('era');}
 function anncOk(){const j=UI.annc;if(j){if(j.local)UI.prof.msgLocal=j.ts;else UI.prof.msgSeen=j.ts;saveProf();}UI.annc=null;const d=$('#annc');if(d)d.remove();if(j&&j.local)setTimeout(newsCheck,800);}
 const CHEATS=['gold','troops','build','era','msl'];
 function startMatch(o){
