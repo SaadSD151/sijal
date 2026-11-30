@@ -85,7 +85,7 @@ function atkBeat(){
 // ── background music: a peace theme in menus and in peace, a war theme while you are at war with a realm (until it falls or you make peace);
 // looped recordings with a cross-fade between them. Two peace themes take turns: the one playing carries on from the game to the menus
 // and back, and only hands over after about two and a half minutes of playing; three war themes, a new one for each war ──
-const MUS={buf:{},cur:null,loading:{},seen:{}},MUSL={main:[6.2,43.64],attack:[1.4,29.0],war_hijaz:[0,48],war_nahawand:[0,50.909],peace_kurd:[0,45.714]},WARS=['attack','war_hijaz','war_nahawand'],PEACE=['main','peace_kurd'],MUSV={war_hijaz:2,war_nahawand:2,peace_kurd:2};
+const MUS={buf:{},cur:null,loading:{},seen:{}},MUSL={main:[6.2,43.64],attack:[1.4,29.0],war_hijaz:[0,48],war_nahawand:[0,50.909],peace_rast:[0,50]},WARS=['attack','war_hijaz','war_nahawand'],PEACE=['main','peace_rast'],MUSV={war_hijaz:2,war_nahawand:2};
 // the peace theme: the other one than last visit to begin with, then it changes only once it has played ~150 s
 function peaceTrack(){const p=UI.prof,T=performance.now();
   if(!UI.peaceK){UI.peaceK=PEACE.find(k=>k!==p.lastPeace)||PEACE[0];UI.peaceT=0;p.lastPeace=UI.peaceK;saveProf();}
