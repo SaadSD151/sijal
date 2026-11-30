@@ -281,7 +281,7 @@ function pushNb(g,k,i,base){
   if(i<g.N-W&&own[n=i+W]===k.d&&ter[n]>1&&(!f||inCor(k,n%W,(n/W)|0)))h.push(now+tileDelay(g,k,n,i),n);
 }
 // big AI realms answer a player's moves with an emoji (indices into EMO, 1-based)
-function react(g,B,A,e){if(B&&A&&B.alive&&!B.human&&!B.minor&&A.human)setEmo(g,B.id,e,A.id);}
+function react(g,B,A,e){if(B&&A&&B.alive&&!B.human&&!B.minor&&A.human&&(!B.pname||g.rng()<.1))setEmo(g,B.id,e,A.id);}
 function warMark(g,A,D){const now=g.tick;if(now-D.lastHit[A.id]>300){emit(g,'war',{a:A.id,d:D.id});react(g,D,A,D.troops<A.troops*.5?10:D.troops>A.troops*1.5?12:11);}D.lastHit[A.id]=now;A.lastAtk[D.id]=now;D.att[A.id]=Math.max(-100,Math.min(D.att[A.id]-35,-45));A.att[D.id]=Math.min(A.att[D.id],-45);}
 function launchAttack(g,a,d,ratio,tx,ty,focus){focus=!!focus;
   const A=g.nations[a];if(!A||!A.alive||a===d)return'no';
@@ -656,6 +656,8 @@ function economy(g){
     const x=clamp(n.troops/n.maxT,.04,2),xg=n.human||n.minor?x:Math.max(x,.2);let gr=x<1?n.maxT*GROW_PACE*.0046*xg*(1-xg):-(n.troops-n.maxT)*.02;
     if(gr>0)gr*=(1+.15*(n.up?n.up.sol:0))*(f.grow||1)*g.sGrow*(n.human?1:g.diff.grow)*(n.minor?(g.tick<TRIBE_BOOM?1.3:.3):1)*(1-clamp((n.tiles/g.M.land-.2)*1.6,0,.6));
     n.troops+=gr;n.gold+=n.income/TPS;
+    // a tribe never stays under 1000 men: below that it musters back quickly
+    if(n.minor&&n.troops<1000)n.troops=Math.min(1000,n.troops+40);
     // custom-battle cheats for the player (solo only, never online)
     const C=g.o.cheats;if(C&&n.human){if(C.gold)n.gold=Math.max(n.gold,1e9);if(C.troops)n.troops=Math.max(n.troops,9999999);if(C.era&&n.era<4)n.era=4;if(C.msl){n.ultAt=0;for(const s of g.structs)if(!s.dead&&s.owner===n.id&&s.type==='silo')s.cd=0;}}}
 }

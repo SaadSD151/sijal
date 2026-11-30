@@ -411,12 +411,13 @@ function draw(g,dt,ts){
     let f=Math.round(Math.max(fs,11)/2)*2,y=0,hw=0,ok=false;
     for(let tries=0;tries<3&&!ok;tries++){
       c.font=`700 ${f}px ${FONT}`;hw=textW(c,nm,f)/2+6;const st=Math.min(f,30)*1.1;
-      for(const k of[0,-1.4,1.4,-2.8,2.8]){
+      // try the spot this name used last time first, so it stays put instead of flickering between spots
+      for(const k of(n.lbK!=null?[n.lbK,...[0,-1.4,1.4,-2.8,2.8].filter(v=>v!==n.lbK)]:[0,-1.4,1.4,-2.8,2.8])){
         const yy=p.y-f*.6+k*st,top=yy-f*.75,bot=yy+f*1.65;if(k&&(yy<bt-f*.2||yy+f*.6>bb+f*.2))continue;
         let hit=false;for(const L of LB)if(Math.abs(L.x-p.x)<L.hw+hw&&top<L.b&&bot>L.t){hit=true;break;}
         if(hit)continue;
         let ic=false;for(let j=0;j<SP.length&&!ic;j+=3){const r=SP[j+2];ic=Math.abs(SP[j]-p.x)<hw+r&&SP[j+1]+r+18>top&&SP[j+1]-r<bot;}
-        if(!ic||k===0&&tries===2){y=yy;ok=true;break;}
+        if(!ic||k===0&&tries===2){y=yy;ok=true;n.lbK=k;break;}
         if(!ok&&y===0)y=yy;
       }
       if(!ok){let free=true;for(const L of LB)if(Math.abs(L.x-p.x)<L.hw+hw&&y-f*.75<L.b&&y+f*1.65>L.t){free=false;break;}if(free&&y!==0)ok=true;else{f*=.72;y=0;if(f<10&&n.id!==me)break;}}

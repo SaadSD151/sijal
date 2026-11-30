@@ -125,23 +125,39 @@ function pubCount(){if(UI.screen!=='net'||NET.on||!/^https?:/.test(location.prot
   for(const c of pubList()){const id=c.kind+c.slot,t0=performance.now();fetch('/api/pub?kind='+c.kind+'&slot='+c.slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||BUILD_ID)).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;PUBN[id]=j.n|0;const ms=Math.round(performance.now()-t0);PUBP[id]=PUBP[id]!=null?Math.min(PUBP[id],ms):ms;if(!PUBP2[id]){PUBP2[id]=1;setTimeout(pubCount,400);}{const g=document.querySelector('.pubp[data-id="'+id+'"]');if(g)g.outerHTML=`<span class="pubp" data-id="${id}">${pingTag(PUBP[id])}</span>`;}const e=document.querySelector('.pubn[data-id="'+id+'"]');if(e)e.textContent=(now>=c.openAt?PUBN[id]:0)+'/'+c.maxP;}).catch(()=>{});}}
 setInterval(pubCount,15000);
 function pubTick(){const L=document.querySelectorAll('.pubt');const now=Date.now();let redo=false;L.forEach(e=>{const ms=+e.dataset.at-now;e.textContent=mmss(ms);if(ms<=0)redo=true;});
-  if(redo&&UI.screen==='net'&&!NET.on){renderNet();pubCount();}const c=$('#pubCount');if(c&&NET.pubInfo)c.textContent=mmss(NET.pubInfo.startAt-now);}
+  if(redo&&UI.screen==='net'&&!NET.on){renderNet();pubCount();}const c=$('#pubCount');if(c&&NET.pubInfo)c.textContent=mmss(NET.pubInfo.startAt-now);
+  if(NET.srv&&NET.on&&NET.started&&NET.tok&&G&&G.o.mp&&G.started&&!G.over&&NET.ws&&Date.now()-(NET.lastF||0)>4000)pubRe();
+  if(NET.srv&&NET.spawnEnd&&G&&G.o.mp&&!G.started){const left=NET.spawnEnd-now;if(left<=1500&&UI.spawnPick!=null&&UI.phase==='spawn')spawnGo();hint(t(UI.phase==='spawn'?'mpSpawnT':'mpWaitT',Math.max(0,Math.ceil(left/1000))),true);}}
 setInterval(pubTick,1000);
-function pubJoin(kind,slot){if(NET.on)return;if(!('WebSocket'in window))return err('old');loading(true);let ws;
-  try{ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/pub?kind='+kind+'&slot='+slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||BUILD_ID));}catch(e){loading(false);return err('host');}
-  const to=setTimeout(()=>{if(!NET.on){try{ws.close();}catch(e){}loading(false);err('host');}},12000);
-  ws.onopen=()=>{clearTimeout(to);loading(false);Object.assign(NET,{on:true,host:false,srv:true,started:false,code:'',players:[],up:{send:d=>{try{ws.send(JSON.stringify(d));}catch(e){}},bye:()=>{try{ws.close();}catch(e){}}}});
-    NET.up.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||BUILD_ID},mySkin()));};
-  ws.onmessage=ev=>{let d;try{d=JSON.parse(ev.data);}catch(e){return;}if(!d)return;
+function pubJoin(kind,slot){if(NET.on)return;if(!('WebSocket'in window))return err('old');loading(true);
+  const url=location.origin.replace(/^http/,'ws')+'/api/pub?kind='+kind+'&slot='+slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||BUILD_ID);
+  pubSock(url,()=>{Object.assign(NET,{on:true,host:false,srv:true,started:false,code:'',players:[],url,fr:0,tok:'',reTry:0});
+    NET.up.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||BUILD_ID},mySkin()));});
+}
+// one socket to the game's room; if it drops during a battle, reconnect and catch up on the frames that were missed
+function pubSock(url,onOpen){let ws;try{ws=new WebSocket(url);}catch(e){loading(false);return err('host');}NET.ws=ws;
+  const to=setTimeout(()=>{if(NET.ws===ws&&ws.readyState!==1){try{ws.close();}catch(e){}if(!NET.on){loading(false);err('host');}}},12000);
+  ws.onopen=()=>{clearTimeout(to);loading(false);NET.up={send:d=>{try{ws.send(JSON.stringify(d));}catch(e){}},bye:()=>{NET.ws=null;try{ws.close();}catch(e){}}};onOpen();};
+  ws.onmessage=ev=>{if(NET.ws!==ws)return;let d;try{d=JSON.parse(ev.data);}catch(e){return;}if(!d)return;
     if(d.t==='lobby'){NET.started=false;NET.room=pubName(d.pub.type);NET.pubInfo=d.pub;NET.players=d.players;NET.you=d.you;renderLobby();show('net');}
-    else if(d.t==='start')netStart(d.opt,d.me);
-    else if(d.t==='f')applyFrame(d);
+    else if(d.t==='start'){NET.spawnEnd=d.spawnMs?Date.now()+d.spawnMs:0;NET.tok=d.tok||'';NET.fr=0;NET.lastF=Date.now();netStart(d.opt,d.me);}
+    else if(d.t==='f'){NET.fr++;NET.lastF=Date.now();applyFrame(d);}
+    else if(d.t==='catch'){NET.reTry=0;NET.lastF=Date.now();hint(null);for(const f of d.f||[]){NET.fr++;applyFrame(f);}toast('🔌 '+t('mpBack'),'prop',2500);}
+    else if(d.t==='gone')netFail('host');
     else if(d.t==='full'||d.t==='started')netFail('full');
     else if(d.t==='ver')netFail('ver');
     else if(d.t==='pong'){NET.ping=Math.round(performance.now()-d.ts);const e=$('#myPing');if(e)e.outerHTML=pingTag(NET.ping,'myPing');}
     else if(d.t==='desync'&&!NET.warned){NET.warned=true;toast(t('mpDesync'),'bad',6000);}};
-  ws.onclose=()=>{clearTimeout(to);if(NET.on&&NET.srv){if(G&&G.over)return;netFail('host');}else loading(false);};
+  ws.onclose=()=>{clearTimeout(to);if(NET.ws!==ws)return;
+    if(!(NET.on&&NET.srv)){loading(false);return;}if(G&&G.over)return;
+    if(NET.started&&NET.tok)return pubRe();
+    netFail('host');};
 }
+// during a battle a lost connection is retried for about 15 seconds; the room sends back every frame that was missed
+function pubRe(){if(!(NET.on&&NET.srv))return;if((NET.reTry|0)>=7)return netFail('host');NET.reTry=(NET.reTry|0)+1;hint(t('mpRe'),true);
+  const old=NET.ws;NET.ws=null;try{if(old)old.close();}catch(e){}NET.lastF=Date.now();
+  setTimeout(()=>{if(NET.on&&NET.srv)pubSock(NET.url,()=>NET.up.send({t:'re',tok:NET.tok,n:NET.fr}));},600+NET.reTry*400);}
+
 // ── lobby ──
 const myName=()=>cleanName(UI.prof.name||t('defName'),t('defName')).slice(0,15),roomName=()=>(UI.prof.room&&!badName(UI.prof.room)?UI.prof.room:t('roomOf',myName())).slice(0,24);
 function netHost(tries){

@@ -1,6 +1,6 @@
 // ── SIJAL · AI leaders: expansion, war, building, diplomacy ──
 const SAY_EMO={war:11,betray:13,peace:22,ally:21,reject:7,arms:24};
-function say(g,n,key,to){emit(g,'say',{a:n.id,key,to});const e=SAY_EMO[key];if(e)setEmo(g,n.id,e,to);}
+function say(g,n,key,to){emit(g,'say',{a:n.id,key,to});const e=SAY_EMO[key];if(e&&(!n.pname||g.rng()<.1))setEmo(g,n.id,e,to);}
 function commonEnemy(g,a,b){const now=g.tick;for(const e of g.nations)if(e&&e.alive&&e!==a&&e!==b&&now-a.lastHit[e.id]<600&&(now-b.lastHit[e.id]<600||now-b.lastAtk[e.id]<600))return true;return false;}
 function aiAccepts(g,B,A){
   const P=PERS[B.pers];let allies=0;for(const n of g.nations)if(n&&n.alive&&B.ally[n.id])allies++;
@@ -11,7 +11,7 @@ function aiAccepts(g,B,A){
 function aiThink(g,n){
   if(n.minor){
     // tribes are simple and greedy: everything above a 1000-man reserve goes on the attack, then they wait a moment to refill
-    const K=g.nations.length,now=g.tick,rng=g.rng,ai=n.ai,boom=now<TRIBE_BOOM,spare=n.troops-(boom?400:1000);if(spare<300||now<(ai.nextHit||0))return;ai.nextHit=now+(boom?5:8)+((rng()*(boom?6:10))|0);
+    const K=g.nations.length,now=g.tick,rng=g.rng,ai=n.ai,boom=now<TRIBE_BOOM,spare=n.troops-1000;if(spare<300||now<(ai.nextHit||0))return;ai.nextHit=now+(boom?5:8)+((rng()*(boom?6:10))|0);
     const r=spare/n.troops;let cur=null;for(const k of g.attacks)if(k.a===n.id&&!k.naval){cur=k;break;}
     if(cur){launchAttack(g,n.id,cur.d,r,cur.tx,cur.ty,cur.focus);return;}
     if(g.nb[n.id*K]>0){launchAttack(g,n.id,0,r,-1,-1);return;}
