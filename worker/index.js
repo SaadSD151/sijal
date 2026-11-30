@@ -243,9 +243,25 @@ function pubCfg(kind, slot) {
 }
 // lobby companions: bots with player-style names that join while the countdown runs (10 to 16 per game),
 // then take the field as bot realms under those same names
-const NICKS = ['أبو فهد', 'ذيب الشمال', 'صقر نجد', 'Shadow_77', 'ملك الصحراء', 'Falcon', 'أسد الجزيرة', 'Nomad', 'فارس', 'KSA_Legend', 'نمر', 'Viper', 'سلطان', 'Ghost', 'عاصفة', 'Atlas', 'بدر', 'Raven', 'جبل طويق', 'Titan', 'ريم', 'Blaze', 'هزيم الرعد', 'Wolf', 'ناصر', 'Storm', 'مشعل', 'Zero', 'ليث', 'Hunter', 'شاهين', 'Phoenix', 'تركي', 'Kaiser', 'غيمة', 'Rex', 'ابو عزوز', 'Sniper', 'الوحش', 'Comet', 'زعيم', 'Ace', 'نواف', 'Orion', 'الريم', 'Spartan', 'خالد', 'Echo', 'سيف', 'Nova'];
+// player-style names, built from parts in many patterns (thousands of possibilities), so the same names rarely come back
+const AR_NAMES = ['فهد', 'سلطان', 'نواف', 'تركي', 'خالد', 'بدر', 'مشعل', 'ناصر', 'فيصل', 'عبدالله', 'محمد', 'سعود', 'ماجد', 'راكان', 'عبدالعزيز', 'يزيد', 'زياد', 'حمد', 'سامي', 'عمر', 'علي', 'يوسف', 'مازن', 'ريان', 'هشام', 'وليد', 'طلال', 'منصور', 'سلمان', 'بندر', 'نايف', 'متعب', 'عادل', 'جاسم', 'حمود', 'غازي', 'مساعد', 'ثامر', 'عزام', 'هادي', 'صالح', 'إبراهيم', 'أنس', 'معاذ', 'باسل', 'مهند', 'رائد', 'شادي', 'فارس', 'عمار', 'إياد', 'سيف', 'ليث', 'تميم', 'قصي', 'مشاري', 'دحيم', 'عزوز', 'حمدان', 'جراح'];
+const AR_BEAST = ['ذيب', 'صقر', 'ليث', 'نمر', 'شاهين', 'عقاب', 'أسد', 'فهد', 'برق', 'رعد', 'سهم', 'سيف', 'جمر', 'إعصار', 'بركان', 'شبح', 'فارس', 'قناص', 'زعيم', 'وحش'];
+const AR_PLACE = ['نجد', 'الشمال', 'الجنوب', 'الصحراء', 'الحجاز', 'الشرقية', 'الديرة', 'البر', 'الليل', 'الفجر', 'العرب', 'الجزيرة', 'طويق', 'الربع الخالي', 'القصيم', 'الخليج', 'الوادي', 'الجبل', 'الرياض', 'المعركة'];
+const EN_ADJ = ['Dark', 'Silent', 'Red', 'Black', 'Iron', 'Wild', 'Mad', 'Lone', 'Crazy', 'Royal', 'Desert', 'Night', 'Storm', 'Ghost', 'Shadow', 'Golden', 'Frozen', 'Savage', 'Swift', 'Grim', 'Lucky', 'Toxic', 'Hidden', 'Brave'];
+const EN_NOUN = ['Wolf', 'Falcon', 'Hawk', 'Tiger', 'Viper', 'King', 'Knight', 'Sniper', 'Hunter', 'Rider', 'Lion', 'Eagle', 'Fox', 'Blade', 'Titan', 'Raven', 'Cobra', 'Phantom', 'Warrior', 'Sultan', 'Nomad', 'Ranger', 'Reaper', 'Dragon', 'Scorpion', 'Jaguar', 'Spartan', 'Legend', 'Storm', 'Ace'];
+function fakeName(r) {
+  const pick = a => a[Math.floor(r() * a.length)], num = () => String(Math.floor(r() * (r() < .5 ? 100 : 1000))), k = r();
+  if (k < .17) return pick(AR_NAMES) + (r() < .3 ? '_' + num() : '');
+  if (k < .30) return 'ابو ' + pick(AR_NAMES);
+  if (k < .45) return pick(AR_BEAST) + ' ' + pick(AR_PLACE);
+  if (k < .55) return pick(AR_BEAST) + ' ' + pick(AR_NAMES);
+  if (k < .72) { const a = pick(EN_ADJ), n = pick(EN_NOUN), st = r(); return st < .4 ? a + n : st < .7 ? a + '_' + n : (a + n).toLowerCase() + num(); }
+  if (k < .84) return pick(EN_NOUN) + (r() < .5 ? '_' : '') + num();
+  if (k < .92) return (r() < .5 ? 'KSA_' : 'xX') + pick(EN_NOUN) + (r() < .5 ? '' : num());
+  return pick(AR_BEAST) + num();
+}
 function fakeOf(cfg) { let h = (cfg.seed ^ 0x5bd1e995) >>> 0; const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0) >>> 8) / 16777216;
-  const n = 10 + Math.floor(r() * 7), pick = NICKS.slice(); const out = []; for (let i = 0; i < n && pick.length; i++) out.push(pick.splice(Math.floor(r() * pick.length), 1)[0]);
+  const n = 10 + Math.floor(r() * 7), used = new Set(), out = []; while (out.length < n) { const nm = fakeName(r).slice(0, 15); if (!used.has(nm)) { used.add(nm); out.push(nm); } }
   // when each one joins, spread over the countdown (the last ones a little before the start)
   const span = cfg.startAt - cfg.openAt; return out.map((name, i) => ({ name, at: cfg.openAt + Math.floor(span * (.05 + .85 * (i + r() * .8) / n)) })); }
 const fakeNow = (cfg, real) => (cfg.fakes || (cfg.fakes = fakeOf(cfg))).filter(f => Date.now() >= f.at).slice(0, Math.max(0, cfg.maxP - 1 - (real | 0)));
