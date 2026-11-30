@@ -104,7 +104,7 @@ function spawn(g,n,i){
   for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=g.H||dx*dx+dy*dy>R2)continue;const j=Y*W+X;if(g.M.ter[j]>1&&!g.owner[j]&&!g.structAt[j])setOwner(g,j,n.id);}
   setOwner(g,i,n.id);n.cap=addStruct(g,'city',i,n.id,2,newCityName(g));n.cap.capital=true;n.cx=x;n.cy=y;
 }
-function startGame(g){g.started=true;structPass(g);statsPass(g);if(g.o.mod==='last'&&!g.o.mp)lastStand(g);
+function startGame(g){g.started=true;waterIds(g);structPass(g);statsPass(g);if(g.o.mod==='last'&&!g.o.mp)lastStand(g);
   // the titan waits 40 seconds before it moves, so you can get ready
   if(g.o.mod==='titan'&&!g.o.mp){g.calmAt=g.tick+LAST_PREP;for(const n of g.nations)if(n&&n.titan&&n.ai)n.ai.nextWar=g.calmAt;}}
 // challenge 'last stand': the match fast-forwards a few minutes, then your neighbours turn on you at once and your army is worn down
@@ -373,16 +373,33 @@ function tickBoats(g){
 }
 
 // ── trade ships: each port sends a ship to a foreign port and back; the round trip pays gold ──
-function portPath(g,a,b,open){
-  const W=g.W,H=g.H,ter=g.M.ter,wd=g.M.wd,prev=g.prev,q=g.q,goal=[];prev.fill(-1);let qh=0,qt=0;
-  // with `open`, ships must stay 4+ tiles off any shore except while leaving or entering harbour
-  const ok=(j,x,y)=>ter[j]<2&&(!open||wd[j]>=4||(x-a.x)**2+(y-a.y)**2<=64||(x-b.x)**2+(y-b.y)**2<=64);
+// sea lanes between two ports: A* (8 ways, every step costs 1, so the length is the same as a plain flood would give)
+// ports on seas that never meet are skipped at once, and a lane that must keep off the shore gives up early when it cannot,
+// so a new trade route never freezes the game on the big world map
+function waterIds(g){if(g.wid)return g.wid;const W=g.W,H=g.H,N=g.N,ter=g.M.ter,id=g.wid=new Int32Array(N),q=g.q;let n=0;
+  for(let s=0;s<N;s++){if(ter[s]>1||id[s])continue;n++;let qh=0,qt=0;q[qt++]=s;id[s]=n;
+    while(qh<qt){const c=q[qh++],cx=c%W,cy=(c/W)|0;for(let d=0;d<8;d++){const x=cx+DX8[d],y=cy+DY8[d];if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(ter[j]<2&&!id[j]){id[j]=n;q[qt++]=j;}}}}
+  return id;}
+function portPath(g,a,b){
+  const W=g.W,H=g.H,ter=g.M.ter,wd=g.M.wd,prev=g.prev,dist=g.bfs||(g.bfs=new Int32Array(g.N)),wid=waterIds(g),goal=[],h=new Heap();
   for(let d=0;d<8;d++){const x=b.x+DX8[d],y=b.y+DY8[d];if(x>=0&&y>=0&&x<W&&y<H&&ter[y*W+x]<2)goal.push(y*W+x);}
-  for(let d=0;d<8;d++){const x=a.x+DX8[d],y=a.y+DY8[d];if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(ter[j]<2&&prev[j]<0){prev[j]=j;q[qt++]=j;}}
-  while(qh<qt){const c=q[qh++];
+  if(!goal.length)return null;const gw={};for(const j of goal)gw[wid[j]]=1;
+  // guide: a rough sea map in 4x4 blocks (a block is sea if any of its tiles is), flooded once from the destination;
+  // the block distance steers the search along the real way round the land instead of into every bay
+  const CB=4,cw=Math.ceil(W/CB),ch=Math.ceil(H/CB);if(!g.wcs){const m=g.wcs=new Uint8Array(cw*ch);for(let i=0;i<g.N;i++)if(ter[i]<2)m[((((i/W)|0)/CB)|0)*cw+(((i%W)/CB)|0)]=1;}
+  const cs=g.wcs,cd=g.wcd||(g.wcd=new Int32Array(cw*ch)),cq=g.wcq||(g.wcq=new Int32Array(cw*ch));cd.fill(-1);{let qh=0,qt=0;
+    for(const j of goal){const c=(((j/W)|0)/CB|0)*cw+(((j%W)/CB)|0);if(cd[c]<0){cd[c]=0;cq[qt++]=c;}}
+    while(qh<qt){const c=cq[qh++],cx=c%cw,cy=(c/cw)|0;for(let d=0;d<8;d++){const x=cx+DX8[d],y=cy+DY8[d];if(x<0||y<0||x>=cw||y>=ch)continue;const k=y*cw+x;if(cs[k]&&cd[k]<0){cd[k]=cd[c]+1;cq[qt++]=k;}}}}
+  // ships keep 4+ tiles off the shore where they can (a step there costs 2, near the shore 5) except while leaving or entering harbour;
+  // the guess is weighted so the search runs straight down the lane instead of opening every equal way
+  const step=(j,x,y)=>wd[j]>=4||(x-a.x)**2+(y-a.y)**2<=64||(x-b.x)**2+(y-b.y)**2<=64?2:5;
+  const hh=(x,y)=>{const c=cd[((y/CB)|0)*cw+((x/CB)|0)];return c<0?-1:5*Math.max(Math.abs(x-b.x),Math.abs(y-b.y),CB*(c-1));};prev.fill(-1);let st=0;
+  for(let d=0;d<8;d++){const x=a.x+DX8[d],y=a.y+DY8[d];if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(ter[j]<2&&prev[j]<0&&gw[wid[j]]){const e=hh(x,y);if(e<0)continue;prev[j]=j;dist[j]=0;h.push(e,j);st++;}}
+  if(!st)return null;
+  while(h.size){const c=h.pop();
     if(goal.indexOf(c)>=0){const p=[c];let k=c;while(prev[k]!==k){k=prev[k];p.push(k);}return p.reverse();}
     const cx=c%W,cy=(c/W)|0;
-    for(let d=0;d<8;d++){const x=cx+DX8[d],y=cy+DY8[d];if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(prev[j]<0&&ok(j,x,y)){prev[j]=c;q[qt++]=j;}}}
+    for(let d=0;d<8;d++){const x=cx+DX8[d],y=cy+DY8[d];if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(prev[j]<0&&ter[j]<2){const e=hh(x,y);if(e<0)continue;const dc=dist[c]+step(j,x,y);prev[j]=c;dist[j]=dc;h.push(dc+e,j);}}}
   return null;
 }
 // ── factories and railways: track to nearby own cities and ports, trains that trade with neighbours at peace ──
@@ -433,7 +450,9 @@ function launchTrade(g,s){
   const A=g.nations[s.owner],now=g.tick,c=[];
   for(const p of g.structs)if(!p.dead&&!p.build&&p.type==='port'&&p.owner&&p.owner!==s.owner&&tradeOk(g,s.owner,p.owner)&&now-A.lastHit[p.owner]>300&&now-g.nations[p.owner].lastHit[s.owner]>300)c.push(p);
   if(!c.length)return;const d=c[(g.rng()*c.length)|0],rt=s.rt||(s.rt={});let path=rt[d.i];
-  if(path===undefined)path=rt[d.i]=portPath(g,s,d,true)||portPath(g,s,d,false);if(!path||path.length<4)return;
+  if(path===undefined){const back=d.rt&&d.rt[s.i];
+    // at most one new sea lane is worked out per tick, so many ports opening at once never add up to a freeze
+    if(back===undefined){if(g.ppAt===now){s.tcd=now+1+((g.rng()*5)|0);return;}g.ppAt=now;}path=rt[d.i]=back!==undefined?(back&&back.slice().reverse()):portPath(g,s,d);}if(!path||path.length<4)return;
   g.trades.push({a:s.owner,lv:s.level,from:s,to:d,path,p:0,dir:1,spd:.45*(FAC[A.fac].boat||1)});
 }
 function tickTrades(g){
