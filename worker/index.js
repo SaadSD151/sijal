@@ -250,7 +250,8 @@ const AR_PLACE = ['نجد', 'الشمال', 'الجنوب', 'الصحراء', '�
 const EN_ADJ = ['Dark', 'Silent', 'Red', 'Black', 'Iron', 'Wild', 'Mad', 'Lone', 'Crazy', 'Royal', 'Desert', 'Night', 'Storm', 'Ghost', 'Shadow', 'Golden', 'Frozen', 'Savage', 'Swift', 'Grim', 'Lucky', 'Toxic', 'Hidden', 'Brave'];
 const EN_NOUN = ['Wolf', 'Falcon', 'Hawk', 'Tiger', 'Viper', 'King', 'Knight', 'Sniper', 'Hunter', 'Rider', 'Lion', 'Eagle', 'Fox', 'Blade', 'Titan', 'Raven', 'Cobra', 'Phantom', 'Warrior', 'Sultan', 'Nomad', 'Ranger', 'Reaper', 'Dragon', 'Scorpion', 'Jaguar', 'Spartan', 'Legend', 'Storm', 'Ace'];
 function fakeName(r) {
-  const pick = a => a[Math.floor(r() * a.length)], num = () => String(Math.floor(r() * (r() < .5 ? 100 : 1000))), k = r();
+  // numbers only from digits that are not read as letters (4 5 7 8 can spell rude words), so a name never trips the filter
+  const pick = a => a[Math.floor(r() * a.length)], num = () => { const D = '0123690', n = 1 + Math.floor(r() * 3); let o = String('12369'[Math.floor(r() * 5)]); for (let i = 1; i < n; i++) o += D[Math.floor(r() * D.length)]; return o; }, k = r();
   if (k < .17) return pick(AR_NAMES) + (r() < .3 ? '_' + num() : '');
   if (k < .30) return 'ابو ' + pick(AR_NAMES);
   if (k < .45) return pick(AR_BEAST) + ' ' + pick(AR_PLACE);

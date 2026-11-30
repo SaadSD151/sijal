@@ -14,7 +14,7 @@ function loadProf(){
   // the music scale changed: the old 20 is now 70 (saved settings are converted once so they sound the same)
   if(!UI.prof.vm3){const P=UI.prof;if(P.volM!=null)P.volM=Math.min(100,Math.round(P.volM*(P.vm2?.7:3.5)/5)*5);P.vm3=1;}
   // a name saved before the filter existed is dropped, so the player is asked for a new one
-  if(UI.prof.name&&badName(UI.prof.name))UI.prof.name='';if(UI.prof.room&&badName(UI.prof.room))UI.prof.room='';
+  if(UI.prof.name&&badName(UI.prof.name)){UI.prof.name='';UI.nameWasBad=1;}if(UI.prof.room&&badName(UI.prof.room))UI.prof.room='';
 }
 function saveProf(){try{localStorage.setItem('sijal.v1',JSON.stringify(UI.prof));}catch(e){}}
 function applyMode(){
@@ -337,8 +337,12 @@ const pbg=pf=>PF_MAT[pf]?' pbg pbg-'+pf:'';
 function addStat(k,v){const p=UI.prof;p[k]=(p[k]||0)+v;const d=p.pend||(p.pend={});d[k]=(d[k]||0)+v;}
 // never from automated test browsers or the local test mode, so tests cannot leave rows on the real leaderboard
 const cloudOn=()=>!!(LB_DB&&LB_KEY&&/^https?:/.test(location.protocol)&&!navigator.webdriver&&!/[?&]bc=1/.test(location.search));
+// a name that is not allowed (an old one, or after a word was added to the list) is cleared, and the player is asked for a new one
+function nameGuard(){const p=UI.prof;if((p.name&&badName(p.name))||UI.nameWasBad){UI.nameWasBad=0;p.name='';saveProf();toast('⚠️ '+t('nameForced'),'bad',9000);if(UI.screen==='menu')renderMenu();}}
 function cloudSync(){
   const p=UI.prof;if(!cloudOn())return Promise.resolve();if(UI.syncing)return UI.syncing;
+  // a name that is not allowed (an old one, or after a word was added to the list) is cleared, and the player is asked for a new one
+  nameGuard();
   if(!p.cloudInit){p.cloudInit=1;p.pend={wins:p.wins|0,games:p.games|0,xp:p.xp|0,ms:Math.round(p.ms||0)};saveProf();}
   if(!p.histUp){p.histUp=1;p.histPend=(p.hist||[]).slice();saveProf();}
   if(p.xps==null){const n=p.passT==null?-1:p.passT,v=n>=0&&!p.supporter?PASS_AT+n*PASS_STEP:0;p.xps=0;if(v)addStat('xps',v);saveProf();}
@@ -1696,7 +1700,7 @@ function boot(){
   for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
   {let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<320&&!(e.target.closest&&e.target.closest('button,input,textarea,select,a')))e.preventDefault();lastT=n;},{passive:false});}
   document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&!(e.target.closest&&e.target.closest('#cv')))e.preventDefault();},{passive:false});
-  bindInput();renderMenu();show('menu');startDemo();setTimeout(lbPush,2500);setTimeout(adminCheck,3500);setTimeout(newsCheck,4500);setInterval(newsCheck,120000);setInterval(anncShow,4000);requestAnimationFrame(frame);setInterval(musicTick,215);for(const ev of['pointerdown','touchstart','mousedown','touchend','pointerup','click','keydown'])document.addEventListener(ev,auInit,{passive:true,capture:true});
+  bindInput();renderMenu();show('menu');startDemo();setTimeout(lbPush,2500);setTimeout(adminCheck,3500);setTimeout(newsCheck,4500);setTimeout(nameGuard,3000);setInterval(newsCheck,120000);setInterval(anncShow,4000);requestAnimationFrame(frame);setInterval(musicTick,215);for(const ev of['pointerdown','touchstart','mousedown','touchend','pointerup','click','keydown'])document.addEventListener(ev,auInit,{passive:true,capture:true});
   // try to start the music straight away; browsers only allow sound after the first touch, so if it is blocked, say so once
   try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!AU.ctx){const a=AU.ctx=new C();AU.out=a.createGain();AU.out.gain.value=.55;AU.out.connect(a.destination);AU.fx=a.createGain();AU.mus=a.createGain();AU.fx.connect(AU.out);AU.mus.connect(AU.out);applyVol();a.resume().catch(()=>{});
     setTimeout(()=>{if(false){const d=toast(t('tapSound'),'prop',0);if(d){const off=()=>{d.remove();for(const ev of['pointerdown','touchstart','keydown'])document.removeEventListener(ev,off,true);};for(const ev of['pointerdown','touchstart','keydown'])document.addEventListener(ev,off,true);}}},900);}}catch(e){}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx)auInit();});setInterval(netTick,50);setInterval(auTick,1000);applyGfx();addEventListener('pagehide',()=>{if(NET.on)netClose();});

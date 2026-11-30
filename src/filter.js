@@ -2,13 +2,13 @@
 // Names are normalised first (Arabic letter variants, diacritics, tatweel, leetspeak digits, separators, repeated letters),
 // so «ن.ا.ز.ي», «نااازي», «N4Z1» and «n a z i» are all caught. SUB entries match anywhere; WORD entries only as a whole word
 // (with ال / و / يا / بال in front allowed), because they are short and appear inside harmless names.
-const NF_SUB=[
+const NF_SUB=['fakyou','fakyu','fakyo','fakju','fvck','phuck','phuk','fcku','sh1t','b1tch','فكيو','فاكيو','فكيوو',
   // extremism, hate symbols, political parties and figures
   'نازي','هتلر','داعش','الدوله الاسلاميه','ارهاب','صهيون','حزب','موسوليني','ستالين','نتنياهو','خامنئي','الخميني','بن لادن','ابوبكر البغدادي','الاخوان المسلمين','اسرائيل','الكيان',
   'hitler','daesh','alqaeda','al qaeda','zion','holocaust','swastika','heil','fuhrer','fuehrer','whitepower','white power','mussolini','stalin','netanyahu','khamenei','binladen','bin laden','terroris','israel','party',
   // racism and sectarian slurs
   'زنجي','رافضي','رافضه','روافض','ناصبي','نواصب','مجوسي','مجوس','صفوي','وهابي','عنصري','خكري','طرش بحر',
-  'nigg','negro','chink','kike','gook','wetback','beaner','raghead','towelhead','sandnig','racis',
+  'niga','nigr','niger','negro','chink','kike','gook','wetback','beaner','raghead','towelhead','sandnig','racis',
   // insults and sexual words
   'كسمك','كس امك','كس اختك','كسختك','كسخت','منيوك','منيك','نياك','متناك','شرموط','قحبه','قحاب','عاهر','ديوث','معرص','مخنث','لوطي','طيز','يلعن','ملعون','لعنة الله','ابن الكلب','ولد الكلب','بنت الكلب','خنزير','خنازير','حقير','سافل','قذر','حيوان','حمار','زق','منيوكه','سكس','اباحي','بورن','مص زب',
   'fuck','fuk','fck','shit','bitch','whore','slut','cunt','pussy','penis','vagina','porn','faggot','retard','motherf','bastard','asshole','dickhead','nude','horny','boob','killyourself'
