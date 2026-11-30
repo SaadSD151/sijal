@@ -82,15 +82,21 @@ function atkBeat(){
   const mel=[0,-1,7,-1,12,-1,14,12,-1,7,-1,12,15,-1,14,-1][s];if(mel>=0&&bar%2===0)tone(root*2*Math.pow(2,mel/12),.26,'square',.036);
   if(bar%2===1&&(s===0||s===6||s===12))tone(root*4*[1,1.189,1.498][s/6|0],.5,'triangle',.05);
 }
-// ── background music: the desert theme in menus and in peace, the war theme while you are at war with a realm (until it falls or you make peace);
-// looped recordings with a cross-fade between them: main.mp3 in peace, and one of three war themes in a war
-// (each battle picks one at random, never the one the last battle had) ──
-const MUS={buf:{},cur:null,loading:{},seen:{}},MUSL={main:[6.2,43.64],attack:[1.4,29.0],war_hijaz:[0,48],war_nahawand:[0,50.909]},WARS=['attack','war_hijaz','war_nahawand'];
+// ── background music: a peace theme in menus and in peace, a war theme while you are at war with a realm (until it falls or you make peace);
+// looped recordings with a cross-fade between them. Two peace themes take turns: the one playing carries on from the game to the menus
+// and back, and only hands over after about two and a half minutes of playing; three war themes, a new one for each war ──
+const MUS={buf:{},cur:null,loading:{},seen:{}},MUSL={main:[6.2,43.64],attack:[1.4,29.0],war_hijaz:[0,48],war_nahawand:[0,50.909],peace_kurd:[0,45.714]},WARS=['attack','war_hijaz','war_nahawand'],PEACE=['main','peace_kurd'],MUSV={war_hijaz:2,war_nahawand:2};
+// the peace theme: the other one than last visit to begin with, then it changes only once it has played ~150 s
+function peaceTrack(){const p=UI.prof,T=performance.now();
+  if(!UI.peaceK){UI.peaceK=PEACE.find(k=>k!==p.lastPeace)||PEACE[0];UI.peaceT=0;p.lastPeace=UI.peaceK;saveProf();}
+  else if(MUS.cur&&MUS.cur.k===UI.peaceK&&UI.peaceAt)UI.peaceT+=Math.min(2000,T-UI.peaceAt);
+  UI.peaceAt=T;if(UI.peaceT>150000){UI.peaceK=PEACE.find(k=>k!==UI.peaceK);UI.peaceT=0;p.lastPeace=UI.peaceK;saveProf();}
+  for(const k of PEACE)musLoad(k);return UI.peaceK;}
 // every new war (coming from peace) gets a new war theme, never the one played last time; a war past ~80 s moves on to another theme
 function warTrack(g){const T=performance.now();if(!UI.warOn||!UI.warK||T-UI.warAt>80000){UI.warOn=true;UI.warAt=T;const p=UI.prof,L=WARS.filter(k=>k!==p.lastWar);UI.warK=L[(Math.random()*L.length)|0];p.lastWar=UI.warK;saveProf();for(const k of WARS)musLoad(k);}return UI.warK;}
 function musLoad(k){if(MUS.buf[k]||MUS.loading[k]||!/^https?:/.test(location.protocol)||!AU.ctx)return;MUS.loading[k]=1;
-  fetch('music/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>AU.ctx.decodeAudioData(a)).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;});}
-function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return warTrack(g);}UI.warOn=false;return'main';}
+  fetch('music/'+k+'.mp3'+(MUSV[k]?'?v='+MUSV[k]:'')).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>AU.ctx.decodeAudioData(a)).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;});}
+function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return warTrack(g);}UI.warOn=false;return peaceTrack();}
 function musTick(){if(!AU.ctx||AU.ctx.state!=='running')return;if(MUS.cur&&MUS.cur.ctx!==AU.ctx)MUS.cur=null;const k=UI.prof.music===false||document.hidden?null:musWant();if(k)musLoad(k);
   if(MUS.cur&&MUS.cur.k===k)return;if(k&&!MUS.buf[k])return;const now=AU.ctx.currentTime;
   if(MUS.cur){const c=MUS.cur;c.g.gain.cancelScheduledValues(now);c.g.gain.setValueAtTime(Math.max(.0001,c.g.gain.value),now);c.g.gain.linearRampToValueAtTime(.0001,now+1.4);try{c.s.stop(now+1.5);}catch(e){}MUS.cur=null;}
