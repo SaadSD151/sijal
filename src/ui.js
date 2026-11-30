@@ -27,7 +27,7 @@ function applyMode(){
 const AU={ctx:null,out:null,fx:null,mus:null,dst:null,deg:4,step:0};
 function applyVol(){const p=UI.prof;if(!AU.ctx)return;AU.fx.gain.value=p.sound?(p.volS==null?70:p.volS)/100*1.2:0;AU.mus.gain.value=p.music?(p.volM==null?70:p.volM)/100*1.3*(20/70):0;}
 function auInit(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{if(AU.ctx&&AU.ctx.state==='closed')AU.ctx=null;
-    if(!AU.ctx){const a=AU.ctx=new C();AU.out=a.createGain();AU.out.gain.value=.55;AU.out.connect(a.destination);AU.fx=a.createGain();AU.mus=a.createGain();AU.fx.connect(AU.out);AU.mus.connect(AU.out);applyVol();}
+    if(!AU.ctx){if(MUS.cur){try{MUS.cur.s.stop();}catch(e){}MUS.cur=null;}const a=AU.ctx=new C();AU.out=a.createGain();AU.out.gain.value=.55;AU.out.connect(a.destination);AU.fx=a.createGain();AU.mus=a.createGain();AU.fx.connect(AU.out);AU.mus.connect(AU.out);applyVol();}
     if(AU.ctx.state!=='running'){AU.ctx.resume();clearTimeout(AU.fix);AU.fix=setTimeout(()=>{if(AU.ctx&&AU.ctx.state!=='running'){try{AU.ctx.close();}catch(e){}AU.ctx=null;}},600);}}catch(e){}}
 function tone(f,d,type,v,slide,delay){
   const a=AU.ctx;if(!a)return;const t0=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t0);
@@ -90,11 +90,11 @@ function warTrack(g){if(!g.warK){const p=UI.prof,L=WARS.filter(k=>k!==p.lastWar)
 function musLoad(k){if(MUS.buf[k]||MUS.loading[k]||!/^https?:/.test(location.protocol)||!AU.ctx)return;MUS.loading[k]=1;
   fetch('music/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>AU.ctx.decodeAudioData(a)).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;});}
 function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return warTrack(g);}return'main';}
-function musTick(){if(!AU.ctx||AU.ctx.state!=='running')return;const k=UI.prof.music===false||document.hidden?null:musWant();if(k)musLoad(k);
+function musTick(){if(!AU.ctx||AU.ctx.state!=='running')return;if(MUS.cur&&MUS.cur.ctx!==AU.ctx)MUS.cur=null;const k=UI.prof.music===false||document.hidden?null:musWant();if(k)musLoad(k);
   if(MUS.cur&&MUS.cur.k===k)return;if(k&&!MUS.buf[k])return;const now=AU.ctx.currentTime;
   if(MUS.cur){const c=MUS.cur;c.g.gain.cancelScheduledValues(now);c.g.gain.setValueAtTime(Math.max(.0001,c.g.gain.value),now);c.g.gain.linearRampToValueAtTime(.0001,now+1.4);try{c.s.stop(now+1.5);}catch(e){}MUS.cur=null;}
   if(!k)return;const s=AU.ctx.createBufferSource(),g=AU.ctx.createGain();s.buffer=MUS.buf[k];s.loop=true;s.loopStart=MUSL[k][0];s.loopEnd=Math.min(MUSL[k][1],s.buffer.duration);
-  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(1,now+1.4);s.connect(g);g.connect(AU.mus);s.start(now,MUS.seen[k]?MUSL[k][0]:0);MUS.seen[k]=1;MUS.cur={k,s,g};}
+  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(1,now+1.4);s.connect(g);g.connect(AU.mus);s.start(now,MUS.seen[k]?MUSL[k][0]:0);MUS.seen[k]=1;MUS.cur={k,s,g,ctx:AU.ctx};}
 setInterval(musTick,1000);
 // the old synthesised tunes are retired
 function musicTick(){return;
@@ -1714,7 +1714,9 @@ function boot(){
   bindInput();renderMenu();show('menu');startDemo();setTimeout(lbPush,2500);setTimeout(adminCheck,3500);setTimeout(newsCheck,4500);setTimeout(nameGuard,3000);setInterval(newsCheck,120000);setInterval(anncShow,4000);requestAnimationFrame(frame);setInterval(musicTick,215);for(const ev of['pointerdown','touchstart','mousedown','touchend','pointerup','click','keydown'])document.addEventListener(ev,auInit,{passive:true,capture:true});
   // try to start the music straight away; browsers only allow sound after the first touch, so if it is blocked, say so once
   try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!AU.ctx){const a=AU.ctx=new C();AU.out=a.createGain();AU.out.gain.value=.55;AU.out.connect(a.destination);AU.fx=a.createGain();AU.mus=a.createGain();AU.fx.connect(AU.out);AU.mus.connect(AU.out);applyVol();a.resume().catch(()=>{});
-    setTimeout(()=>{if(false){const d=toast(t('tapSound'),'prop',0);if(d){const off=()=>{d.remove();for(const ev of['pointerdown','touchstart','keydown'])document.removeEventListener(ev,off,true);};for(const ev of['pointerdown','touchstart','keydown'])document.addEventListener(ev,off,true);}}},900);}}catch(e){}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx)auInit();});setInterval(netTick,50);setInterval(auTick,1000);applyGfx();addEventListener('pagehide',()=>{if(NET.on)netClose();});
+    setTimeout(()=>{if(false){const d=toast(t('tapSound'),'prop',0);if(d){const off=()=>{d.remove();for(const ev of['pointerdown','touchstart','keydown'])document.removeEventListener(ev,off,true);};for(const ev of['pointerdown','touchstart','keydown'])document.addEventListener(ev,off,true);}}},900);}}catch(e){}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().catch(()=>{});});
+  // any tap anywhere wakes the sound (iOS only lets it start from a tap)
+  for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,()=>{if(!AU.ctx||AU.ctx.state!=='running')auInit();else if(UI.prof.music!==false&&!MUS.cur)musTick();},true);setInterval(netTick,50);setInterval(auTick,1000);applyGfx();addEventListener('pagehide',()=>{if(NET.on)netClose();});
   statBoot();
   if(UI.prof.seen!==LOG[0].v){renderNews(true);show('help');UI.prof.seen=LOG[0].v;saveProf();}
   {const h=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z0-9]{5}$/.test(h)){UI.joinCode=h;renderNet();show('net');}}
