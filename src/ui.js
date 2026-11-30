@@ -1724,6 +1724,6 @@ function boot(){
   if(banDev()){UI.banned=true;banShow();}
   setTimeout(accHint,4000);
   moveNotice();if(UI.movedIn)setTimeout(()=>toast(t('mvDone'),'prop',4500),1200);
-  window.__sijal={get G(){return G;},cb:canBuild,NET,LOBBY,snd:{AU,SFX,MUS,atkBeat,defBeat,tone,noise},fn:{badName,upgrade,openBuild,launchMissile,build,launchAttack,setAlly,breakAlly,gift,seaIsShorter,launchBoat,waterPath,useUlt},UI,R,cam,act,tap:(i,x,y)=>{onMapTap(i,x,y);if(UI.spawnPick!=null)spawnGo();},spawnAt:spawnPickAt,canSpawn:i=>canSpawn(G,i),sync:()=>cloudSync(),setOwnerX:(i,o)=>setOwner(G,i,o),stat:{flush:statFlush,ping:statPing},acc:{gCred,accInfoLoad},run:n=>{for(let i=0;i<n;i++)tick(G);}};
+  window.__sijal={get G(){return G;},cb:canBuild,NET,LOBBY,snd:{AU,SFX,MUS,atkBeat,defBeat,tone,noise},fn:{badName,upgrade,openBuild,launchMissile,build,launchAttack,setAlly,breakAlly,gift,seaIsShorter,launchBoat,waterPath,useUlt},UI,R,cam,act,tap:(i,x,y)=>{onMapTap(i,x,y);if(UI.spawnPick!=null)spawnGo();},spawnAt:spawnPickAt,canSpawn:i=>canSpawn(G,i),sync:()=>cloudSync(),lobbyShow:()=>{renderLobby();show('net');},view:s=>show(s),setOwnerX:(i,o)=>setOwner(G,i,o),stat:{flush:statFlush,ping:statPing},acc:{gCred,accInfoLoad},run:n=>{for(let i=0;i<n;i++)tick(G);}};
 }
 boot();

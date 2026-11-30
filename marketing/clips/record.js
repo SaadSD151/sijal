@@ -4,8 +4,8 @@
 // Writes <outdir>/f/00000.jpg… (1080x1920) and <outdir>/marks.json (scene name -> frame index).
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const STORY=process.argv[2]||'empire',OUT=path.resolve(process.argv[3]||'clip-'+STORY),FPS=30;
-const SEEDS={empire:11,revenge:22,naval:33,swarm:44,betray:55,speed:66,dome:77,upgrades:88,comeback:99,mercy:111,six7:167,survive:122,tribes:133,dome5:178,royale:144,rain:155},SEED=+(process.argv[4]||SEEDS[STORY]);
-const SETUP={empire:{type:'continents',fac:'hawks'},revenge:{type:'continents',fac:'bastion'},naval:{type:'islands',fac:'mariners'},swarm:{type:'continents',fac:'bastion'},betray:{type:'continents',fac:'merchants'},speed:{type:'continents',fac:'hawks'},dome:{type:'continents',fac:'scholars'},upgrades:{type:'pangaea',fac:'hawks'},comeback:{type:'continents',fac:'bastion'},mercy:{type:'continents',fac:'hawks'},six7:{type:'continents',fac:'hawks'},survive:{type:'continents',fac:'hawks'},tribes:{type:'continents',fac:'hawks'},royale:{type:'pangaea',fac:'hawks',size:2,bots:30},rain:{type:'continents',fac:'scholars'},dome5:{type:'continents',fac:'scholars'}}[STORY];
+const SEEDS={empire:11,revenge:22,naval:33,swarm:44,betray:55,speed:66,dome:77,upgrades:88,comeback:99,mercy:111,six7:167,survive:122,tribes:133,dome5:178,royale:144,rain:155,online:201},SEED=+(process.argv[4]||SEEDS[STORY]);
+const SETUP={online:{type:'world',fac:'hawks',size:2,bots:70},empire:{type:'continents',fac:'hawks'},revenge:{type:'continents',fac:'bastion'},naval:{type:'islands',fac:'mariners'},swarm:{type:'continents',fac:'bastion'},betray:{type:'continents',fac:'merchants'},speed:{type:'continents',fac:'hawks'},dome:{type:'continents',fac:'scholars'},upgrades:{type:'pangaea',fac:'hawks'},comeback:{type:'continents',fac:'bastion'},mercy:{type:'continents',fac:'hawks'},six7:{type:'continents',fac:'hawks'},survive:{type:'continents',fac:'hawks'},tribes:{type:'continents',fac:'hawks'},royale:{type:'pangaea',fac:'hawks',size:2,bots:30},rain:{type:'continents',fac:'scholars'},dome5:{type:'continents',fac:'scholars'}}[STORY];
 
 // helpers that live in the page
 function lib(){
@@ -329,6 +329,37 @@ const STORIES={
       frame:k=>{const o=__sijal.G.nations[window.__o];KL.cam(o.cx,o.cy,4.2);return false;}},
     {name:'end',max:30,tpf:2,start:()=>{},frame:k=>{const o=__sijal.G.nations[window.__o];KL.cam(o.cx,o.cy,3.2);return false;}}
   ],
+  // ── 'Sijal is online': the public games list, a lobby filling up, then a world battle among players, emojis, an alliance and a joint kill ──
+  online:[
+    {name:'list',max:80,tpf:0,start:()=>{for(const st of document.querySelectorAll('style'))if(st.textContent.includes('#hud,#amode'))st.media='not all';
+        const F=window.fetch;window.fetch=(u,o)=>/\/api\/pub/.test(String(u))?Promise.resolve(new Response(JSON.stringify({n:/kind=b/.test(String(u))?37:14}))):F(u,o);
+        __sijal.UI.paused=true;__sijal.act('online');},frame:k=>false},
+    {name:'lobby',max:120,tpf:0,start:()=>{const N=__sijal.NET;window.__ln=['ذيب الشمال','Falcon_302','ابو فهد','KSA_Rider','صقر نجد','toxicjaguar90','بدر','IronHawk','شاهين الحجاز','نواف_19','GhostKnight','ليث الجزيرة','xXViper','مشعل','Desert_Wolf','عقاب البر','Storm_66','فارس','SavageLion','ابو تركي','Raven_21','زعيم الديرة'];
+        Object.assign(N,{on:true,srv:true,started:false,room:'الوطن العربي',pubInfo:{startAt:Date.now()+52000,max:30,type:'arab',big:false,realms:42},players:[{name:'أنا',fac:'hawks',badge:1}],you:0});__sijal.lobbyShow();},
+      frame:k=>{const N=__sijal.NET;if(k%5===2&&N.players.length<=window.__ln.length)N.players.push({name:window.__ln[N.players.length-1],fac:'',badge:N.players.length%5===0?1:0});__sijal.lobbyShow();return false;}},
+    {name:'map',max:95,tpf:1,start:()=>{const S=__sijal,N=S.NET;Object.assign(N,{on:false,srv:false,pubInfo:null,players:[]});S.view(null);S.UI.screen=null;
+        for(const st of document.querySelectorAll('style'))if(st.textContent.includes('#hud,#amode'))st.media='all';
+        S.UI.prof.name='أنا';const me=KL.spawn({x:.59,y:.37});KL.preroll(60,.3);
+        // the other realms carry player names, like a real online battle
+        const L=['ذيب الشمال','Falcon_302','ابو فهد','KSA_Rider','صقر نجد','toxicjaguar90','بدر','IronHawk','شاهين الحجاز','نواف_19','GhostKnight','ليث الجزيرة','xXViper','مشعل','Desert_Wolf','عقاب البر','Storm_66','فارس','SavageLion','ابو تركي','Raven_21','زعيم الديرة','Night_Cobra','سلطان','BlackEagle','حمود_81','LoneRanger','ريان','KingSultan','ذيب ماجد'];
+        const g=S.G;let j=0;const B=g.nations.filter(n=>KL.major(n)).sort((a,b)=>KL.d2(a.cap||{x:0,y:0},me.cap)-KL.d2(b.cap||{x:0,y:0},me.cap));for(const n of B)n.pname=L[j++%L.length];
+        KL.cam(g.W/2,g.H/2,.1);window.__CT.snap=1;},
+      frame:k=>{const g=__sijal.G,me=KL.me();if(k<38)KL.cam(g.W/2,g.H/2,.1);else KL.cam(me.cx,me.cy,3.4);if(k%3===0)KL.expand(.25);return false;}},
+    {name:'emoji',max:70,tpf:1,start:()=>{const g=__sijal.G,me=KL.me(),K=g.nations.length;window.__nbs=g.nations.filter(n=>KL.major(n)&&n.cap).sort((a,b)=>KL.d2(a.cap,me.cap)-KL.d2(b.cap,me.cap)).slice(0,5).map(n=>n.id);},
+      frame:k=>{const g=__sijal.G,me=KL.me(),E=[1,3,5,7,9,11,2,4];if(k%10===1){const n=g.nations[window.__nbs[(k/10|0)%window.__nbs.length]];if(n){n.emo=E[(k/10|0)%E.length];n.emoT=g.tick+50;n.emoAt=g.tick;}}
+        if(k===35){me.emo=2;me.emoT=g.tick+50;me.emoAt=g.tick;}KL.cam(me.cx,me.cy,3.0);if(k%3===0)KL.expand(.2);return false;}},
+    {name:'ally',max:50,tpf:1,start:()=>{const S=__sijal,g=S.G,me=KL.me(),K=g.nations.length;const N=g.nations.filter(n=>KL.major(n)&&g.nb[me.id*K+n.id]>0).sort((a,b)=>b.tiles-a.tiles);
+        const al=N[0]||g.nations[window.__nbs[0]];window.__al=al.id;S.fn.setAlly(g,me.id,al.id);al.emo=6;al.emoT=g.tick+60;al.emoAt=g.tick;KL.mark('ally');},
+      frame:k=>{const g=__sijal.G,me=KL.me(),al=g.nations[window.__al];KL.cam((me.cx+al.cx)/2,(me.cy+al.cy)/2,2.6);return false;}},
+    {name:'war',max:190,tpf:2,start:()=>{const S=__sijal,g=S.G,me=KL.me(),al=g.nations[window.__al],K=g.nations.length;
+        // the target: a realm next to both of us, or next to me
+        const C=g.nations.filter(n=>KL.major(n)&&n.id!==al.id&&g.nb[me.id*K+n.id]>0);const o=C.sort((a,b)=>(g.nb[al.id*K+b.id]>0)-(g.nb[al.id*K+a.id]>0)||a.tiles-b.tiles)[0];window.__o=o.id;
+        me.era=3;me.troops=Math.max(me.troops,o.troops*1.8,30000);al.troops=Math.max(al.troops,o.troops*1.2);S.fn.launchAttack(g,me.id,o.id,.5,-1,-1);if(g.nb[al.id*K+o.id]>0)S.fn.launchAttack(g,al.id,o.id,.5,-1,-1);me.emo=8;me.emoT=g.tick+50;me.emoAt=g.tick;},
+      frame:k=>{const S=__sijal,g=S.G,me=KL.me(),al=g.nations[window.__al],o=g.nations[window.__o],K=g.nations.length;if(!o.alive){KL.mark('kill');return(window.__dead=window.__dead||k)&&k>window.__dead+16;}
+        if(k%6===0){if(!KL.atkOn(o.id)){me.troops=Math.max(me.troops,o.troops*1.6);S.fn.launchAttack(g,me.id,o.id,.45,-1,-1);}if(g.nb[al.id*K+o.id]>0&&!g.attacks.some(q=>q.a===al.id&&q.d===o.id)){al.troops=Math.max(al.troops,o.troops);S.fn.launchAttack(g,al.id,o.id,.4,-1,-1);}}
+        KL.cam(o.cx,o.cy,Math.max(2.4,KL.zFor(o.tiles+me.tiles*.5)));return false;}},
+    {name:'end',max:45,tpf:2,start:()=>{},frame:k=>{const g=__sijal.G,me=KL.me();if(k%3===0)KL.expand(.25);KL.cam(me.cx,me.cy,KL.zFor(me.tiles*2.2));return false;}}
+  ],
   // ── 'a map full of tribes': how many can I eat before the big realms do? A clock and a counter ──
   tribes:[
     {name:'map',max:80,tpf:0,start:()=>{const g=__sijal.G,me=KL.spawn({x:.5,y:.5});window.__nt=g.nations.filter(n=>n&&n.alive&&n.minor).length;KL.cam(g.W/2,g.H/2,.1);window.__CT.snap=1;window.__ser=[];window.__eat=0;window.__mine=new Set();},
@@ -354,7 +385,8 @@ const STORIES={
   await pg.clock.install({time:new Date('2026-11-23T20:00:00')});await pg.clock.pauseAt(new Date('2026-11-23T20:00:01'));
   await pg.addInitScript(([seed,fac,process_UPG])=>{let a=seed;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
     window.__UPG=!!+(process_UPG);try{localStorage.setItem('sijal.v1',JSON.stringify({seen:'9.9',sound:false,music:false,games:9,gfx:2,fac,skin:{pat:'',bld:'gold'},passT:20}));}catch(e){}},[SEED,SETUP.fac,process.env.UPG||'0']);
-  await pg.goto('file://'+path.resolve(__dirname,'../../dist/sijal.html'));
+  // the online clip needs a web address (the public games list only shows on the web); CLIP_URL points at a local server of dist/
+  await pg.goto(process.env.CLIP_URL||'file://'+path.resolve(__dirname,'../../dist/sijal.html'));
   await pg.waitForTimeout(2500);await pg.clock.runFor(500);
   await pg.evaluate(lib);
   await pg.evaluate(()=>{KL.coastOf=n=>{const g=__sijal.G,W=g.W,r=[];for(let i=W;i<g.N-W;i++){if(g.owner[i]!==n.id)continue;const t=g.M.ter;if(t[i+1]<2||t[i-1]<2||t[i+W]<2||t[i-W]<2)r.push(i);}r.sort((a,b)=>((a%W-n.cap.x)**2+(((a/W)|0)-n.cap.y)**2)-((b%W-n.cap.x)**2+(((b/W)|0)-n.cap.y)**2));
