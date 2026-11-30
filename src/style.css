@@ -994,3 +994,11 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 #annc{position:fixed;inset:0;z-index:9000;background:rgba(4,8,16,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 #annc .anc{width:min(460px,100%);padding:18px 20px;border-radius:18px;border:2px solid rgba(241,207,110,.6);box-shadow:0 0 30px rgba(241,207,110,.25);text-align:center}
 #annc .anh{font-size:20px;font-weight:800;color:#ffe08a;margin-bottom:8px}#annc p{margin:0 0 14px;font-size:16px;line-height:1.7;color:#eef3f8;white-space:normal;word-break:break-word}#annc .btn{min-width:140px}
+
+/* public games */
+.pubh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;width:min(520px,100%);margin:6px auto 6px}.pubh h3{margin:0}.pubh small{color:#aebdcc}
+.pubs{display:flex;flex-direction:column;gap:8px;width:min(520px,100%);margin:0 auto 14px}
+.pubc{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(8,14,26,.88);border:1px solid rgba(255,255,255,.1)}
+.pubc>div{flex:1;display:flex;flex-direction:column}.pubc small{color:#aebdcc;font-size:12px}.pubc .pubt{font-weight:800;color:#ffe08a;direction:ltr;min-width:48px;text-align:center}
+.pubc em{font-style:normal;color:#8ea2b6;font-size:12px}.pubc.big{border-color:rgba(241,207,110,.6);box-shadow:0 0 18px rgba(241,207,110,.2)}
+.pubc img{width:64px;height:40px;object-fit:cover;border-radius:8px;flex:none}.pubc .pubr{display:flex;flex-direction:column;align-items:center}.pubc .pubr small{font-size:10px;color:#8ea2b6}

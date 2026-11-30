@@ -6,6 +6,9 @@
   "compatibility_date": "2025-11-01",
   // keep the variables set in the Cloudflare dashboard on every deploy
   "keep_vars": true,
+  // public games: one Durable Object per game (SQLite-backed class, available on the free plan)
+  "durable_objects": { "bindings": [{ "name": "GAME", "class_name": "GameRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
   "assets": {
     "directory": "./dist/site",
     "binding": "ASSETS",
