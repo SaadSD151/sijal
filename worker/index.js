@@ -214,8 +214,9 @@ async function route(req, env) {
     if (u.pathname === '/api/pub') {
       if (!env.GAME) return json({ ok: false, why: 'setup' }, 503);
       const kind = u.searchParams.get('kind') === 'b' ? 'b' : 's', slot = Math.floor(+u.searchParams.get('slot')), every = kind === 'b' ? BIG_EVERY : PUB_EVERY, now = Math.floor(Date.now() / every), v = String(u.searchParams.get('v') || '').replace(/[^a-z0-9]/gi, '').slice(0, 24);
-      if (!(slot >= now && slot <= now + 2) || !v) return json({ ok: false, why: 'slot' }, 400);
-      return env.GAME.get(env.GAME.idFromName(kind + slot + ':' + v)).fetch(req);
+      if (!(slot >= now - 1 && slot <= now + 2) || !v) return json({ ok: false, why: 'slot' }, 400);
+      // most players are in the Gulf: ask Cloudflare to create each game's room in the Middle East (a hint it follows when it can)
+      return env.GAME.get(env.GAME.idFromName(kind + slot + ':' + v), { locationHint: 'me' }).fetch(req);
     }
     if (u.pathname.startsWith('/api/')) return json({ ok: false, why: 'nope' }, 404);
     return env.ASSETS.fetch(req);
@@ -228,11 +229,23 @@ async function route(req, env) {
 const PUB_EVERY = 120000, BIG_EVERY = 1200000, BIG_OPEN = 300000;
 const PUB_TYPES = ['europe', 'asia', 'africa', 'namerica', 'samerica', 'arab'];
 const PUB_SIZES = [[420, 264], [540, 340], [680, 428], [840, 528]];
+// (hashing uses 32-bit multiplies: a plain multiply of the slot number loses its low bits and made every game alike)
+const pubHash = (k, salt) => { let h = Math.imul(k | 0, 2654435761) ^ salt; h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return h >>> 0; };
+// each small game starts at a random moment inside its 2-minute step, and opens when the one before it starts (so lobbies last 1 to 3 minutes and never open together)
+const pubStart = k => k * PUB_EVERY + pubHash(k, 0x2545f491) % 60000;
 function pubCfg(kind, slot) {
-  let h = (slot * 2654435761 + (kind === 'b' ? 97 : 0)) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
-  if (kind === 'b') return { kind, slot, big: true, maxP: 50, type: 'world', size: 2, bots: 60, seed: (h >>> 1) & 0x7fffffff, startAt: slot * BIG_EVERY, openAt: slot * BIG_EVERY - BIG_OPEN };
-  return { kind, slot, big: false, maxP: 10 + ((h >>> 0) % 5) * 5, type: PUB_TYPES[(h >>> 3) % PUB_TYPES.length], size: 2, bots: 25, seed: (h >>> 1) & 0x7fffffff, startAt: slot * PUB_EVERY, openAt: (slot - 1) * PUB_EVERY };
+  const h = pubHash(slot, kind === 'b' ? 0x6b43a9b5 : 0);
+  if (kind === 'b') { const at = slot * BIG_EVERY + 45000; return { kind, slot, big: true, maxP: 50, type: 'world', size: 2, bots: 60, seed: h & 0x7fffffff, startAt: at, openAt: at - BIG_OPEN }; }
+  return { kind, slot, big: false, maxP: 10 + (h % 5) * 5, type: PUB_TYPES[(h >>> 3) % PUB_TYPES.length], size: 2, bots: 25, seed: h & 0x7fffffff, startAt: pubStart(slot), openAt: pubStart(slot - 1) };
 }
+// lobby companions: bots with player-style names that join while the countdown runs (10 to 16 per game),
+// then take the field as bot realms under those same names
+const NICKS = ['أبو فهد', 'ذيب الشمال', 'صقر نجد', 'Shadow_77', 'ملك الصحراء', 'Falcon', 'أسد الجزيرة', 'Nomad', 'فارس', 'KSA_Legend', 'نمر', 'Viper', 'سلطان', 'Ghost', 'عاصفة', 'Atlas', 'بدر', 'Raven', 'جبل طويق', 'Titan', 'ريم', 'Blaze', 'هزيم الرعد', 'Wolf', 'ناصر', 'Storm', 'مشعل', 'Zero', 'ليث', 'Hunter', 'شاهين', 'Phoenix', 'تركي', 'Kaiser', 'غيمة', 'Rex', 'ابو عزوز', 'Sniper', 'الوحش', 'Comet', 'زعيم', 'Ace', 'نواف', 'Orion', 'الريم', 'Spartan', 'خالد', 'Echo', 'سيف', 'Nova'];
+function fakeOf(cfg) { let h = (cfg.seed ^ 0x5bd1e995) >>> 0; const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0) >>> 8) / 16777216;
+  const n = 10 + Math.floor(r() * 7), pick = NICKS.slice(); const out = []; for (let i = 0; i < n && pick.length; i++) out.push(pick.splice(Math.floor(r() * pick.length), 1)[0]);
+  // when each one joins, spread over the countdown (the last ones a little before the start)
+  const span = cfg.startAt - cfg.openAt; return out.map((name, i) => ({ name, at: cfg.openAt + Math.floor(span * (.05 + .85 * (i + r() * .8) / n)) })); }
+const fakeNow = (cfg, real) => (cfg.fakes || (cfg.fakes = fakeOf(cfg))).filter(f => Date.now() >= f.at).slice(0, Math.max(0, cfg.maxP - 1 - (real | 0)));
 const cleanTxt = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 
 export class GameRoom {
@@ -240,13 +253,13 @@ export class GameRoom {
   async fetch(req) {
     const u = new URL(req.url), slot = Math.floor(+u.searchParams.get('slot')), kind = u.searchParams.get('kind') === 'b' ? 'b' : 's', ver = cleanTxt(u.searchParams.get('v'), 24);
     if (!this.cfg) { this.cfg = pubCfg(kind, slot); this.ver = ver; }
-    if (req.headers.get('Upgrade') !== 'websocket') return new Response(JSON.stringify({ n: this.players.length, phase: this.phase }), { headers: { 'content-type': 'application/json' } });
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response(JSON.stringify({ n: this.players.length + (this.phase === 'lobby' ? fakeNow(this.cfg, this.players.length).length : 0), phase: this.phase }), { headers: { 'content-type': 'application/json' } });
     const pair = new WebSocketPair(), c = pair[0], s = pair[1]; s.accept(); this.onSock(s);
     return new Response(null, { status: 101, webSocket: c });
   }
   send(p, d) { try { p.sock.send(JSON.stringify(d)); } catch (e) { p.gone = true; } }
   all(d) { const m = JSON.stringify(d); for (const p of this.players) if (!p.gone) try { p.sock.send(m); } catch (e) { p.gone = true; } }
-  lobby() { const list = this.players.map(p => ({ name: p.name, fac: p.fac, badge: p.badge })); this.players.forEach((p, i) => this.send(p, { t: 'lobby', room: '', players: list, you: i, pub: { startAt: this.cfg.startAt, max: this.cfg.maxP, type: this.cfg.type, big: this.cfg.big, realms: this.cfg.bots + this.players.length } })); }
+  lobby() { const F = fakeNow(this.cfg, this.players.length); this.nf = F.length; const list = this.players.map(p => ({ name: p.name, fac: p.fac, badge: p.badge })).concat(F.map(f => ({ name: f.name, fac: '', badge: 0 }))); this.players.forEach((p, i) => this.send(p, { t: 'lobby', room: '', players: list, you: i, pub: { startAt: this.cfg.startAt, max: this.cfg.maxP, type: this.cfg.type, big: this.cfg.big, realms: this.cfg.bots + this.players.length } })); }
   onSock(s) {
     const me = { sock: s, gone: false, pid: 0, n: 0, win: 0 };
     s.addEventListener('message', ev => {
@@ -271,15 +284,16 @@ export class GameRoom {
         const k = d.k | 0, v = d.v | 0, S = this.sums; if (S[k] == null) S[k] = v; else if (S[k] !== v) this.send(me, { t: 'desync' }); delete S[k - 1000]; return;
       }
     });
-    const bye = () => { me.gone = true; if (this.phase === 'lobby') { this.players = this.players.filter(p => p !== me); this.lobby(); } if (!this.players.some(p => !p.gone)) this.stop(); };
+    const bye = () => { me.gone = true; if (this.phase === 'lobby') { this.players = this.players.filter(p => p !== me); this.lobby(); if (!this.players.length) this.idle(); return; } if (!this.players.some(p => !p.gone)) this.stop(); };
     s.addEventListener('close', bye); s.addEventListener('error', bye);
   }
   // start on time, even if only one player came: bots fill the rest
-  arm() { if (this.startT) return; this.startT = setTimeout(() => this.start(), Math.max(0, this.cfg.startAt - Date.now())); }
+  arm() { if (this.startT) return; this.startT = setTimeout(() => this.start(), Math.max(0, this.cfg.startAt - Date.now()));
+    this.lobT = setInterval(() => { if (this.phase !== 'lobby') return clearInterval(this.lobT); if (fakeNow(this.cfg, this.players.length).length !== this.nf) this.lobby(); }, 2000); }
   start() {
     const P = this.players.filter(p => !p.gone); if (!P.length) return this.stop(); this.players = P; this.phase = 'play';
     const c = this.cfg, real = c.type === 'world', sz = PUB_SIZES[c.size], opt = { w: sz[0], h: sz[1], seed: c.seed, type: c.type, bots: Math.max(6, c.bots - (real ? 0 : Math.floor(P.length / 2))), xpm: 1.25, minors: 'auto', diff: 1, mp: true, pub: 1,
-      players: P.map(p => ({ name: p.name, fac: p.fac, pat: p.pat, bld: p.bld, lux: p.lux, badge: p.badge, pass: p.pass })) };
+      players: P.map(p => ({ name: p.name, fac: p.fac, pat: p.pat, bld: p.bld, lux: p.lux, badge: p.badge, pass: p.pass })), names: fakeOf(c).map(f => f.name) };
     P.forEach((p, i) => { p.pid = i + 1; this.send(p, { t: 'start', opt, me: i }); });
     // before the battle: realms hop every second; the battle starts once everyone has picked a spot (or after 25 s)
     const t0 = Date.now(); let go = false;
@@ -293,5 +307,6 @@ export class GameRoom {
       if (Date.now() - t0 > 3 * 3600e3) this.stop();
     }, 100);
   }
-  stop() { if (this.timer) clearInterval(this.timer); if (this.startT) clearTimeout(this.startT); this.timer = this.startT = null; this.phase = 'over'; for (const p of this.players) try { p.sock.close(1000, 'over'); } catch (e) {} this.players = []; }
+  idle() { if (this.lobT) clearInterval(this.lobT); if (this.startT) clearTimeout(this.startT); this.lobT = this.startT = null; }
+  stop() { if (this.lobT) clearInterval(this.lobT); if (this.timer) clearInterval(this.timer); if (this.startT) clearTimeout(this.startT); this.timer = this.startT = null; this.phase = 'over'; for (const p of this.players) try { p.sock.close(1000, 'over'); } catch (e) {} this.players = []; }
 }

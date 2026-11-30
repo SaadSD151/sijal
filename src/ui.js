@@ -252,8 +252,15 @@ const CH_D=[{id:'last',ic:'🩸',mod:'last',type:'continents',size:1,bots:14,dif
   {id:'clock',ic:'⏱️',type:'shores',size:0,bots:10,diff:1,limit:TPS*60*8,winAt:.7,xp:500}];
 const WK_MODS=['titan','last','hard','nomsl'],WK_TRIES=5,WK_XP=5000;
 const chWeek=()=>{const k=weekKey();return{id:'week',ic:'👑',mod:WK_MODS[k%4],type:Object.keys(TX.ar.types)[k%9],size:2,bots:40,diff:2,winAt:.5,xp:WK_XP,key:k};};
+// two challenges a day out of the six (the daily race and the five modes); never one of yesterday's two.
+// Worked out day by day from a fixed start, so every player gets the same two.
+const CH_ALL=()=>['race'].concat(CH_D.map(c=>c.id)),chDayNum=k=>Math.round(Date.UTC(Math.floor(k/10000),Math.floor(k/100)%100-1,k%100)/864e5);
+function chToday(){const K=dayKey();if(UI.chT&&UI.chT.k===K)return UI.chT.ids;const A=CH_ALL(),n=chDayNum(K);let prev=[];
+  for(let d=chDayNum(20261101);d<=n;d++){const P=[];for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++)if(!prev.includes(A[i])&&!prev.includes(A[j]))P.push([A[i],A[j]]);
+    let h=Math.imul(d,2654435761)>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;prev=P[(h>>>0)%P.length];}
+  UI.chT={k:K,ids:prev};return prev;}
 function chState(){const p=UI.prof,d=dayKey(),k=weekKey();if(!p.ch||p.ch.d!==d)p.ch={d,done:{}};if(!p.wk||p.wk.k!==k)p.wk={k,n:0,won:0};return{ch:p.ch,wk:p.wk};}
-function chDoneCount(){const{ch}=chState(),p=UI.prof;return Object.values(ch.done).filter(v=>v==='w').length+(p.dailyDone===dayKey()?1:0);}
+function chDoneCount(){const{ch}=chState(),p=UI.prof,T=chToday();return T.filter(id=>id==='race'?p.dailyDone===dayKey():ch.done[id]==='w').length;}
 function renderChallenges(){const p=UI.prof,{ch,wk}=chState(),W=chWeek(),wLeft=WK_TRIES-wk.n,dDone=p.dailyDone===dayKey();
   const stat=v=>v==='w'?`<em class="chw">✓ ${t('chWon')}</em>`:v==='l'?`<em class="chl">✗ ${t('chUsed')}</em>`:'';
   $('#help').innerHTML=`<h2>🏆 ${t('chHub')}</h2>
@@ -262,13 +269,13 @@ function renderChallenges(){const p=UI.prof,{ch,wk}=chState(),W=chWeek(),wLeft=W
     <div class="chrw"><span>🎁 +${fmt(WK_XP)} XP</span><span>🪙 +${fmt(WK_XP)}</span><span>🗺️ ${t('sizes')[2]} · ${t('diffs')[2]}</span></div>
     <div class="chtry">${[...Array(WK_TRIES)].map((_,i)=>`<i class="${i<wk.n?'u':''}"></i>`).join('')}<small>${wk.won?'✓ '+t('chWkWon'):t('chTries',Math.max(0,wLeft),WK_TRIES)}</small></div>
     ${wk.won?`<p class="good">🏆 ${t('chWkWon')}</p>`:wLeft>0?`<button class="btn big ok" data-a="chGo:week">⚔️ ${t('chPlay')}</button>`:`<p class="keys">🔒 ${t('chWkOut')}</p>`}</div>
-  <h3>📅 ${t('chDayT')} <small>(${chDoneCount()}/6)</small></h3><div class="chl6">
-    <div class="chc"><i>🏁</i><div><b>${t('daily')}</b><small>${t('ch_raceD')}</small><span>🎁 ${t('ch_raceR')}</span></div>${dDone?`<em class="chw">✓ ${t('chUsed')}</em>`:`<button class="btn sm ok" data-a="daily1">${t('chPlay')}</button>`}</div>
-    ${CH_D.map(c=>`<div class="chc"><i>${c.ic}</i><div><b>${t('ch_'+c.id+'N')}</b><small>${t('ch_'+c.id+'D')}</small><span>🎁 +${c.xp} XP</span></div>${ch.done[c.id]==='w'?stat('w'):`<div class="chre">${ch.done[c.id]==='l'?`<em class="chl">✗ ${t('chLost')}</em>`:''}<button class="btn sm ok" data-a="chGo:${c.id}">${ch.done[c.id]==='l'?t('chRetry'):t('chPlay')}</button></div>`}</div>`).join('')}</div>
+  <h3>📅 ${t('chDayT')} <small>(${chDoneCount()}/2)</small></h3><p class="keys">🔄 ${t('chTwoD')}</p><div class="chl6">
+    ${!chToday().includes('race')?'':`<div class="chc"><i>🏁</i><div><b>${t('daily')}</b><small>${t('ch_raceD')}</small><span>🎁 ${t('ch_raceR')}</span></div>${dDone?`<em class="chw">✓ ${t('chUsed')}</em>`:`<button class="btn sm ok" data-a="daily1">${t('chPlay')}</button>`}</div>`}
+    ${CH_D.filter(c=>chToday().includes(c.id)).map(c=>`<div class="chc"><i>${c.ic}</i><div><b>${t('ch_'+c.id+'N')}</b><small>${t('ch_'+c.id+'D')}</small><span>🎁 +${c.xp} XP</span></div>${ch.done[c.id]==='w'?stat('w'):`<div class="chre">${ch.done[c.id]==='l'?`<em class="chl">✗ ${t('chLost')}</em>`:''}<button class="btn sm ok" data-a="chGo:${c.id}">${ch.done[c.id]==='l'?t('chRetry'):t('chPlay')}</button></div>`}</div>`).join('')}</div>
   <p class="keys">${t('chNote')}</p><div class="row"><button class="btn big" data-a="menu">${t('back')}</button></div>`;}
 function chStart(id){const p=UI.prof,{ch,wk}=chState();let c,seed;
   if(id==='week'){c=chWeek();if(wk.won||wk.n>=WK_TRIES)return renderChallenges();wk.n++;seed=c.key*7+wk.n;}
-  else{c=CH_D.find(x=>x.id===id);if(!c||ch.done[id]==='w')return renderChallenges();ch.tries=ch.tries||{};ch.tries[id]=(ch.tries[id]|0)+1;seed=dayKey()*10+CH_D.indexOf(c);}
+  else{c=CH_D.find(x=>x.id===id);if(!c||ch.done[id]==='w'||!chToday().includes(id))return renderChallenges();ch.tries=ch.tries||{};ch.tries[id]=(ch.tries[id]|0)+1;seed=dayKey()*10+CH_D.indexOf(c);}
   saveProf();stat('ch_'+id);startMatch({ch:Object.assign({},c,{seed})});}
 function renderDaily(){
   const p=UI.prof,key=dayKey(),ty=Object.keys(TX.ar.types)[key%9],b=p.daily[key],mod=dMod(key),done=p.dailyDone===key,st=dStreakNow(p);
@@ -1483,7 +1490,7 @@ function act(a){
     case'gift':if(me.gold<10)return err('gold');send({k:'gift',d:+v,amt:UI.cardGift});break;
     case'arms':send({k:'arms',d:+v});break;case'armsPick':UI.armsPick=+v;closeCard();hint(t('armsPickHint',natName(g.nations[+v])),true);break;
     case'find':{const n=g.nations[+v];if(n.cap)lookAt(n.cap.x,n.cap.y,Math.max(cam.tz,5));if(UI.mob)closeCard();break;}
-    case'cancel':send({k:'cancel',id:+v});break;case'cancelB':send({k:'cancelB',id:+v});break;case'lobSkin':{const[ty,id]=v.split(':');lobbySkin(ty,id||'');break;}case'roomsRef':for(const c in PING)delete PING[c];LOBBY.ok=LOBBY.ok&&true;{const e=$('#rooms');if(e)e.innerHTML=`<p class="keys">${t('roomsWait')}</p>`;}regTick();setTimeout(regDraw,1500);sfx('coin');break;
+    case'cancel':send({k:'cancel',id:+v});break;case'cancelB':send({k:'cancelB',id:+v});break;case'lobSkin':{lobbySkin(v,w||'');break;}case'roomsRef':for(const c in PING)delete PING[c];LOBBY.ok=LOBBY.ok&&true;{const e=$('#rooms');if(e)e.innerHTML=`<p class="keys">${t('roomsWait')}</p>`;}regTick();setTimeout(regDraw,1500);sfx('coin');break;
     case'acc':case'rej':send({k,d:+v});for(const d of document.querySelectorAll('.ts[data-from="'+(+v)+'"]'))d.remove();break;
   }
   sfx('click');saveProf();

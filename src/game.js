@@ -38,7 +38,7 @@ function setupNations(g){
   const hl=REAL_HOMES[o.type]?shuffle(REAL_HOMES[o.type].slice(),rng):null;
   for(let b=0;b<o.bots;b++){
     const n=addNation(g,{fac:FKEYS[(rng()*FKEYS.length)|0],pers:PKEYS[(rng()*PKEYS.length)|0],color:b<pal.length?pal[b]:pal[b%pal.length].map(v=>clamp(v+((rng()*90)|0)-45,30,240)),nameIdx:b<idx.length?idx[b]:1000+xi[b-idx.length]}),RH=REAL_HOMES[o.type],hs=RH&&b<RH.length*2?homeSpot(g,b,hl):-1,i=hs>=0?hs:pickSpawn(g);
-    if(i<0){n.alive=false;continue;}spawn(g,n,i);
+    if(o.names&&b<o.names.length)n.pname=String(o.names[b]).slice(0,15);if(i<0){n.alive=false;continue;}spawn(g,n,i);
   }
   // minor tribes: weak villages scattered over the map, easy prey for whoever reaches them first
   // 'auto': enough tribes to fill the map, about one per 450 tiles of land, up to the most realms a game can hold

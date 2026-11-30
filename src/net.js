@@ -107,19 +107,20 @@ function netFail(code){const was=NET.started;netClose();loading(false);if(was)to
 // ── public games on the server (same schedule as worker/index.js pubCfg; the server's copy decides, this one lists them):
 //  a small game every 2 minutes (open 2 minutes, 10 to 30 players, a real-world region); the big battle every 20 minutes (open 5 minutes, 50 players, the whole world)
 const PUB_EVERY=120000,BIG_EVERY=1200000,BIG_OPEN=300000,PUB_TYPES=['europe','asia','africa','namerica','samerica','arab'];
-function pubCfg(kind,slot){let h=(slot*2654435761+(kind==='b'?97:0))>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;
-  if(kind==='b')return{kind,slot,big:true,maxP:50,type:'world',startAt:slot*BIG_EVERY,openAt:slot*BIG_EVERY-BIG_OPEN};
-  return{kind,slot,big:false,maxP:10+((h>>>0)%5)*5,type:PUB_TYPES[(h>>>3)%PUB_TYPES.length],startAt:slot*PUB_EVERY,openAt:(slot-1)*PUB_EVERY};}
+const pubHash=(k,salt)=>{let h=Math.imul(k|0,2654435761)^salt;h^=h>>>15;h=Math.imul(h,2246822519);h^=h>>>13;return h>>>0;},pubStart=k=>k*PUB_EVERY+pubHash(k,0x2545f491)%60000;
+function pubCfg(kind,slot){const h=pubHash(slot,kind==='b'?0x6b43a9b5:0);
+  if(kind==='b'){const at=slot*BIG_EVERY+45000;return{kind,slot,big:true,maxP:50,type:'world',startAt:at,openAt:at-BIG_OPEN};}
+  return{kind,slot,big:false,maxP:10+(h%5)*5,type:PUB_TYPES[(h>>>3)%PUB_TYPES.length],startAt:pubStart(slot),openAt:pubStart(slot-1)};}
 const pubName=ty=>REAL_MAPS[ty]?t('rtypes')[ty]:t('types')[ty]||ty,mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-function pubList(){const now=Date.now(),k=Math.ceil(now/PUB_EVERY),m=Math.ceil(now/BIG_EVERY);return[pubCfg('b',m),pubCfg('s',k),pubCfg('s',k+1)];}
-const PUBN={};
+function pubList(){const now=Date.now();let k=Math.floor(now/PUB_EVERY)-1;while(pubStart(k)<=now)k++;let m=Math.floor(now/BIG_EVERY);while(m*BIG_EVERY+45000<=now)m++;return[pubCfg('b',m),pubCfg('s',k),pubCfg('s',k+1)];}
+const PUBN={},PUBP={};
 function pubHtml(){if(!/^https?:/.test(location.protocol))return'';const now=Date.now();
   return`<div class="pubh"><h3>🌍 ${t('pubT')}</h3><small>${t('pubD')}</small></div><div class="pubs">${pubList().map(c=>{const open=now>=c.openAt,id=c.kind+c.slot;
-    return`<div class="pubc${c.big?' big':''}"><img src="${worldThumb(c.type)}" alt=""><div><b>${c.big?'👑 '+t('pubBig')+' · ':''}${esc(pubName(c.type))}</b><small>${t('pubMax',c.maxP)}${open?` · <span class="pubn" data-id="${id}">${PUBN[id]!=null?t('pubIn',PUBN[id]):''}</span>`:''}</small></div>
+    return`<div class="pubc${c.big?' big':''}"><img src="${worldThumb(c.type)}" alt=""><div><b>${c.big?'👑 '+t('pubBig')+' · ':''}${esc(pubName(c.type))}</b><small>👥 <span class="pubn" data-id="${id}" dir="ltr">${open?(PUBN[id]|0):0}/${c.maxP}</span>${open?` <span class="pubp" data-id="${id}">${PUBP[id]!=null?pingTag(PUBP[id]):''}</span>`:''}</small></div>
     <div class="pubr"><span class="pubt" data-at="${open?c.startAt:c.openAt}">${mmss((open?c.startAt:c.openAt)-now)}</span><small>${t(open?'pubStarts':'pubOpens')}</small></div>${open?`<button class="btn sm ok" data-a="pubJoin:${c.kind}:${c.slot}">${t('pubJoin')}</button>`:''}</div>`;}).join('')}</div>`;}
 // how many joined each open game: asked every 15 seconds, only while this list is on screen
 function pubCount(){if(UI.screen!=='net'||NET.on||!/^https?:/.test(location.protocol))return;const now=Date.now();
-  for(const c of pubList())if(now>=c.openAt){const id=c.kind+c.slot;fetch('/api/pub?kind='+c.kind+'&slot='+c.slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||BUILD_ID)).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;PUBN[id]=j.n|0;const e=document.querySelector('.pubn[data-id="'+id+'"]');if(e)e.textContent=t('pubIn',PUBN[id]);}).catch(()=>{});}}
+  for(const c of pubList())if(now>=c.openAt){const id=c.kind+c.slot,t0=performance.now();fetch('/api/pub?kind='+c.kind+'&slot='+c.slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||BUILD_ID)).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;PUBN[id]=j.n|0;PUBP[id]=Math.round(performance.now()-t0);{const g=document.querySelector('.pubp[data-id="'+id+'"]');if(g)g.outerHTML=`<span class="pubp" data-id="${id}">${pingTag(PUBP[id])}</span>`;}const e=document.querySelector('.pubn[data-id="'+id+'"]');if(e)e.textContent=PUBN[id]+'/'+c.maxP;}).catch(()=>{});}}
 setInterval(pubCount,15000);
 function pubTick(){const L=document.querySelectorAll('.pubt');const now=Date.now();let redo=false;L.forEach(e=>{const ms=+e.dataset.at-now;e.textContent=mmss(ms);if(ms<=0)redo=true;});
   if(redo&&UI.screen==='net'&&!NET.on){renderNet();pubCount();}const c=$('#pubCount');if(c&&NET.pubInfo)c.textContent=mmss(NET.pubInfo.startAt-now);}
@@ -245,15 +246,16 @@ function renderNet(){
   <div class="opts" style="grid-template-columns:minmax(0,1fr);width:min(420px,100%)"><label class="fld"><h3>${t('code')}</h3><input id="inCode" maxlength="5" value="${esc(UI.joinCode||'')}" placeholder="ABCDE" autocomplete="off" style="text-transform:uppercase;letter-spacing:.3em;text-align:center" dir="ltr"></label></div>
   <div class="row"><button class="btn" data-a="menu">${t('back')}</button><button class="btn" data-a="hostSetup">${t('hostRoom')}</button><button class="btn big" data-a="join">${t('join')}</button></div>
   <p id="diag" class="keys diag"></p><div class="rmh"><h3>${t('rooms')}</h3><button class="btn sm" data-a="roomsRef">🔄 ${t('roomsRef')}</button></div><div id="rooms" class="rooms"></div>`;
-  regStart();regDraw();diagDraw();pubCount();
+  regStart();regDraw();diagDraw();setTimeout(pubCount,60);
 }
 // while waiting in a room: wear any skin you own; the host hears about it before the match starts
 function lobbySkins(){const p=UI.prof,k=p.skin||{},row=ty=>{const L=ownedSkins(p,ty);if(!L.length)return'';return`<div class="lsk"><small>${t(ty==='pat'?'bpPat':'bpBld')}</small><div>${['',...L].map(id=>`<button class="${(k[ty]||'')===id?'on':''}" data-a="lobSkin:${ty}:${id}">${id?`<img src="${skinPreview(ty,id)}" alt="">`:'✕'}</button>`).join('')}</div></div>`;};
-  const h=row('pat')+row('bld');return h?`<h3>🎨 ${t('lobSkin')}</h3>${h}`:'';}
-function lobbySkin(ty,id){const p=UI.prof;if(id&&!owns(p,ty,id))return;(p.skin||(p.skin={}))[ty]=id||'';saveProf();const s=mySkin();if(NET.host)Object.assign(NET.players[0],{pat:s.pat,bld:s.bld,lux:s.lux});else if(NET.up)NET.up.send({t:'skin',pat:s.pat,bld:s.bld,lux:s.lux});renderLobby();}
+  const lux=SHOP.filter(([ty,id])=>ty==='lux'&&owns(p,ty,id)),lx=lux.length?`<div class="lsk"><small>💎 ${t('skShop')}</small><div>${['',...lux.map(e=>e[1])].map(id=>`<button class="${(k.lux||'')===id?'on':''}" data-a="lobSkin:lux:${id}">${id?`<img src="${luxPreview(id)}" alt="">`:'✕'}</button>`).join('')}</div></div>`:'';
+  const h=lx+row('pat')+row('bld');return h?`<h3>🎨 ${t('lobSkin')}</h3>${h}`:'';}
+function lobbySkin(ty,id){const p=UI.prof;if(id&&!owns(p,ty,id))return;const S=p.skin||(p.skin={});S[ty]=id||'';if(id&&ty==='lux')S.pat=S.bld='';else if(id)S.lux='';saveProf();const s=mySkin();if(NET.host)Object.assign(NET.players[0],{pat:s.pat,bld:s.bld,lux:s.lux});else if(NET.up)NET.up.send({t:'skin',pat:s.pat,bld:s.bld,lux:s.lux});renderLobby();}
 function renderLobby(){
   if(NET.srv){const P=NET.pubInfo||{};$('#net').innerHTML=`<h2>${P.big?'👑 ':''}${esc(NET.room||'')}</h2><p class="keys">${t('pingHost')}: ${pingTag(NET.ping,'myPing')}</p><div class="code" dir="ltr" id="pubCount">${mmss((P.startAt||0)-Date.now())}</div><p class="keys">${t('pubWait')}</p>${P.realms?`<p class="keys">⚔️ ${t('pubRealms',P.realms)}</p>`:''}
-    <h3>${t('players',NET.players.length)} / ${P.max||''}</h3><div class="pls">${NET.players.map((p,i)=>`<div class="pl"><i style="background:rgb(${PAL[i%PAL.length]})"></i><b>${p.badge?BADGE:''}${esc(p.name)}</b></div>`).join('')}</div>${lobbySkins()}<div class="row"><button class="btn" data-a="leave">${t('leave')}</button></div>`;return;}
+    <h3>👥 <span dir="ltr">${NET.players.length}/${P.max||''}</span></h3><div class="pls">${NET.players.map((p,i)=>`<div class="pl"><i style="background:rgb(${PAL[i%PAL.length]})"></i><b>${p.badge?BADGE:''}${esc(p.name)}</b></div>`).join('')}</div>${lobbySkins()}<div class="row"><button class="btn" data-a="leave">${t('leave')}</button></div>`;return;}
   const web=/^https?:/.test(location.protocol),link=web?location.href.split('#')[0]+'#'+NET.code:'';
   $('#net').innerHTML=`<h2>${esc(NET.host?roomName():NET.room||t('lobby'))}</h2>${NET.host?'':`<p class="keys">${t('pingHost')}: ${pingTag(NET.ping,'myPing')}</p>`}<div class="code" dir="ltr">${NET.code}</div>${link?`<p class="keys" style="user-select:text;-webkit-user-select:text" dir="ltr">${esc(link)}</p>`:''}
   <p class="keys">${t(NET.host?'lobbyHost':'lobbyWait')}</p>${NET.host?`<p class="keys"><b>${t(NET.pub?'roomPub':'roomPriv')}</b></p>`:''}<h3>${t('players',NET.players.length)} ${NET.host?'/ '+maxP():''}</h3>
