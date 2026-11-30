@@ -233,10 +233,13 @@ const PUB_SIZES = [[420, 264], [540, 340], [680, 428], [840, 528]];
 const pubHash = (k, salt) => { let h = Math.imul(k | 0, 2654435761) ^ salt; h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return h >>> 0; };
 // each small game starts at a random moment inside its 2-minute step, and opens when the one before it starts (so lobbies last 1 to 3 minutes and never open together)
 const pubStart = k => k * PUB_EVERY + pubHash(k, 0x2545f491) % 60000;
+// maps: every 6 games go through all 6 regions in a shuffled order, and a group never starts with the map the last one ended on
+function pubPerm(b) { let h = pubHash(b, 0x1b873593); const r = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0) / 4294967296, a = [0, 1, 2, 3, 4, 5]; for (let i = 5; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pubType(slot) { const b = Math.floor(slot / 6), a = pubPerm(b); if (a[0] === pubPerm(b - 1)[5]) [a[0], a[1]] = [a[1], a[0]]; return PUB_TYPES[a[slot - b * 6]]; }
 function pubCfg(kind, slot) {
   const h = pubHash(slot, kind === 'b' ? 0x6b43a9b5 : 0);
   if (kind === 'b') { const at = slot * BIG_EVERY + 45000; return { kind, slot, big: true, maxP: 50, type: 'world', size: 2, bots: 60, seed: h & 0x7fffffff, startAt: at, openAt: at - BIG_OPEN }; }
-  return { kind, slot, big: false, maxP: 10 + (h % 5) * 5, type: PUB_TYPES[(h >>> 3) % PUB_TYPES.length], size: 2, bots: 25, seed: h & 0x7fffffff, startAt: pubStart(slot), openAt: pubStart(slot - 1) };
+  return { kind, slot, big: false, maxP: 10 + (h % 5) * 5, type: pubType(slot), size: 2, bots: 25, seed: h & 0x7fffffff, startAt: pubStart(slot), openAt: pubStart(slot - 1) };
 }
 // lobby companions: bots with player-style names that join while the countdown runs (10 to 16 per game),
 // then take the field as bot realms under those same names
@@ -253,7 +256,9 @@ export class GameRoom {
   async fetch(req) {
     const u = new URL(req.url), slot = Math.floor(+u.searchParams.get('slot')), kind = u.searchParams.get('kind') === 'b' ? 'b' : 's', ver = cleanTxt(u.searchParams.get('v'), 24);
     if (!this.cfg) { this.cfg = pubCfg(kind, slot); this.ver = ver; }
-    if (req.headers.get('Upgrade') !== 'websocket') return new Response(JSON.stringify({ n: this.players.length + (this.phase === 'lobby' ? fakeNow(this.cfg, this.players.length).length : 0), phase: this.phase }), { headers: { 'content-type': 'application/json' } });
+    // which Cloudflare data centre this room runs in (asked once), so we can see how far it is from players
+    if (!this.colo) this.colo = fetch('https://www.cloudflare.com/cdn-cgi/trace').then(r => r.text()).then(t => (t.match(/colo=(\w+)/) || [])[1] || '?').catch(() => '?');
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response(JSON.stringify({ n: this.players.length + (this.phase === 'lobby' ? fakeNow(this.cfg, this.players.length).length : 0), phase: this.phase, colo: await this.colo }), { headers: { 'content-type': 'application/json' } });
     const pair = new WebSocketPair(), c = pair[0], s = pair[1]; s.accept(); this.onSock(s);
     return new Response(null, { status: 101, webSocket: c });
   }
