@@ -1012,3 +1012,4 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .pubc>div{align-items:center}.pubc b{font-size:17px}.pubc .pubr{flex-direction:row;gap:6px;align-items:baseline}.pubc .pubr small{font-size:12px}.pubc .pubt{font-size:20px}
 .pubc .btn{width:100%}
 .mob .pubs{grid-template-columns:minmax(0,1fr)}.mob .pubc{flex-wrap:nowrap}
+.diagout{white-space:pre-wrap;direction:ltr;text-align:left;font-size:12px;background:rgba(0,0,0,.35);padding:10px;border-radius:10px;max-height:300px;overflow:auto;user-select:text;-webkit-user-select:text}
