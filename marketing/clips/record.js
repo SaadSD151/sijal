@@ -332,7 +332,7 @@ const STORIES={
   // ── 'Sijal is online': the public games list, a lobby filling up, then a world battle among players, emojis, an alliance and a joint kill ──
   online:[
     {name:'list',max:80,tpf:0,start:()=>{for(const st of document.querySelectorAll('style'))if(st.textContent.includes('#hud,#amode'))st.media='not all';
-        const F=window.fetch;window.fetch=(u,o)=>/\/api\/pub/.test(String(u))?Promise.resolve(new Response(JSON.stringify({n:/kind=b/.test(String(u))?37:14}))):F(u,o);
+        const F=window.fetch;window.fetch=(u,o)=>/\/api\/pub/.test(String(u))?new Promise(r=>setTimeout(()=>r(new Response(JSON.stringify({n:/kind=b/.test(String(u))?37:14}))),70)):F(u,o);
         __sijal.UI.paused=true;__sijal.act('online');},frame:k=>false},
     {name:'lobby',max:120,tpf:0,start:()=>{const N=__sijal.NET;window.__ln=['ذيب الشمال','Falcon_302','ابو فهد','KSA_Rider','صقر نجد','toxicjaguar90','بدر','IronHawk','شاهين الحجاز','نواف_19','GhostKnight','ليث الجزيرة','xXViper','مشعل','Desert_Wolf','عقاب البر','Storm_66','فارس','SavageLion','ابو تركي','Raven_21','زعيم الديرة'];
         Object.assign(N,{on:true,srv:true,started:false,room:'الوطن العربي',pubInfo:{startAt:Date.now()+52000,max:30,type:'arab',big:false,realms:42},players:[{name:'أنا',fac:'hawks',badge:1}],you:0});__sijal.lobbyShow();},
@@ -349,13 +349,13 @@ const STORIES={
       frame:k=>{const g=__sijal.G,me=KL.me(),E=[1,3,5,7,9,11,2,4];if(k%10===1){const n=g.nations[window.__nbs[(k/10|0)%window.__nbs.length]];if(n){n.emo=E[(k/10|0)%E.length];n.emoT=g.tick+50;n.emoAt=g.tick;}}
         if(k===35){me.emo=2;me.emoT=g.tick+50;me.emoAt=g.tick;}KL.cam(me.cx,me.cy,3.0);if(k%3===0)KL.expand(.2);return false;}},
     {name:'ally',max:50,tpf:1,start:()=>{const S=__sijal,g=S.G,me=KL.me(),K=g.nations.length;const N=g.nations.filter(n=>KL.major(n)&&g.nb[me.id*K+n.id]>0).sort((a,b)=>b.tiles-a.tiles);
-        const al=N[0]||g.nations[window.__nbs[0]];window.__al=al.id;S.fn.setAlly(g,me.id,al.id);al.emo=6;al.emoT=g.tick+60;al.emoAt=g.tick;KL.mark('ally');},
-      frame:k=>{const g=__sijal.G,me=KL.me(),al=g.nations[window.__al];KL.cam((me.cx+al.cx)/2,(me.cy+al.cy)/2,2.6);return false;}},
-    {name:'war',max:190,tpf:2,start:()=>{const S=__sijal,g=S.G,me=KL.me(),al=g.nations[window.__al],K=g.nations.length;
+        const al=N[0]||g.nations[window.__nbs[0]];window.__ally=al.id;S.fn.setAlly(g,me.id,al.id);al.emo=6;al.emoT=g.tick+60;al.emoAt=g.tick;KL.mark('ally');},
+      frame:k=>{const g=__sijal.G,me=KL.me(),al=g.nations[window.__ally];KL.cam((me.cx+al.cx)/2,(me.cy+al.cy)/2,2.6);return false;}},
+    {name:'war',max:190,tpf:2,start:()=>{const S=__sijal,g=S.G,me=KL.me(),al=g.nations[window.__ally],K=g.nations.length;
         // the target: a realm next to both of us, or next to me
         const C=g.nations.filter(n=>KL.major(n)&&n.id!==al.id&&g.nb[me.id*K+n.id]>0);const o=C.sort((a,b)=>(g.nb[al.id*K+b.id]>0)-(g.nb[al.id*K+a.id]>0)||a.tiles-b.tiles)[0];window.__o=o.id;
         me.era=3;me.troops=Math.max(me.troops,o.troops*1.8,30000);al.troops=Math.max(al.troops,o.troops*1.2);S.fn.launchAttack(g,me.id,o.id,.5,-1,-1);if(g.nb[al.id*K+o.id]>0)S.fn.launchAttack(g,al.id,o.id,.5,-1,-1);me.emo=8;me.emoT=g.tick+50;me.emoAt=g.tick;},
-      frame:k=>{const S=__sijal,g=S.G,me=KL.me(),al=g.nations[window.__al],o=g.nations[window.__o],K=g.nations.length;if(!o.alive){KL.mark('kill');return(window.__dead=window.__dead||k)&&k>window.__dead+16;}
+      frame:k=>{const S=__sijal,g=S.G,me=KL.me(),al=g.nations[window.__ally],o=g.nations[window.__o],K=g.nations.length;if(!o.alive){KL.mark('kill');return(window.__dead=window.__dead||k)&&k>window.__dead+16;}
         if(k%6===0){if(!KL.atkOn(o.id)){me.troops=Math.max(me.troops,o.troops*1.6);S.fn.launchAttack(g,me.id,o.id,.45,-1,-1);}if(g.nb[al.id*K+o.id]>0&&!g.attacks.some(q=>q.a===al.id&&q.d===o.id)){al.troops=Math.max(al.troops,o.troops);S.fn.launchAttack(g,al.id,o.id,.4,-1,-1);}}
         KL.cam(o.cx,o.cy,Math.max(2.4,KL.zFor(o.tiles+me.tiles*.5)));return false;}},
     {name:'end',max:45,tpf:2,start:()=>{},frame:k=>{const g=__sijal.G,me=KL.me();if(k%3===0)KL.expand(.25);KL.cam(me.cx,me.cy,KL.zFor(me.tiles*2.2));return false;}}
