@@ -1009,6 +1009,14 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .pubc img{width:150px;height:auto;aspect-ratio:1.6;border-radius:10px}.pubc b{font-size:16px}.pubc .pubn{font-weight:800;color:#e8f1fa}
 .mob .pubc{flex-wrap:wrap}.mob .pubc img{width:100%;max-width:none}
 
+/* public games: big map on top, details underneath */
+.pubs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(1080px,100%)}
+.pubc{flex-direction:column;align-items:center;text-align:center;gap:8px;padding:12px}
+.pubc img{width:100%;max-width:none;aspect-ratio:1.6;height:auto;border-radius:12px;flex:none}
+.pubc>div{align-items:center}.pubc b{font-size:17px}.pubc .pubr{flex-direction:row;gap:6px;align-items:baseline}.pubc .pubr small{font-size:12px}.pubc .pubt{font-size:20px}
+.pubc .btn{width:100%}
+.mob .pubs{grid-template-columns:minmax(0,1fr)}.mob .pubc{flex-wrap:nowrap}
+
 @supports not (inset-inline-start:0){#lb{left:var(--g)}
 #mini{left:var(--g)}
 #bHome{left:var(--g)}
@@ -1047,7 +1055,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 </div>
 <script>
 (function(){"use strict";
-const BUILD_ID='25c210d395';
+const BUILD_ID='df57e72068';
 // ── SIJAL · core: constants, utilities, shared data ──
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
@@ -3388,7 +3396,7 @@ function pubList(){const now=Date.now();let k=Math.floor(now/PUB_EVERY)-1;while(
 const PUBN={},PUBP={};
 function pubHtml(){if(!/^https?:/.test(location.protocol))return'';const now=Date.now();
   return`<div class="pubh"><h3>🌍 ${t('pubT')}</h3><small>${t('pubD')}</small></div><div class="pubs">${pubList().map(c=>{const open=now>=c.openAt,id=c.kind+c.slot;
-    return`<div class="pubc${c.big?' big':''}"><img src="${worldThumb(c.type)}" alt=""><div><b>${c.big?'👑 '+t('pubBig')+' · ':''}${esc(pubName(c.type))}</b><small>👥 <span class="pubn" data-id="${id}" dir="ltr">${open?(PUBN[id]|0):0}/${c.maxP}</span>${open?` <span class="pubp" data-id="${id}">${PUBP[id]!=null?pingTag(PUBP[id]):''}</span>`:''}</small></div>
+    return`<div class="pubc${c.big?' big':''}"><img src="${worldThumb(c.type,1)}" alt=""><div><b>${c.big?'👑 '+t('pubBig')+' · ':''}${esc(pubName(c.type))}</b><small>👥 <span class="pubn" data-id="${id}" dir="ltr">${open?(PUBN[id]|0):0}/${c.maxP}</span>${open?` <span class="pubp" data-id="${id}">${PUBP[id]!=null?pingTag(PUBP[id]):''}</span>`:''}</small></div>
     <div class="pubr"><span class="pubt" data-at="${open?c.startAt:c.openAt}">${mmss((open?c.startAt:c.openAt)-now)}</span><small>${t(open?'pubStarts':'pubOpens')}</small></div>${open?`<button class="btn sm ok" data-a="pubJoin:${c.kind}:${c.slot}">${t('pubJoin')}</button>`:''}</div>`;}).join('')}</div>`;}
 // how many joined each open game: asked every 15 seconds, only while this list is on screen
 function pubCount(){if(UI.screen!=='net'||NET.on||!/^https?:/.test(location.protocol))return;const now=Date.now();
@@ -3691,11 +3699,12 @@ function renderMenu(){bwLoad();setTimeout(pollSend,1500);
 }
 // small preview of each world shape, generated once from a fixed seed
 const THUMB={};
-function worldThumb(k){
-  if(THUMB[k])return THUMB[k];
+function worldThumb(k,big){
+  // (big: a sharper 400x250 picture for the public games list)
+  const TW=big?400:200,TH=big?250:125,TK=big?k+'@2':k;if(THUMB[TK])return THUMB[TK];
   // real maps: drawn straight from the coastline, kept in their own shape
-  if(REAL_MAPS[k]){const m=REAL_MAPS[k],s=Math.max(m.W/200,m.H/125),w=Math.round(m.W/s),h=Math.round(m.H/s),M=genMap({w,h,seed:4242,type:k,thumb:1}),c=mk(200,125),x=c.getContext('2d'),im=x.createImageData(w,h),d=new Uint32Array(im.data.buffer);
-    const C=[0xff6e3a10,0xff9c6f2a,0xff54a07c,0xff427646,0xff88c6de,0xff648c94,0xff72787e,0xffeee8e2];x.fillStyle='#10243a';x.fillRect(0,0,200,125);for(let i=0;i<M.N;i++)d[i]=C[M.ter[i]];x.putImageData(im,(200-w)>>1,(125-h)>>1);return THUMB[k]=c.toDataURL();}const M=genMap({w:200,h:125,seed:4242,type:k}),c=mk(200,125),x=c.getContext('2d'),im=x.createImageData(200,125),d=new Uint32Array(im.data.buffer);
+  if(REAL_MAPS[k]){const m=REAL_MAPS[k],s=Math.max(m.W/TW,m.H/TH),w=Math.round(m.W/s),h=Math.round(m.H/s),M=genMap({w,h,seed:4242,type:k,thumb:1}),c=mk(TW,TH),x=c.getContext('2d'),im=x.createImageData(w,h),d=new Uint32Array(im.data.buffer);
+    const C=[0xff6e3a10,0xff9c6f2a,0xff54a07c,0xff427646,0xff88c6de,0xff648c94,0xff72787e,0xffeee8e2];x.fillStyle='#10243a';x.fillRect(0,0,TW,TH);for(let i=0;i<M.N;i++)d[i]=C[M.ter[i]];x.putImageData(im,(TW-w)>>1,(TH-h)>>1);return THUMB[TK]=c.toDataURL();}const M=genMap({w:200,h:125,seed:4242,type:k}),c=mk(200,125),x=c.getContext('2d'),im=x.createImageData(200,125),d=new Uint32Array(im.data.buffer);
   const C=[0xff6e3a10,0xff9c6f2a,0xff54a07c,0xff427646,0xff88c6de,0xff648c94,0xff72787e,0xffeee8e2];
   for(let i=0;i<M.N;i++)d[i]=C[M.ter[i]];x.putImageData(im,0,0);return THUMB[k]=c.toDataURL();
 }

@@ -116,7 +116,7 @@ function pubList(){const now=Date.now();let k=Math.floor(now/PUB_EVERY)-1;while(
 const PUBN={},PUBP={};
 function pubHtml(){if(!/^https?:/.test(location.protocol))return'';const now=Date.now();
   return`<div class="pubh"><h3>🌍 ${t('pubT')}</h3><small>${t('pubD')}</small></div><div class="pubs">${pubList().map(c=>{const open=now>=c.openAt,id=c.kind+c.slot;
-    return`<div class="pubc${c.big?' big':''}"><img src="${worldThumb(c.type)}" alt=""><div><b>${c.big?'👑 '+t('pubBig')+' · ':''}${esc(pubName(c.type))}</b><small>👥 <span class="pubn" data-id="${id}" dir="ltr">${open?(PUBN[id]|0):0}/${c.maxP}</span>${open?` <span class="pubp" data-id="${id}">${PUBP[id]!=null?pingTag(PUBP[id]):''}</span>`:''}</small></div>
+    return`<div class="pubc${c.big?' big':''}"><img src="${worldThumb(c.type,1)}" alt=""><div><b>${c.big?'👑 '+t('pubBig')+' · ':''}${esc(pubName(c.type))}</b><small>👥 <span class="pubn" data-id="${id}" dir="ltr">${open?(PUBN[id]|0):0}/${c.maxP}</span>${open?` <span class="pubp" data-id="${id}">${PUBP[id]!=null?pingTag(PUBP[id]):''}</span>`:''}</small></div>
     <div class="pubr"><span class="pubt" data-at="${open?c.startAt:c.openAt}">${mmss((open?c.startAt:c.openAt)-now)}</span><small>${t(open?'pubStarts':'pubOpens')}</small></div>${open?`<button class="btn sm ok" data-a="pubJoin:${c.kind}:${c.slot}">${t('pubJoin')}</button>`:''}</div>`;}).join('')}</div>`;}
 // how many joined each open game: asked every 15 seconds, only while this list is on screen
 function pubCount(){if(UI.screen!=='net'||NET.on||!/^https?:/.test(location.protocol))return;const now=Date.now();

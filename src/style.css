@@ -1004,3 +1004,11 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .pubc img{width:64px;height:40px;object-fit:cover;border-radius:8px;flex:none}.pubc .pubr{display:flex;flex-direction:column;align-items:center}.pubc .pubr small{font-size:10px;color:#8ea2b6}
 .pubc img{width:150px;height:auto;aspect-ratio:1.6;border-radius:10px}.pubc b{font-size:16px}.pubc .pubn{font-weight:800;color:#e8f1fa}
 .mob .pubc{flex-wrap:wrap}.mob .pubc img{width:100%;max-width:none}
+
+/* public games: big map on top, details underneath */
+.pubs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(1080px,100%)}
+.pubc{flex-direction:column;align-items:center;text-align:center;gap:8px;padding:12px}
+.pubc img{width:100%;max-width:none;aspect-ratio:1.6;height:auto;border-radius:12px;flex:none}
+.pubc>div{align-items:center}.pubc b{font-size:17px}.pubc .pubr{flex-direction:row;gap:6px;align-items:baseline}.pubc .pubr small{font-size:12px}.pubc .pubt{font-size:20px}
+.pubc .btn{width:100%}
+.mob .pubs{grid-template-columns:minmax(0,1fr)}.mob .pubc{flex-wrap:nowrap}
