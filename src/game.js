@@ -320,7 +320,8 @@ function tickAttacks(g){
         if(D&&!D.alive){done=true;break;}
         pushNb(g,k,i,pr);
       }
-      if(!done&&!h.size){if(k.focus)done=true;else if(now-k.reseed>2){k.reseed=now;if(!seedAttack(g,k))done=true;}}
+      // the front ran dry: find it again right away (at most once a tick) so the attack does not stop for a moment
+      if(!done&&!h.size){if(k.focus)done=true;else if(now-k.reseed>=1){k.reseed=now;if(!seedAttack(g,k))done=true;}}
     }
     if(done){if(A.alive&&k.troops>0)A.troops+=k.troops;emit(g,'atkEnd',{a:k.a,d:k.d,gain:k.gain,id:k.id});g.attacks[ai]=g.attacks[g.attacks.length-1];g.attacks.pop();}
   }
