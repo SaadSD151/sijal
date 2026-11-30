@@ -416,7 +416,8 @@ function draw(g,dt,ts){
         const yy=p.y-f*.6+k*st,top=yy-f*.75,bot=yy+f*1.65;if(k&&(yy<bt-f*.2||yy+f*.6>bb+f*.2))continue;
         let hit=false;for(const L of LB)if(Math.abs(L.x-p.x)<L.hw+hw&&top<L.b&&bot>L.t){hit=true;break;}
         if(hit)continue;
-        let ic=false;for(let j=0;j<SP.length&&!ic;j+=3){const r=SP[j+2];ic=Math.abs(SP[j]-p.x)<hw+r&&SP[j+1]+r+18>top&&SP[j+1]-r<bot;}
+        // names may sit over cities and the capital; they only keep clear of other names
+        const ic=false;
         if(!ic||k===0&&tries===2){y=yy;ok=true;n.lbK=k;break;}
         if(!ok&&y===0)y=yy;
       }
