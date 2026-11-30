@@ -169,6 +169,13 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || auth.token.email === 'saadsd@players.sijal.game'))"
       }
+    },
+    "warns": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || auth.token.email === 'saadsd@players.sijal.game'))",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || auth.token.email === 'saadsd@players.sijal.game'))"
+      }
     }
   }
 }
