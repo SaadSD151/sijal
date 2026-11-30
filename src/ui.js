@@ -86,10 +86,11 @@ function atkBeat(){
 // looped recordings with a cross-fade between them: main.mp3 in peace, and one of three war themes in a war
 // (each battle picks one at random, never the one the last battle had) ──
 const MUS={buf:{},cur:null,loading:{},seen:{}},MUSL={main:[6.2,43.64],attack:[1.4,29.0],war_hijaz:[0,48],war_nahawand:[0,50.909]},WARS=['attack','war_hijaz','war_nahawand'];
-function warTrack(g){if(!g.warK){const p=UI.prof,L=WARS.filter(k=>k!==p.lastWar);g.warK=L[(Math.random()*L.length)|0];p.lastWar=g.warK;saveProf();}return g.warK;}
+// every new war (coming from peace) gets a new war theme, never the one played last time
+function warTrack(g){if(!UI.warOn||!UI.warK){UI.warOn=true;const p=UI.prof,L=WARS.filter(k=>k!==p.lastWar);UI.warK=L[(Math.random()*L.length)|0];p.lastWar=UI.warK;saveProf();for(const k of WARS)musLoad(k);}return UI.warK;}
 function musLoad(k){if(MUS.buf[k]||MUS.loading[k]||!/^https?:/.test(location.protocol)||!AU.ctx)return;MUS.loading[k]=1;
   fetch('music/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>AU.ctx.decodeAudioData(a)).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;});}
-function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return warTrack(g);}return'main';}
+function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return warTrack(g);}UI.warOn=false;return'main';}
 function musTick(){if(!AU.ctx||AU.ctx.state!=='running')return;if(MUS.cur&&MUS.cur.ctx!==AU.ctx)MUS.cur=null;const k=UI.prof.music===false||document.hidden?null:musWant();if(k)musLoad(k);
   if(MUS.cur&&MUS.cur.k===k)return;if(k&&!MUS.buf[k])return;const now=AU.ctx.currentTime;
   if(MUS.cur){const c=MUS.cur;c.g.gain.cancelScheduledValues(now);c.g.gain.setValueAtTime(Math.max(.0001,c.g.gain.value),now);c.g.gain.linearRampToValueAtTime(.0001,now+1.4);try{c.s.stop(now+1.5);}catch(e){}MUS.cur=null;}
