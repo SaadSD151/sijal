@@ -29,7 +29,7 @@ for(const t of M.caps||[])at(t,'cap');at(M.outro+.25,'chime');
 (async()=>{const b=await chromium.launch(),pg=await b.newPage();
 const b64=await pg.evaluate(async([theme,E,LEN,outro])=>{
   const SR=44100,ac=new OfflineAudioContext(2,Math.ceil(SR*LEN),SR);
-  const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=3.5;comp.attack.value=.003;comp.release.value=.25;comp.connect(ac.destination);
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=3.5;comp.attack.value=.003;comp.release.value=.25;const master=ac.createGain();master.gain.value=.6;comp.connect(master);master.connect(ac.destination);
   const fx=ac.createGain();fx.gain.value=1;fx.connect(comp);
   const verb=ac.createConvolver();{const n=SR*1.8,ir=ac.createBuffer(2,n,SR);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);}verb.buffer=ir;}
   const wet=ac.createGain();wet.gain.value=.18;verb.connect(wet);wet.connect(comp);fx.connect(verb);
