@@ -43,8 +43,7 @@ const SFX={
   siren:()=>{for(let i=0;i<3;i++){tone(480,.36,'sawtooth',.1,1.7,i*.42);tone(240,.36,'square',.05,1.7,i*.42);}},
   trade:()=>{tone(196,.22,'sine',.07);tone(246.9,.3,'sine',.06,1,.12);},
   click:()=>tone(620,.06,'triangle',.1),err:()=>tone(150,.16,'square',.07,.7),
-  // map sounds start with something bright: laptop and phone speakers barely play the low notes, so a low start sounds late
-  attack:()=>{noise(.06,.13,5200,1800);tone(392,.24,'sawtooth',.075,1.4);tone(588,.26,'square',.03,1.25);tone(196,.28,'sawtooth',.06,1.5);},
+  attack:()=>{tone(196,.28,'sawtooth',.09,1.5);tone(294,.32,'sawtooth',.06,1.25,.07);},
   build:()=>{tone(520,.14,'triangle',.09);tone(170,.12,'square',.08,.6);tone(780,.1,'triangle',.04,1,.06);},
   coin:()=>{tone(988,.08,'square',.05);tone(1319,.16,'square',.05,1,.07);},
   boat:()=>{tone(660,.12,'triangle',.06,.8);tone(330,.4,'sine',.1,.6);tone(990,.08,'sine',.03);},launch:()=>noise(1.3,.22,400,2600),
