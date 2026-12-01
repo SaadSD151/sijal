@@ -2,8 +2,12 @@
 const NET={on:false,host:false,started:false,conns:[],players:[],q:[],code:'',peer:null,up:null,sums:{},last:0,acc:0,goAt:0,warned:false};
 const BCMODE=/[?&]bc=1/.test(location.search);
 // every player action goes through here: applied at once offline, or sent to the host online
-function send(c){const g=G;if(!g)return;if(!NET.on)return applyCmd(g.human,c);if(NET.host)NET.q.push([g.human,c]);else if(NET.up)NET.up.send({t:'c',c});}
-function applyCmd(pid,c){
+// online, a command only runs when it comes back from the host or server (a ping plus the steady-play buffer later), so its sound
+// is played right away on the click instead, and skipped when the command itself runs
+const SFX_PRED={atk:'attack',sea:'boat',army:'build',fix:'build',up:'build',build:'build'};
+function send(c){const g=G;if(!g)return;if(!NET.on)return applyCmd(g.human,c);if(c&&SFX_PRED[c.k]){sfx(SFX_PRED[c.k]);UI.sfxPred={n:SFX_PRED[c.k],at:performance.now()};}if(NET.host)NET.q.push([g.human,c]);else if(NET.up)NET.up.send({t:'c',c});}
+function applyCmd(pid,c){UI.cmdMine=NET.on&&!!G&&pid===G.human;try{return applyCmd0(pid,c);}finally{UI.cmdMine=false;}}
+function applyCmd0(pid,c){
   const g=G,n=g.nations[pid],mine=pid===g.human,W=g.W;if(!n||!c)return;let r=0;
   if(c.k==='spawn'){
     if(g.started||n.spawned||!(c.i>=0&&c.i<g.N)||!canSpawn(g,c.i)){if(mine)err('spawn');return;}
@@ -32,7 +36,7 @@ function applyCmd(pid,c){
         if(mine){if(typeof r==='object'){sfx('boat');addFx('text',cc%W,(cc/W)|0,{s:fmt(r.troops),dur:1100,col:'#ffe9a8'});}else err(r);}return;}
       const before=n.troops;let boat=false;r=c.m==='all'?launchAttack(g,pid,o,ratio,-1,-1):launchAttack(g,pid,o,ratio,tx,ty,true);
       if(r==='noborder'){const cc=g.M.coastD[i]===1&&portOk(g,i)?i:nearCoast(g,i,8);r=cc>=0?launchBoat(g,pid,cc,ratio):'nopath';if(r==='nopath'){const sl=seaLanding(g,pid,o);if(sl>=0)r=launchBoat(g,pid,sl,ratio);}boat=typeof r==='object';}
-      if(!mine)return;if(typeof r==='object')sfx(boat?'boat':'attack');if(r==='clash'){feed(t('m_clash'),'good');sfx('attack');}
+      if(!mine)return;if(typeof r==='object'){sfx(boat?'boat':'attack');setTimeout(musTick,0);}if(r==='clash'){feed(t('m_clash'),'good');sfx('attack');}
       if(typeof r==='object'||r==='clash')addFx('text',tx,ty,{s:fmt(before-n.troops),dur:1100,col:'#ffe9a8'});else err(r);return;}
     case'sea':{const tgt=c.d!=null?c.d:(c.at&&c.i>=0&&c.i<g.N&&g.M.ter[c.i]>=2?g.owner[c.i]:-1);if(tgt<0||tgt===pid||(tgt&&!D&&!(g.nations[tgt]&&g.nations[tgt].alive)))return;const ratio=clamp(+c.r||.4,.05,1);let cc=-1;
       // a chosen spot lands exactly there (on their shore near the tap); without one, the nearest reachable shore

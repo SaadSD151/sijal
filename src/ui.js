@@ -43,10 +43,11 @@ const SFX={
   siren:()=>{for(let i=0;i<3;i++){tone(480,.36,'sawtooth',.1,1.7,i*.42);tone(240,.36,'square',.05,1.7,i*.42);}},
   trade:()=>{tone(196,.22,'sine',.07);tone(246.9,.3,'sine',.06,1,.12);},
   click:()=>tone(620,.06,'triangle',.1),err:()=>tone(150,.16,'square',.07,.7),
-  attack:()=>{tone(196,.28,'sawtooth',.09,1.5);tone(294,.32,'sawtooth',.06,1.25,.07);},
-  build:()=>{tone(170,.12,'square',.09,.6);tone(520,.16,'triangle',.09,1,.08);},
+  // map sounds start with something bright: laptop and phone speakers barely play the low notes, so a low start sounds late
+  attack:()=>{noise(.06,.13,5200,1800);tone(392,.24,'sawtooth',.075,1.4);tone(588,.26,'square',.03,1.25);tone(196,.28,'sawtooth',.06,1.5);},
+  build:()=>{tone(520,.14,'triangle',.09);tone(170,.12,'square',.08,.6);tone(780,.1,'triangle',.04,1,.06);},
   coin:()=>{tone(988,.08,'square',.05);tone(1319,.16,'square',.05,1,.07);},
-  boat:()=>tone(330,.4,'sine',.1,.6),launch:()=>noise(1.3,.22,400,2600),
+  boat:()=>{tone(660,.12,'triangle',.06,.8);tone(330,.4,'sine',.1,.6);tone(990,.08,'sine',.03);},launch:()=>noise(1.3,.22,400,2600),
   boom:()=>noise(.8,.42,900,60),nuke:()=>{noise(2.6,.7,520,30);tone(58,2.2,'sine',.4,.5);},
   alert:()=>{tone(740,.14,'square',.07);tone(554,.22,'square',.07,1,.16);},
   city:()=>[523,659,784].forEach((f,i)=>tone(f,.24,'triangle',.11,1,i*.09)),
@@ -59,7 +60,7 @@ const SFX={
   season3:()=>{[1318.5,1174.7,987.77,880].forEach((f,i)=>{tone(f,1.2,'sine',.05,1,i*.22);tone(f*1.5,.9,'sine',.015,1,i*.22);});tone(98,2.2,'sine',.1,.8);noise(1.6,.04,1200,4000);},ult:()=>{tone(220,.5,'sawtooth',.1,3);noise(.5,.15,3000,400);},
   lose1:()=>[330,262,196].forEach((f,i)=>tone(f,.3,'sawtooth',.07,1,i*.13)),win1:()=>[392,523,659].forEach((f,i)=>tone(f,.22,'square',.06,1,i*.08)),
   win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.5,'triangle',.12,1,i*.14)),lose:()=>[392,330,262,196,147].forEach((f,i)=>tone(f,.6,'sawtooth',.07,1,i*.2))};
-function sfx(n){if(UI.prof.sound&&AU.ctx&&SFX[n]){AU.dst=AU.fx;SFX[n]();}}
+function sfx(n){if(UI.cmdMine&&UI.sfxPred&&UI.sfxPred.n===n&&performance.now()-UI.sfxPred.at<4000){UI.sfxPred=null;return;}if(UI.prof.sound&&AU.ctx&&SFX[n]){AU.dst=AU.fx;SFX[n]();}}
 // under attack: slow heavy drums, a heartbeat, a low growling line and uneasy high strings
 function defBeat(){
   const s=AU.step++%16,bar=(AU.step>>4)%8,bass=[73.42,73.42,69.3,73.42,77.78,73.42,69.3,61.74][bar];
@@ -96,12 +97,14 @@ function peaceTrack(){const p=UI.prof,T=performance.now();
 function warTrack(g){const T=performance.now();if(!UI.warOn||!UI.warK||T-UI.warAt>80000){UI.warOn=true;UI.warAt=T;const p=UI.prof,L=WARS.filter(k=>k!==p.lastWar);UI.warK=L[(Math.random()*L.length)|0];p.lastWar=UI.warK;saveProf();for(const k of WARS)musLoad(k);}return UI.warK;}
 function musLoad(k){if(MUS.buf[k]||MUS.loading[k]||!/^https?:/.test(location.protocol)||!AU.ctx)return;MUS.loading[k]=1;
   fetch('music/'+k+'.mp3'+(MUSV[k]?'?v='+MUSV[k]:'')).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>AU.ctx.decodeAudioData(a)).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;});}
-function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return warTrack(g);}UI.warOn=false;return peaceTrack();}
+function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){for(const k of WARS)musLoad(k);const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return warTrack(g);}UI.warOn=false;return peaceTrack();}
 function musTick(){if(!AU.ctx||AU.ctx.state!=='running')return;if(MUS.cur&&MUS.cur.ctx!==AU.ctx)MUS.cur=null;const k=UI.prof.music===false||document.hidden?null:musWant();if(k)musLoad(k);
   if(MUS.cur&&MUS.cur.k===k)return;if(k&&!MUS.buf[k])return;const now=AU.ctx.currentTime;
-  if(MUS.cur){const c=MUS.cur;c.g.gain.cancelScheduledValues(now);c.g.gain.setValueAtTime(Math.max(.0001,c.g.gain.value),now);c.g.gain.linearRampToValueAtTime(.0001,now+1.4);try{c.s.stop(now+1.5);}catch(e){}MUS.cur=null;}
+  // into a war the music turns at once (a short fade); back to peace it eases over slowly
+  const fast=k&&WARS.includes(k)&&(!MUS.cur||!WARS.includes(MUS.cur.k)),fo=fast?.5:1.4,fi=fast?.25:1.4;
+  if(MUS.cur){const c=MUS.cur;c.g.gain.cancelScheduledValues(now);c.g.gain.setValueAtTime(Math.max(.0001,c.g.gain.value),now);c.g.gain.linearRampToValueAtTime(.0001,now+fo);try{c.s.stop(now+fo+.1);}catch(e){}MUS.cur=null;}
   if(!k)return;const s=AU.ctx.createBufferSource(),g=AU.ctx.createGain();s.buffer=MUS.buf[k];s.loop=true;s.loopStart=MUSL[k][0];s.loopEnd=Math.min(MUSL[k][1],s.buffer.duration);
-  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(1,now+1.4);s.connect(g);g.connect(AU.mus);s.start(now,MUS.seen[k]?MUSL[k][0]:0);MUS.seen[k]=1;MUS.cur={k,s,g,ctx:AU.ctx};}
+  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(1,now+fi);s.connect(g);g.connect(AU.mus);s.start(now,MUS.seen[k]?MUSL[k][0]:0);MUS.seen[k]=1;MUS.cur={k,s,g,ctx:AU.ctx};}
 setInterval(musTick,1000);
 // the old synthesised tunes are retired
 function musicTick(){return;
