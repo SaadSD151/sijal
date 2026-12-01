@@ -1325,7 +1325,7 @@ function effText(s,lv){
     case'silo':return t('ef_silo',15*(lv-1));
     case'factory':return t('ef_factory',3*lv,35*(lv-1));
     case'camp':return t('ef_camp',TANK_N,Math.round(22*(1+.15*(lv-1))));
-    case'shield':return t('ef_shield',Math.round(SH_P.rocket[lv]*100),Math.round(SH_P.nuke[lv]*100),Math.round(SH_P.doom[lv]*100),SH_R(lv));
+    case'shield':return t('ef_shield',Math.round(SH_P.rocket[lv]*100),Math.round(SH_P.nuke[lv]*100),Math.round(SH_P.doom[lv]*100),SH_R(lv),SH_N(lv),(SH_CD(lv)/10).toFixed(1));
   }return'';
 }
 function openBuild(s){

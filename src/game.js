@@ -468,7 +468,9 @@ function tickTrades(g){
 // ── building upgrades: every building can be raised to level 5 ──
 const UP_MULT=[0,0,1,1.6,2.6,4],SH_P={rocket:[0,.7,.8,.9,.95,1],nuke:[0,.25,.4,.6,.8,.95],doom:[0,0,0,.15,.4,.75]};
 // defence range grows a lot with each upgrade
-const FT_R=lv=>Math.round(R_FORT+2.5*(lv-1)),CO_R=lv=>COAST_R+4*(lv-1),SH_R=lv=>SHIELD_R+4*(lv-1),SH_CD=lv=>60-8*(lv-1);
+const FT_R=lv=>Math.round(R_FORT+2.5*(lv-1)),CO_R=lv=>COAST_R+4*(lv-1),SH_R=lv=>SHIELD_R+4*(lv-1),SH_CD=lv=>48-7*(lv-1),SH_N=lv=>[0,1,2,3,3,4][lv]||1;
+// a dome holds a few interceptors at once (more with each level), each reloading on its own, faster with each level
+function shReady(s,now){const n=SH_N(s.level),q=s.ics||(s.ics=[]);while(q.length<n)q.push(0);for(let k=0;k<n;k++)if(q[k]<=now)return k;return -1;}
 function upCost(s){return s.level>=5?0:Math.round((s.type==='city'?500:ST[s.type].cost)*UP_MULT[s.level+1]/10)*10;}
 function upEra(s){return s.level+1>=5?4:s.level+1>=4?3:1;}
 function canUp(g,n,s){if(!s||s.dead||s.owner!==n.id||!ST[s.type]||s.type==='mon')return'no';if(s.level>=5)return'lvmax';if(s.build>g.tick||s.upAt>g.tick||(s.ruin>g.tick))return'upbusy';if(n.era<upEra(s))return'era';if(n.gold<upCost(s))return'gold';return 0;}
@@ -532,8 +534,8 @@ function tickMissiles(g){
   for(let j=g.missiles.length-1;j>=0;j--){const m=g.missiles[j];m.t+=1/m.dur;
     // a dome spots the missile early in its flight and fires right away; the interceptor meets it high in the air, well short of the target
     if(!m.ck&&m.t>=IC_SEE){m.ck=1;let ic=null;
-      for(const s of g.structs)if(!s.dead&&!s.build&&s.type==='shield'&&s.owner!==m.a&&!g.nations[s.owner].ally[m.a]&&s.cd<=g.tick&&(s.x-m.tx)**2+(s.y-m.ty)**2<=SH_R(s.level)**2){
-        s.cd=g.tick+SH_CD(s.level);ic={s:s.i,a:s.owner,l:m.t,at:IC_MEET,ok:g.rng()<SH_P[m.type][s.level]};if(ic.ok)break;}
+      for(const s of g.structs)if(!s.dead&&!s.build&&s.type==='shield'&&s.owner!==m.a&&!g.nations[s.owner].ally[m.a]&&(s.x-m.tx)**2+(s.y-m.ty)**2<=SH_R(s.level)**2){const kk=shReady(s,g.tick);if(kk<0)continue;
+        s.ics[kk]=g.tick+SH_CD(s.level);ic={s:s.i,a:s.owner,l:m.t,at:IC_MEET,ok:g.rng()<SH_P[m.type][s.level]};if(ic.ok)break;}
       if(ic)m.ic=ic;}
     if(m.ic&&m.ic.ok&&m.t>=m.ic.at){g.missiles.splice(j,1);emit(g,'intercept',{x:m.tx,y:m.ty,a:m.ic.a});continue;}
     if(m.t<1)continue;g.missiles.splice(j,1);
