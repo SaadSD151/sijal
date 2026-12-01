@@ -167,9 +167,13 @@ function aiMissile(g,n){
   for(const m of g.nations){if(!m||!m.alive||m.id===n.id||n.ally[m.id]||now<n.truce[m.id])continue;
     let s=0;if(now-n.lastHit[m.id]<600||now-n.lastAtk[m.id]<600)s=1;if(g.hegemon===m.id)s+=1;if(m.mon)s+=3;if(s>ts){ts=s;tgt=m;}}
   if(!tgt)return;const doom=n.era>=4&&n.gold>=mslCost(n,'doom')*1.3,nuke=n.era>=4&&n.gold>=mslCost(n,'nuke')*1.15;if(!nuke&&n.gold<mslCost(n,'rocket')*1.8)return;
-  const W8={mon:10,silo:6,shield:5,city:2,fort:3,port:2};let best=null,bs=-1;
-  for(const s of g.structs)if(!s.dead&&s.owner===tgt.id){const v=W8[s.type]+(s.type==='city'?s.level:0)+g.rng();if(v>bs){bs=v;best=s;}}
-  if(best)launchMissile(g,n.id,doom?'doom':nuke?'nuke':'rocket',best.i);
+  // like a player: one of the few juiciest buildings, picked at random, and aimed a little off the exact spot
+  const W8={mon:10,silo:6,shield:5,city:2,fort:3,port:2},C=[];
+  for(const s of g.structs)if(!s.dead&&s.owner===tgt.id)C.push([W8[s.type]+(s.type==='city'?s.level:0)+g.rng()*3,s]);
+  if(!C.length)return;C.sort((a,b)=>b[0]-a[0]||a[1].i-b[1].i);const best=C[Math.min(C.length-1,(g.rng()*Math.min(4,C.length))|0)][1];
+  const type=doom?'doom':nuke?'nuke':'rocket',R=Math.max(1,Math.round(MSL[type].r*.45)),W=g.W;let ti=best.i;
+  for(let k=0;k<8;k++){const x=best.x+Math.round((g.rng()*2-1)*R),y=best.y+Math.round((g.rng()*2-1)*R);if(x<0||y<0||x>=W||y>=g.H)continue;const j=y*W+x;if(g.M.ter[j]>1&&g.owner[j]===tgt.id){ti=j;break;}}
+  launchMissile(g,n.id,type,ti);
 }
 function aiUlt(g,n){
   const U=FAC[n.fac].ult,now=g.tick,e=n.ai.last,m=e&&g.nations[e];
