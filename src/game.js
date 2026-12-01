@@ -316,6 +316,8 @@ function tickAttacks(g){
         k.troops-=c;k.gain++;A.st.conq++;{const x=i%g.W,y=(i/g.W)|0;if(k.fx==null){k.fx=x;k.fy=y;}else{k.fx+=(x-k.fx)*.08;k.fy+=(y-k.fy)*.08;}}
         if(D){D.troops-=Math.min(D.troops,D.troops/Math.max(D.tiles,25)+garrison(g,i,D)*.5);D.st.lost++;D.lastHitAny=now;D.lastHit[k.a]=now;A.lastAtk[k.d]=now;}
         if(g.structAt[i]){const fs=g.structs[g.structAt[i]-1];if(fs.type==='fort'&&k.troops>=60000*fs.level)killStruct(g,fs);}
+        // the exact moment this tile fell (between ticks), so the map can draw the front creeping smoothly
+        if(g.rvq)g.rvq.push(i,pr);
         setOwner(g,i,k.a);
         if(D&&!D.alive){done=true;break;}
         pushNb(g,k,i,pr);

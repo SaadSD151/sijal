@@ -90,16 +90,21 @@ function tileWrite(g,i){
   }
   o32[p]=p1;o32[p+1]=p2;o32[p+W2]=p3;o32[p+W2+1]=p4;
 }
+// tiles taken by an attack are drawn at the moment they fell between two ticks, not all at once on the tick:
+// the map runs up to one tick behind the game and fills the front in smoothly
 function refreshOwn(g){
-  const d=g.dirty,W=g.W,H=g.H,N=g.N;if(!d.length&&!R.full)return;
-  if(R.full||d.length>N/4){for(let i=0;i<N;i++)tileWrite(g,i);R.full=false;R.octx.putImageData(R.oimg,0,0);}
-  else{
-    const B=64,bw=Math.ceil(W/B),blk=new Set(),OS=R.OS;
-    for(const i of d){const x=i%W,y=(i/W)|0;tileWrite(g,i);if(x>0)tileWrite(g,i-1);if(x<W-1)tileWrite(g,i+1);if(i>=W)tileWrite(g,i-W);if(i<N-W)tileWrite(g,i+W);
-      const bx=(x/B)|0,by=(y/B)|0;blk.add(by*bw+bx);if(x%B===0&&bx>0)blk.add(by*bw+bx-1);if(x%B===B-1)blk.add(by*bw+bx+1);if(y%B===0&&by>0)blk.add((by-1)*bw+bx);if(y%B===B-1)blk.add((by+1)*bw+bx);}
-    for(const k of blk){const bx=(k%bw)*B,by=((k/bw)|0)*B;if(by>=H)continue;R.octx.putImageData(R.oimg,0,0,bx*OS,by*OS,Math.min(B,W-bx)*OS,Math.min(B,H-by)*OS);}
-  }
-  d.length=0;
+  const d=g.dirty,W=g.W,H=g.H,N=g.N,now=performance.now();if(!g.rvq)g.rvq=[];
+  if(g.tick!==R.lastTick){const iv=now-(R.tickAt||now);if(R.lastTick!=null&&g.tick===R.lastTick+1&&iv>20&&iv<400)R.ti=R.ti?R.ti*.8+iv*.2:iv;R.lastTick=g.tick;R.tickAt=now;}
+  const rt=g.tick-1+Math.min(1,(now-R.tickAt)/(R.ti||100)),P=R.pend||(R.pend=[]);
+  if(R.full||d.length>N/4){for(let i=0;i<N;i++)tileWrite(g,i);R.full=false;R.octx.putImageData(R.oimg,0,0);d.length=0;g.rvq.length=0;P.length=0;return;}
+  const Q=g.rvq,due=new Map();for(let k=0;k<Q.length;k+=2)due.set(Q[k],Q[k+1]);Q.length=0;
+  const todo=[];for(const i of d){const t=due.get(i);if(t!=null&&t>rt)P.push(i,t);else todo.push(i);}d.length=0;
+  if(P.length){let w=0;for(let k=0;k<P.length;k+=2){if(P[k+1]<=rt)todo.push(P[k]);else{P[w++]=P[k];P[w++]=P[k+1];}}P.length=w;}
+  if(!todo.length)return;
+  const B=64,bw=Math.ceil(W/B),blk=new Set(),OS=R.OS;
+  for(const i of todo){const x=i%W,y=(i/W)|0;tileWrite(g,i);if(x>0)tileWrite(g,i-1);if(x<W-1)tileWrite(g,i+1);if(i>=W)tileWrite(g,i-W);if(i<N-W)tileWrite(g,i+W);
+    const bx=(x/B)|0,by=(y/B)|0;blk.add(by*bw+bx);if(x%B===0&&bx>0)blk.add(by*bw+bx-1);if(x%B===B-1)blk.add(by*bw+bx+1);if(y%B===0&&by>0)blk.add((by-1)*bw+bx);if(y%B===B-1)blk.add((by+1)*bw+bx);}
+  for(const k of blk){const bx=(k%bw)*B,by=((k/bw)|0)*B;if(by>=H)continue;R.octx.putImageData(R.oimg,0,0,bx*OS,by*OS,Math.min(B,W-bx)*OS,Math.min(B,H-by)*OS);}
 }
 function makeGlyphs(){
   const G={},d=(k,f)=>{const c=mk(64,64),x=c.getContext('2d');x.fillStyle=x.strokeStyle='#fff';x.lineWidth=5;x.lineCap=x.lineJoin='round';f(x);G[k]=c;R.url[k]=c.toDataURL();};
