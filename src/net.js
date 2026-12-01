@@ -199,12 +199,33 @@ function hostStart(){
   regUnreg();NET.waitAt=0;NET.waitShown=0;NET.players.forEach((x,i)=>{if(x.conn){x.conn.pid=i+1;x.conn.ack=0;x.conn.send({t:'start',opt,me:i});}});netStart(opt,0);
 }
 function netStart(opt,me){
-  NET.started=true;NET.q=[];NET.sums={};loading(true);
+  NET.started=true;NET.q=[];NET.sums={};NET.fb=[];NET.pOn=0;NET.pWait=0;loading(true);
   setTimeout(()=>{G=newGame(Object.assign({},opt,{me}));prep(G);UI.phase='spawn';UI.paused=false;UI.speed=1;buildHud();show(null);hint(t('mpSpawn'),true);loading(false);
     NET.last=performance.now();NET.acc=0;NET.goAt=NET.last+60000;if(NET.pend){const P=NET.pend;NET.pend=null;P.forEach(applyFrame);}},40);
 }
+// players (not the host) keep the frames from the host or server in a short buffer and play them at a steady 10 a second,
+// so a late or bunched packet never makes the battle stop and then jump; the buffer is about two frames (0.2 s) and the
+// pace eases up or down a little to keep it there
 function applyFrame(f){
   const g=G;if(!g||!g.o.mp){(NET.pend||(NET.pend=[])).push(f);return;}
+  if(!NET.host){(NET.fb||(NET.fb=[])).push(f);netPlay();return;}
+  runFrame(f);
+}
+function netPlay(){
+  const g=G,Q=NET.fb,now=performance.now();if(!Q||!g||!g.o.mp||NET.host){NET.pLast=now;return;}
+  while(Q.length&&!Q[0].r)runFrame(Q.shift());
+  const dt=Math.min(250,now-(NET.pLast||now));NET.pLast=now;let n=0;for(const f of Q)if(f.r)n++;
+  // far behind (the tab was hidden, or a reconnect brought many frames): catch up at once
+  if(n>40){while(Q.length)runFrame(Q.shift());NET.pOn=0;return;}
+  if(!n){NET.pOn=0;NET.pWait=0;return;}
+  if(!NET.pOn){if(!NET.pWait)NET.pWait=now;if(n<2&&now-NET.pWait<160)return;NET.pOn=1;NET.pWait=0;NET.pAcc=100;}
+  NET.pAcc+=dt*(n>12?4:n>5?1.5:n>3?1.12:n>=2?1:.9);
+  let k=0;while(NET.pAcc>=100&&k<8){let f=null;while(Q.length){f=Q.shift();runFrame(f);if(f.r)break;f=null;}if(!f)break;NET.pAcc-=100;k++;}
+  while(Q.length&&!Q[0].r)runFrame(Q.shift());
+  if(!Q.length)NET.pAcc=Math.min(NET.pAcc,100);
+}
+function runFrame(f){
+  const g=G;if(!g)return;
   for(const pc of f.c)applyCmd(pc[0],pc[1]);
   if(f.r&&!g.over){tick(g);if(!NET.host&&NET.up&&!NET.srv&&g.tick%5===0)NET.up.send({t:'ack',k:g.tick});if(g.tick%100===0){let v=7;for(const n of g.nations)if(n)v=(v*31+n.tiles*7+Math.floor(n.troops))%1000000007;for(let i=0;i<g.N;i+=13)v=(v*33+g.owner[i])%1000000007;if(NET.host){NET.sums[g.tick]=v;delete NET.sums[g.tick-1000];}else if(NET.up)NET.up.send({t:'sum',k:g.tick,v});}}
 }
