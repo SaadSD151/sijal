@@ -4,8 +4,8 @@
 // Writes <outdir>/f/00000.jpg… (1080x1920) and <outdir>/marks.json (scene name -> frame index).
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const STORY=process.argv[2]||'empire',OUT=path.resolve(process.argv[3]||'clip-'+STORY),FPS=30;
-const SEEDS={empire:11,revenge:22,naval:33,swarm:44,betray:55,speed:66,dome:77,upgrades:88,comeback:99,mercy:111,six7:167,survive:122,tribes:133,dome5:178,royale:144,rain:155,online:201,onuke:211,oduo:221},SEED=+(process.argv[4]||SEEDS[STORY]);
-const SETUP={online:{type:'world',fac:'hawks',size:2,bots:70},onuke:{type:'world',fac:'scholars',size:2,bots:70},oduo:{type:'world',fac:'scholars',size:2,bots:70},empire:{type:'continents',fac:'hawks'},revenge:{type:'continents',fac:'bastion'},naval:{type:'islands',fac:'mariners'},swarm:{type:'continents',fac:'bastion'},betray:{type:'continents',fac:'merchants'},speed:{type:'continents',fac:'hawks'},dome:{type:'continents',fac:'scholars'},upgrades:{type:'pangaea',fac:'hawks'},comeback:{type:'continents',fac:'bastion'},mercy:{type:'continents',fac:'hawks'},six7:{type:'continents',fac:'hawks'},survive:{type:'continents',fac:'hawks'},tribes:{type:'continents',fac:'hawks'},royale:{type:'pangaea',fac:'hawks',size:2,bots:30},rain:{type:'continents',fac:'scholars'},dome5:{type:'continents',fac:'scholars'}}[STORY];
+const SEEDS={empire:11,revenge:22,naval:33,swarm:44,betray:55,speed:66,dome:77,upgrades:88,comeback:99,mercy:111,six7:167,survive:122,tribes:133,dome5:178,royale:144,rain:155,online:201,onuke:211,oduo:221,oquad:231},SEED=+(process.argv[4]||SEEDS[STORY]);
+const SETUP={online:{type:'world',fac:'hawks',size:2,bots:70},onuke:{type:'world',fac:'scholars',size:2,bots:70},oduo:{type:'world',fac:'scholars',size:2,bots:70},oquad:{type:'world',fac:'scholars',size:2,bots:70},empire:{type:'continents',fac:'hawks'},revenge:{type:'continents',fac:'bastion'},naval:{type:'islands',fac:'mariners'},swarm:{type:'continents',fac:'bastion'},betray:{type:'continents',fac:'merchants'},speed:{type:'continents',fac:'hawks'},dome:{type:'continents',fac:'scholars'},upgrades:{type:'pangaea',fac:'hawks'},comeback:{type:'continents',fac:'bastion'},mercy:{type:'continents',fac:'hawks'},six7:{type:'continents',fac:'hawks'},survive:{type:'continents',fac:'hawks'},tribes:{type:'continents',fac:'hawks'},royale:{type:'pangaea',fac:'hawks',size:2,bots:30},rain:{type:'continents',fac:'scholars'},dome5:{type:'continents',fac:'scholars'}}[STORY];
 
 // helpers that live in the page
 function lib(){
@@ -433,6 +433,29 @@ const STORIES={
         for(const o of[o1,o2])if(o.alive&&!KL.atkOn(o.id)){me.troops=Math.max(me.troops,o.troops*3,100000);S.fn.launchAttack(g,me.id,o.id,.35,-1,-1);}
         const L=[o1,o2].filter(o=>o.alive);const x=L.length?L.reduce((a,o)=>a+o.cx,0)/L.length:me.cx,y=L.length?L.reduce((a,o)=>a+o.cy,0)/L.length:me.cy;KL.cam(x,y,Math.max(2,KL.zFor(L.reduce((a,o)=>a+o.tiles,0)*2+me.tiles*.3)));return false;}},
     {name:'end',max:70,tpf:2,start:()=>{},frame:k=>{const me=KL.me();if(k%3===0)KL.expand(.2);KL.cam(me.cx,me.cy,KL.zFor(me.tiles*2.2));return false;}}
+  ],
+  // ── online, 'four nukes at once': four players fire at my capital together; the level-5 dome now stops all four; then one back ──
+  oquad:[
+    {name:'incoming',max:260,tpf:0,start:()=>{const S=__sijal,g=S.G;S.UI.prof.name='أنا';const me=KL.spawn({x:.52,y:.37});KL.preroll(260,.3);KL.pnames(me);
+        me.era=4;me.gold=1e9;const sh=KL.placeNear(me,'shield',me.cap.x+2,me.cap.y+1,1.5);if(sh){sh.build=0;sh.level=5;sh.ics=[];}window.__sh=sh&&sh.i;
+        for(let j=0;j<1;j++){const s=KL.placeNear(me,'silo',me.cap.x-3,me.cap.y-2,2.5);if(s){s.build=0;s.cd=0;}}
+        const d=n=>Math.sqrt(KL.d2(n.cap,me.cap));let F=g.nations.filter(n=>KL.major(n)&&n.cap&&d(n)>=90&&d(n)<=260).sort((a,b)=>d(a)-d(b)).slice(0,4);if(F.length<4)F=g.nations.filter(n=>KL.major(n)&&n.cap&&d(n)>=45).sort((a,b)=>d(a)-d(b)).slice(0,4);window.__dbg=F.map(n=>Math.round(d(n)));window.__L=F.map(n=>n.id);
+        for(const o of F){KL.noShield(o);o.era=4;o.gold=1e9;const s=KL.placeNear(o,'silo',o.cap.x,o.cap.y,3);if(s){s.build=0;s.cd=0;}o.lastHit[me.id]=g.tick;}
+        for(const n of g.nations)if(n&&!n.human&&n.ai){n.ai.nextMsl=1e9;n.ultAt=1e9;}g.missiles.length=0;window.__dbg=window.__dbg.concat(F.map(o=>S.fn.launchMissile(g,o.id,'nuke',me.cap.i)),[g.missiles.length]);for(const o of F)KL.emo(o,13,70);
+        window.__t0=g.tick;KL.fxNew('boom','q');window.__ns=0;window.__hit=0;KL.cam(me.cap.x,me.cap.y,2.4);window.__CT.snap=1;},
+      frame:k=>{const S=__sijal,g=S.G,me=KL.me();const pre=g.missiles.filter(m=>m.ic&&m.ic.ok&&m.a!==me.id);if(k%2===0)S.run(1);for(const m of pre)if(!g.missiles.includes(m)){window.__ns++;KL.mark('stop'+window.__ns);}
+        // the dome's four shots all land in this story (each has a 95% chance in the game)
+        for(const m of g.missiles)if(m.ic)m.ic.ok=true;
+        // only the four players' nukes in this story
+        for(let j=g.missiles.length-1;j>=0;j--)if(!window.__L.includes(g.missiles[j].a)&&g.missiles[j].a!==me.id)g.missiles.splice(j,1);
+        // real interceptions from the game's own events (a missed shot also flashes in the sky)
+        if(KL.fxNew('boom','q')){window.__hit++;KL.mark('hit');}
+        if(window.__ns+window.__hit>=4){window.__q=window.__q||k;if(k===window.__q+20)KL.emo(me,5,70);return k>window.__q+75;}KL.cam(me.cap.x,me.cap.y,2.4);return false;}},
+    {name:'back',max:230,tpf:1,slow:k=>window.__bAt!=null&&k>=window.__bAt-3&&k<window.__bAt+45?.33:1,start:()=>{const me=KL.me();KL.fxNew('boom','b');window.__bAt=null;KL.cam(me.cap.x-2,me.cap.y-1,4.5);},
+      frame:k=>{const S=__sijal,g=S.G,me=KL.me(),o=g.nations[window.__L[0]];if(k===50){KL.readySilos(me);S.fn.launchMissile(g,me.id,'nuke',o.cap.i);}
+        if(window.__bAt==null&&k>50&&KL.fxNew('boom','b')){window.__bAt=k;KL.mark('nk');}
+        if(k<54)KL.cam(me.cap.x-2,me.cap.y-1,4.5);else KL.cam(o.cap.x,o.cap.y,window.__bAt!=null?3.2:2.6);return window.__bAt!=null&&k>window.__bAt+66;}},
+    {name:'end',max:70,tpf:2,start:()=>{const g=__sijal.G;const W=g.nations.filter(n=>KL.major(n)&&n.cap).slice(0,3);for(const n of W)KL.emo(n,10,60);},frame:k=>{const me=KL.me();KL.cam(me.cap.x,me.cap.y,2.4);return false;}}
   ],
   // ── 'a map full of tribes': how many can I eat before the big realms do? A clock and a counter ──
   tribes:[
