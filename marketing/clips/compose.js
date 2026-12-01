@@ -152,7 +152,7 @@ const HITS={oquad:[...['stop1','stop2','stop3','stop4'].filter(k=>X[k]!=null).ma
     if(i%90===0)process.stdout.write((i/FPS).toFixed(0)+'s ');
   }
   // moments for the music, in seconds of the finished clip
-  const mk={story:STORY,len:LEN,hook:H,outro,main:T(0)};for(const k of Object.keys(M))if(typeof M[k]==='number'&&k!=='total')mk[k]=T(M[k]);for(const k in X)mk[k]=T(X[k]);
+  const mk={story:STORY,len:LEN,hook:H,outro,main:T(0),caps:C.map(c=>c[0]).filter(t=>isFinite(t)&&t>.05&&t<outro)};for(const k of Object.keys(M))if(typeof M[k]==='number'&&k!=='total')mk[k]=T(M[k]);for(const k in X)mk[k]=T(X[k]);
   fs.writeFileSync(path.join(OUT,'marks.json'),JSON.stringify(mk));console.log('\n'+STORY,JSON.stringify(mk));
   await b.close();
 })();
