@@ -75,7 +75,7 @@ function buildTerrain(g){
 }
 // territory overlay at 2x: corners are rounded (EPX) so borders flow instead of stair-stepping
 function tileWrite(g,i){
-  const W=g.W,W2=W*2,o32=R.o32,ter=g.M.ter,own=g.owner,N=g.nations,x=i%W,y=(i/W)|0,p=y*2*W2+x*2;
+  const W=g.W,W2=W*2,o32=R.o32,ter=g.M.ter,own=R.dOwn&&R.dOwn.length===g.N?R.dOwn:g.owner,N=g.nations,x=i%W,y=(i/W)|0,p=y*2*W2+x*2;
   if(R.OS===1){if(ter[i]<2){o32[i]=0;return;}const P=own[i];let bd=false;if(P){const a=y>0&&ter[i-W]>1?own[i-W]:P,b=x<W-1&&ter[i+1]>1?own[i+1]:P,c=x>0&&ter[i-1]>1?own[i-1]:P,d=y<g.H-1&&ter[i+W]>1?own[i+W]:P;bd=a!==P||b!==P||c!==P||d!==P;}
     o32[i]=P?(bd?N[P].pB:N[P].pat&&patOn(N[P].pat,x,y)?N[P].pP:N[P].pF):g.fall[i]>g.tick?0xe0101418:0;return;}
   if(ter[i]<2){o32[p]=o32[p+1]=o32[p+W2]=o32[p+W2+1]=0;return;}
@@ -92,15 +92,24 @@ function tileWrite(g,i){
 }
 // tiles taken by an attack are drawn at the moment they fell between two ticks, not all at once on the tick:
 // the map runs up to one tick behind the game and fills the front in smoothly
+// tiles taken by an attack are drawn at the moment they fell between two ticks, not all at once on the tick:
+// the map runs up to one tick behind the game and fills the front in smoothly. The map keeps its own copy of who owns
+// each tile (R.dOwn) and draws colours and borders only from it, so a tile waiting for its moment and its neighbours always agree
 function refreshOwn(g){
   const d=g.dirty,W=g.W,H=g.H,N=g.N,now=performance.now();if(!g.rvq)g.rvq=[];
+  if(!R.dOwn||R.dOwn.length!==N||R.dG!==g){R.dOwn=new g.owner.constructor(N);R.dG=g;R.full=true;}
+  const DO=R.dOwn,own=g.owner;
   if(g.tick!==R.lastTick){const iv=now-(R.tickAt||now);if(R.lastTick!=null&&g.tick===R.lastTick+1&&iv>20&&iv<400)R.ti=R.ti?R.ti*.8+iv*.2:iv;R.lastTick=g.tick;R.tickAt=now;}
   const rt=g.tick-1+Math.min(1,(now-R.tickAt)/(R.ti||100)),P=R.pend||(R.pend=[]);
-  if(R.full||d.length>N/4){for(let i=0;i<N;i++)tileWrite(g,i);R.full=false;R.octx.putImageData(R.oimg,0,0);d.length=0;g.rvq.length=0;P.length=0;return;}
+  if(R.full||d.length>N/4){DO.set(own);for(let i=0;i<N;i++)tileWrite(g,i);R.full=false;R.octx.putImageData(R.oimg,0,0);d.length=0;g.rvq.length=0;P.length=0;return;}
   const Q=g.rvq,due=new Map();for(let k=0;k<Q.length;k+=2)due.set(Q[k],Q[k+1]);Q.length=0;
   const todo=[];for(const i of d){const t=due.get(i);if(t!=null&&t>rt)P.push(i,t);else todo.push(i);}d.length=0;
   if(P.length){let w=0;for(let k=0;k<P.length;k+=2){if(P[k+1]<=rt)todo.push(P[k]);else{P[w++]=P[k];P[w++]=P[k+1];}}P.length=w;}
   if(!todo.length)return;
+  // a tile still waiting keeps its old owner in the map's copy; one whose moment came takes the game's current owner
+  const wait=new Set();for(let k=0;k<P.length;k+=2)wait.add(P[k]);
+  let ch=0;for(const i of todo)if(!wait.has(i)&&DO[i]!==own[i]){DO[i]=own[i];todo[ch++]=i;}else if(!wait.has(i))todo[ch++]=i;todo.length=ch;
+  if(!ch)return;
   const B=64,bw=Math.ceil(W/B),blk=new Set(),OS=R.OS;
   for(const i of todo){const x=i%W,y=(i/W)|0;tileWrite(g,i);if(x>0)tileWrite(g,i-1);if(x<W-1)tileWrite(g,i+1);if(i>=W)tileWrite(g,i-W);if(i<N-W)tileWrite(g,i+W);
     const bx=(x/B)|0,by=(y/B)|0;blk.add(by*bw+bx);if(x%B===0&&bx>0)blk.add(by*bw+bx-1);if(x%B===B-1)blk.add(by*bw+bx+1);if(y%B===0&&by>0)blk.add((by-1)*bw+bx);if(y%B===B-1)blk.add((by+1)*bw+bx);}
