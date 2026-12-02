@@ -1044,3 +1044,11 @@ body.cg{display:block!important}body.cg .made.beta{display:none!important}body.c
 #app[dir="ltr"] .hero .sx{animation-name:sxMl}
 @keyframes sxMl{0%,4%{left:calc(100% - 104px)}16%,20%{left:-6px}32%,100%{left:calc(100% - 104px)}}
 .cgacc .cgu{display:flex;align-items:center;gap:12px}.cgacc .cgu img{width:54px;height:54px;border-radius:50%}.cgacc .cgu b{display:block;font-size:17px}.cgacc .cgu small{color:#9fb2c6}.cgacc .btn{margin-top:10px}
+/* owner panel: players' messages */
+.sgk{justify-content:center;margin:6px 0}
+.sugl{display:grid;gap:8px}
+.sugi{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.sugi.new{border-color:#f1cf6e;background:rgba(241,207,110,.08)}
+.sugh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.sugh small{color:#9fb3c8}.sugh .btn{margin-inline-start:auto}
+.sugi p{margin:6px 0 4px;white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.5}
+.sugd{color:#7f93a8;font-size:12px}

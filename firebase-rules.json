@@ -181,6 +181,13 @@
         ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || auth.token.email === 'saadsd@players.sijal.game'))"
       }
     },
+    "sug": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || auth.token.email === 'saadsd@players.sijal.game'))",
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.exists() && !root.child('bans').child(auth.uid).exists()) || root.child('admins').child(auth.uid).exists() || (auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || auth.token.email === 'saadsd@players.sijal.game'))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['m','k','t']) && newData.child('m').isString() && newData.child('m').val().length >= 3 && newData.child('m').val().length <= 1000 && (newData.child('k').val() === 'bug' || newData.child('k').val() === 'idea') && newData.child('t').val() === now)"
+      }
+    },
     "warns": {
       ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || auth.token.email === 'saadsd@players.sijal.game'))",
       "$uid": {
