@@ -525,7 +525,7 @@ const STORIES={
         for(const k of g.attacks)if(k.a===me.id)k.cancel=true;S.run(2);
         // the rival: the biggest player touching my border
         let o=null;for(const n of g.nations)if(KL.major(n)&&g.nb[me.id*K+n.id]>0&&(!o||n.tiles>o.tiles))o=n;window.__o=o.id;o.pname='Storm_66';o.ai.nextBuild=1e9;KL.noShield(o);KL.noShield(me);
-        o.troops=Math.max(o.troops,me.troops*.5);window.__nc=KL.cities(me.id).length;window.__pk=Math.round(me.tiles/g.M.land*100);window.__ser=[];me.era=4;S.R.fx.length=0;window.__home={x:me.cx,y:me.cy};
+        o.troops=Math.max(o.troops,me.troops*.5);window.__nc=KL.cities(me.id).length;window.__pk=Math.round(me.tiles/g.M.land*100);window.__ser=[];me.era=4;S.R.fx.length=0;g.ev.length=0;window.__home={x:me.cx,y:me.cy};
         KL.wide=()=>{const g=__sijal.G,H=window.__home;KL.cam(H.x,H.y,Math.max(innerWidth/g.W,innerHeight/g.H)*1.35);};KL.wide();window.__CT.snap=1;KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.75);KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.35,'👑 أنا','#ffd23f');},
       frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];KL.wide();return false;}},
     {name:'rival',max:95,tpf:1,start:()=>{const g=__sijal.G,o=g.nations[window.__o];KL.untag();const r=Math.sqrt(o.tiles);window.__oz=Math.max(1.4,Math.min(3.2,KL.zFor(o.tiles*2.5)));
