@@ -1020,6 +1020,26 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .sttab{overflow-x:auto;margin:6px 0}.sttab table{width:100%;border-collapse:collapse;font-size:12px}.sttab th,.sttab td{padding:5px 6px;text-align:start;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}.sttab th{color:#aebdcc;font-weight:600}.sttab small{color:#8fa3b8}.stnote{font-size:11px;color:#aebdcc;margin:4px 0 8px}
 
 /* CrazyGames copy: no accounts, store, purchases, install guide or links out */
-body.cg .bnav,body.cg [data-a="store"],body.cg [data-a="account"],body.cg [data-a^="acc"],body.cg [data-a^="acHint"],body.cg #acchint,body.cg [data-a="install"],body.cg [data-a^="ins"],body.cg [data-a="sh"],body.cg [data-a^="sh:"],body.cg [data-a^="shB"],body.cg [data-a="skins"],body.cg [data-a^="gem"],body.cg [data-a="pass"],body.cg [data-a="bpBuy"],body.cg [data-a^="sup"],body.cg [data-a="donPay"],body.cg [data-a="social"],body.cg [data-a="copyLink"],body.cg [data-a="mailLink"],body.cg [data-a="admin"],body.cg [data-a="suggest"]{display:none!important}
+body.cg .bnav,body.cg #acchint,body.cg [data-a="news"],body.cg [data-a="store"],body.cg [data-a="skins"],body.cg [data-a="account"],body.cg [data-a="accReg"],body.cg [data-a="accOut"],body.cg [data-a="accIn"],body.cg [data-a="accForgot"],body.cg [data-a="acHintGo"],body.cg [data-a="acHintX"],body.cg [data-a="install"],body.cg [data-a="insNow"],body.cg [data-a="pass"],body.cg [data-a="bpBuy"],body.cg [data-a="supPay"],body.cg [data-a="donPay"],body.cg [data-a="supOpen"],body.cg [data-a="supMenu"],body.cg [data-a="supSend"],body.cg [data-a="social"],body.cg [data-a="copyLink"],body.cg [data-a="mailLink"],body.cg [data-a="admin"],body.cg [data-a="suggest"],body.cg [data-a^="accTab:"],body.cg [data-a^="insTab:"],body.cg [data-a^="shBuy:"],body.cg [data-a^="shCoin:"],body.cg [data-a^="gemSel:"]{display:none!important}
 /* the CrazyGames SDK's own styles make the page a grid outside their site: keep the game full size */
 body.cg{display:block!important}body.cg .made.beta{display:none!important}body.cg #app{width:100%!important}
+
+/* quick battle: size and difficulty as cards */
+.qk{width:min(600px,100%);margin:0 auto;padding:18px 18px 14px;border-radius:20px;background:linear-gradient(180deg,rgba(9,18,32,.88),rgba(6,12,22,.92));border:1px solid rgba(241,207,110,.25);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.qk h2{margin:0 0 12px;text-align:center}.qks{margin:0 0 14px}.qks h3{margin:0 0 8px;font-size:14px;color:#cfdbe8;font-weight:600}
+.qkg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.qkc{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px 10px;border-radius:14px;background:rgba(14,26,44,.85);border:1.5px solid rgba(255,255,255,.1);color:#e9eef5;font:inherit;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+.qkc:hover{transform:translateY(-2px);border-color:rgba(241,207,110,.5)}
+.qkc b{font-size:14px}.qkc small{font-size:11px;color:#9fb2c6}.qkc em{font-style:normal;font-size:11px;font-weight:700;color:#ffd23f}.qkc em.z{color:#6f8296}
+.qki svg{width:38px;height:38px;fill:#6fa36a;opacity:.85}.qke{font-size:26px;line-height:38px}
+.qkc.on{border-color:#f1cf6e;background:linear-gradient(180deg,rgba(241,207,110,.26),rgba(241,207,110,.07));box-shadow:0 0 0 2px rgba(241,207,110,.22),0 8px 20px rgba(0,0,0,.4)}
+.qkc.on .qki svg{fill:#f1cf6e;opacity:1}
+.qkc.d0.on{border-color:#7ee08a;background:linear-gradient(180deg,rgba(126,224,138,.22),rgba(126,224,138,.05));box-shadow:0 0 0 2px rgba(126,224,138,.2)}
+.qkc.d2.on{border-color:#ff9a4d;background:linear-gradient(180deg,rgba(255,154,77,.24),rgba(255,154,77,.06));box-shadow:0 0 0 2px rgba(255,154,77,.2)}
+.qkc.d3.on{border-color:#ff4d4d;background:linear-gradient(180deg,rgba(255,77,77,.26),rgba(255,77,77,.07));box-shadow:0 0 0 2px rgba(255,77,77,.22)}
+.qksum{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:4px 0 12px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14px;color:#cfdbe8}.qksum b{color:#ffe7a6}
+.qkr{justify-content:center}
+.mob .qk{padding:14px 12px 12px}.mob .qkg{gap:8px}.mob .qkc{padding:10px 4px 8px}.mob .qki svg{width:30px;height:30px}.mob .qke{font-size:22px;line-height:30px}.mob .qkc b{font-size:13px}
+/* the crossed swords on the quick-battle card sit at the far end of the title: the right in English */
+#app[dir="ltr"] .hero .sx{animation-name:sxMl}
+@keyframes sxMl{0%,4%{left:calc(100% - 104px)}16%,20%{left:-6px}32%,100%{left:calc(100% - 104px)}}

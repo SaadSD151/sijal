@@ -1,7 +1,7 @@
 // ── SIJAL · core: constants, utilities, shared data ──
 // the copy published on CrazyGames (window.SIJAL_HOST='cg'): online games still use sijalwar.com's servers, and there are no accounts, purchases or links out
 const HOST=(typeof window!=='undefined'&&window.SIJAL_HOST)||'',CG=HOST==='cg',API=CG?'https://sijalwar.com':'';
-const CG_BLOCK=/^(store|account|acc[A-Z][A-Za-z]*|acHint[A-Za-z]*|install|insTab|insNow|sh|sh[A-Z][A-Za-z]*|skins|gemSel|pass|bpBuy|supPay|donPay|supOpen|supMenu|supSend|social|copyLink|mailLink|moveGo|admin|suggest|sgSend)$/;
+const CG_BLOCK=/^(news|store|skins|account|accTab|accReg|accOut|accIn|accForgot|acHintGo|acHintX|install|insTab|insNow|shBuy|shCoin|gemSel|pass|bpBuy|supPay|donPay|supOpen|supMenu|supSend|social|copyLink|mailLink|moveGo|admin|suggest|sgSend)$/;
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
 const T_DELAY=[0,0,1.5,1.8,1.8,1.9,4.6,2.3],T_COST=[0,0,11,14,13,15,40,17],T_DEF=[0,0,1,1.15,.9,1.2,2,1.15],T_VAL=[0,0,1,.8,.5,.6,.25,.35];

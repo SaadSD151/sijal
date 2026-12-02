@@ -94,10 +94,14 @@ function peaceTrack(){const p=UI.prof,T=performance.now();
   for(const k of PEACE)musLoad(k);return UI.peaceK;}
 // every new war (coming from peace) gets a new war theme, never the one played last time; a war past ~80 s moves on to another theme
 function warTrack(g){const T=performance.now();if(!UI.warOn||!UI.warK||T-UI.warAt>80000){UI.warOn=true;UI.warAt=T;const p=UI.prof,L=WARS.filter(k=>k!==p.lastWar);UI.warK=L[(Math.random()*L.length)|0];p.lastWar=UI.warK;saveProf();for(const k of WARS)musLoad(k);}return UI.warK;}
-function musLoad(k){if(MUS.buf[k]||MUS.loading[k]||!/^https?:/.test(location.protocol)||!AU.ctx)return;MUS.loading[k]=1;
-  fetch('music/'+k+'.mp3'+(MUSV[k]?'?v='+MUSV[k]:'')).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>AU.ctx.decodeAudioData(a)).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;});}
+function musLoad(k){if(MUS.buf[k]||MUS.loading[k]||MUS.fail>=3||!/^https?:/.test(location.protocol)||!AU.ctx)return;MUS.loading[k]=1;
+  fetch('music/'+k+'.mp3'+(MUSV[k]?'?v='+MUSV[k]:'')).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>AU.ctx.decodeAudioData(a)).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;MUS.fail=(MUS.fail|0)+1;musTick();});}
+// when a host page does not let the game download its music files (seen inside some game portals), play them with the browser's own audio player instead
+function musEl(k){const el=MUS.el||(MUS.el=new Audio());if(!k){if(MUS.elK){el.pause();MUS.elK=null;}return;}let v=.5;try{v=Math.max(0,Math.min(1,AU.mus.gain.value*AU.out.gain.value*1.6));}catch(e){}el.volume=v;
+  if(MUS.elK!==k){MUS.elK=k;el.src='music/'+k+'.mp3'+(MUSV[k]?'?v='+MUSV[k]:'');el.loop=true;el.play().catch(()=>{MUS.elK=null;});}}
 function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){for(const k of WARS)musLoad(k);const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return warTrack(g);}UI.warOn=false;return peaceTrack();}
 function musTick(){if(!AU.ctx||AU.ctx.state!=='running')return;if(MUS.cur&&MUS.cur.ctx!==AU.ctx)MUS.cur=null;const k=UI.prof.music===false||document.hidden?null:musWant();if(k)musLoad(k);
+  if(MUS.fail>=2&&!Object.keys(MUS.buf).length){musEl(k);return;}musEl(null);
   if(MUS.cur&&MUS.cur.k===k)return;if(k&&!MUS.buf[k])return;const now=AU.ctx.currentTime;
   // into a war the music turns at once (a short fade); back to peace it eases over slowly
   const fast=k&&WARS.includes(k)&&(!MUS.cur||!WARS.includes(MUS.cur.k)),fo=fast?.5:1.4,fi=fast?.25:1.4;
@@ -197,13 +201,14 @@ function renderSetup(){
     ${sec('🏰',t('foes'),`<div class="rng"><input type="range" id="inBots" min="6" max="${p.size===HUGE||p.type==='world'?200:80}" step="1" value="${p.botsN}" aria-label="${t('foes')}"><b id="botsV">${p.botsN}</b></div>`)}
     ${p.type==='world'?`<p class="keys wbud">🔋 ${t('wBudget')}</p>`:''}${sec('🏕️',t('tribes'),`<div class="rng"><input type="range" id="inTribes" min="${p.type==='sandbox'?0:30}" max="${p.size===HUGE||p.type==='world'?550:240}" step="5" value="${tribesN()}" aria-label="${t('tribes')}"><b id="tribesV">${tribesN()}</b></div>`)}
     ${host?sec('👥',t('maxP'),`<div class="rng"><input type="range" id="inMaxP" min="2" max="32" step="1" value="${maxP()}" aria-label="${t('maxP')}"><b id="maxPV">${maxP()}</b></div>`)+sec('🔓',t('roomType'),`<div class="chips"><button class="chip${p.pub!==false?' on':''}" data-a="pub:1">${t('pubRoom')}</button><button class="chip${p.pub===false?' on':''}" data-a="pub:0">${t('privRoom')}</button></div>`)
-      :`<details class="csec ccheat"${CHEATS.some(k=>(p.cheat||{})[k])?' open':''}><summary><i>🧪</i>${t('cheats')}</summary><div class="chips">${CHEATS.map(k=>`<button class="chip${(p.cheat||{})[k]?' on':''}" data-a="cheat:${k}">${t('ch_'+k)}</button>`).join('')}</div><p class="keys">${t('cheatNote')}</p></details>`}
+      :`<details class="csec ccheat"${(UI.cheatOpen!=null?UI.cheatOpen:CHEATS.some(k=>(p.cheat||{})[k]))?' open':''}><summary><i>🧪</i>${t('cheats')}</summary><div class="chips">${CHEATS.map(k=>`<button class="chip${(p.cheat||{})[k]?' on':''}" data-a="cheat:${k}">${t('ch_'+k)}</button>`).join('')}</div><p class="keys">${t('cheatNote')}</p></details>`}
     <div class="cxp">⭐ ${t('cXp',Math.round(xpMul(p)*100))}</div>
     ${NET.on&&NET.host?`<div class="row"><button class="btn" data-a="lobbyBack">${t('lobby')} (${NET.players.length})</button><button class="btn big" data-a="netStart">${t('startNet')}</button></div>`:host?`<div class="row"><button class="btn" data-a="online">${t('back')}</button><button class="btn big" data-a="hostRoom">${t('hostRoom')}</button></div>`:`<div class="row"><button class="btn" data-a="menu">${t('back')}</button><button class="btn big" data-a="go">⚔️ ${t('start')}</button></div>`}
   </div></div></div>`;
+  {const d=document.querySelector('#help .ccheat')||document.querySelector('.ccheat');if(d)d.addEventListener('toggle',()=>{UI.cheatOpen=d.open;});}
 }
 // terms of service and privacy policy
-function renderLegal(k){const L=t(k==='terms'?'lgT':'lgP');
+function renderLegal(k){const L=t(k==='terms'?(CG?'lgTcg':'lgT'):(CG?'lgPcg':'lgP'));
   $('#help').innerHTML=`<h2>${t(k==='terms'?'lgTerms':'lgPriv')}</h2><div class="lgl"><p class="lgd">${t('lgDate')}</p>${L.map(x=>`<h3>${x[0]}</h3><p>${x[1]}</p>`).join('')}</div><div class="row"><button class="btn big" data-a="menu">${t('back')}</button></div>`;}
 // how to play: the short version first, then every topic in detail with a picture from the game (pictures live next to the page on the website)
 // ── "put the game on your home screen": a picture guide for iPhone and Android, and a one-tap install where the browser allows it ──
@@ -307,9 +312,15 @@ const XP_SIZE=[0,.25,.5,1],XP_DIFF=[0,.25,.5,1],xpMul=p=>1+XP_SIZE[REAL_MAPS[p.t
   xpTag=(key,i)=>{const v=(key==='size'?XP_SIZE:XP_DIFF)[i];return v?`<small class="xpt">⭐ +${Math.round(v*100)}%</small>`:'';};
 function renderQuick(){
   const p=UI.prof;if(p.size<0)p.size=UI.mob?0:1;
-  const chips=(key,arr,cur)=>arr.map((x,i)=>`<button class="chip${i===cur?' on':''}" data-a="set:${key}:${i}">${x}${key==='size'||key==='diff'?xpTag(key,i):''}</button>`).join('');
-  $('#help').innerHTML=`<h2>${t('quick')}</h2><div class="opts" style="grid-template-columns:minmax(0,1fr);width:min(520px,100%)"><div><h3>${t('size')}</h3><div class="chips">${chips('size',t('sizes'),p.size)}</div></div><div><h3>${t('diff')}</h3><div class="chips">${chips('diff',t('diffs'),p.diff)}</div></div><p class="keys">${t('foes')}: <b>${quickBots(p)}</b> · ⭐ ${t('xpBon')}: <b>×${xpMul(p)}</b></p></div>
-  <div class="row"><button class="btn" data-a="menu">${t('back')}</button><button class="btn big" data-a="goQ">${t('start')}</button></div>`;
+  const SZ=t('sizes'),DF=t('diffs'),xp=v=>v?`<em>⭐ +${Math.round(v*100)}%</em>`:`<em class="z">⭐ +0%</em>`;
+  // a little map that grows with the size: 2x2 up to 5x5 squares
+  const mapIc=i=>{const n=i+2,c=36/n;let r='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)r+=`<rect x="${2+x*c+1}" y="${2+y*c+1}" width="${c-2}" height="${c-2}" rx="${Math.max(1,c*.18)}"/>`;return`<svg viewBox="0 0 40 40" aria-hidden="true">${r}</svg>`;};
+  const DIC=['🕊️','⚔️','🔥','💀'];
+  $('#help').innerHTML=`<div class="qk"><h2>⚡ ${t('quick')}</h2>
+    <div class="qks"><h3>🗺️ ${t('size')}</h3><div class="qkg">${SZ.map((nm,i)=>`<button class="qkc${i===p.size?' on':''}" data-a="set:size:${i}"><span class="qki">${mapIc(i)}</span><b>${nm}</b><small>👥 ${quickBots(Object.assign({},p,{size:i}))}</small>${xp(XP_SIZE[i])}</button>`).join('')}</div></div>
+    <div class="qks"><h3>🎯 ${t('diff')}</h3><div class="qkg">${DF.map((nm,i)=>`<button class="qkc d${i}${i===(p.diff|0)?' on':''}" data-a="set:diff:${i}"><span class="qke">${DIC[i]}</span><b>${nm}</b>${xp(XP_DIFF[i])}</button>`).join('')}</div></div>
+    <div class="qksum"><span>👥 ${t('foes')}: <b>${quickBots(p)}</b></span><span>⭐ ${t('xpBon')}: <b>×${xpMul(p)}</b></span></div>
+    <div class="row qkr"><button class="btn" data-a="menu">${t('back')}</button><button class="btn big" data-a="goQ">⚔️ ${t('start')}</button></div></div>`;
 }
 function gfxLv(){const v=UI.prof.gfx;return v==null?(UI.mob?1:2):v;}
 function applyGfx(){R.q=gfxLv();try{resize();}catch(e){}}
@@ -1603,8 +1614,9 @@ function handleEvents(){
       case'monBuilt':if(e.a===me){banner(t('m_monYou'));feed(t('m_monYou'),'warn');}else{banner(t('m_mon',natName(A)),'bad');feed(t('m_mon',nmh(A)),'bad');sfx('alert');}break;
       case'monLost':feed(t('m_monLost',nmh(A)));break;
       case'coalition':if(e.d===me){banner(t('m_coalYou'),'bad');feed(t('m_coalYou'),'bad');sfx('alert');}else feed(t('m_coal',nmh(D)),'warn');break;
-      case'enclave':if(e.a===me){feed(t(e.d?'m_pocket':'m_enclave'),'good');addFx('ring',e.x,e.y,{r:Math.max(6,Math.sqrt(e.n)*.7),col:'#a6f0be',dur:1600});sfx('city');}break;
-      case'pocket':if(e.a===me){feed(t('m_pocket'),'good');addFx('ring',e.x,e.y,{r:6,col:'#a6f0be'});}break;
+      // land you surround becomes yours: only a real encirclement gets a ring and a word, at most every few seconds; the little pockets a front leaves are taken quietly
+      case'enclave':if(e.a===me&&(e.n|0)>=40){const nw=performance.now();if(nw-(UI.encAt||0)>2500){UI.encAt=nw;feed(t(e.d?'m_pocket':'m_enclave'),'good');addFx('ring',e.x,e.y,{r:Math.max(6,Math.sqrt(e.n)*.7),col:'#a6f0be',dur:1600});sfx('city');}}break;
+      case'pocket':break;
       case'landed':if(e.a===me)feed(t('m_landed'),'good');break;
       case'landFail':if(e.a===me)feed(t('m_landFail'),'bad');break;
       case'gift':if(e.a===me){feed(t('m_gift',nmh(N[e.b])),'good');sayLine(N[e.b],'thanks');}break;
