@@ -1052,3 +1052,24 @@ body.cg{display:block!important}body.cg .made.beta{display:none!important}body.c
 .sugh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.sugh small{color:#9fb3c8}.sugh .btn{margin-inline-start:auto}
 .sugi p{margin:6px 0 4px;white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.5}
 .sugd{color:#7f93a8;font-size:12px}
+/* the profile card at the top of the menu */
+.pchip{position:relative;border-radius:20px;padding-block:7px;padding-inline:7px 16px;gap:12px;background:linear-gradient(135deg,rgba(30,44,68,.9),rgba(9,16,28,.92) 70%);border:1px solid rgba(241,207,110,.42);box-shadow:0 8px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
+[dir=rtl] .pchip,[dir=rtl] #app:not(.mob) .pchip,#app:not(.mob) .pchip{padding-block:8px;padding-inline:8px 18px}
+.pchip:not(.pbg)::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,236,170,.10) 45%,transparent 60%);background-size:250% 100%;animation:pcShine 6s ease-in-out infinite;pointer-events:none}
+@keyframes pcShine{0%,55%{background-position:120% 0}100%{background-position:-120% 0}}
+.pchip .pi{gap:4px;position:relative;z-index:1}
+.pchip .pi b{font-size:16px;letter-spacing:.2px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.pmeta{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.plv{padding:1px 8px;border-radius:999px;background:linear-gradient(180deg,#ffe28f,#d19a2c);color:#1d1404;font-size:11px;font-weight:800;box-shadow:0 0 10px rgba(241,207,110,.35)}
+.pmeta .rkt{padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:11px;font-weight:700}
+.pmeta .rkt:not([class*="rk-"]){color:#cfe0f0}
+.pxp{display:flex;align-items:center;gap:7px}
+.pchip .xpb{margin:0;height:6px;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.pchip .xpb u{border-radius:9px;background:linear-gradient(90deg,#c9952d,#ffe08a);box-shadow:0 0 8px rgba(255,214,120,.6)}
+.pxp small{font-size:10.5px!important;color:#9fb3c8!important;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+#app:not(.mob) .pchip .pi b{font-size:18px}#app:not(.mob) .plv,#app:not(.mob) .pmeta .rkt{font-size:12px}#app:not(.mob) .pchip .xpb{width:130px;height:7px}
+.mob .pchip .pi b{font-size:14.5px}.mob .pchip .xpb{width:86px}
+@media (max-width:360px){.mob .pchip .xpb{width:60px}.mob .pmeta .rkt{display:none}}
+.pmeta{min-width:0;max-width:100%}.pmeta .rkt{min-width:0;overflow:hidden;text-overflow:ellipsis}.plv{flex:none}
+/* the level is in the gold pill, so the frame's own number is hidden here */
+.pchip .lvf>rect:last-of-type,.pchip .lvf>text:last-of-type{display:none}
