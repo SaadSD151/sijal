@@ -250,7 +250,7 @@ function netTick(){
 // host only: after a match, bring everyone back to the room and reopen the battle settings
 function netRematch(){
   if(!NET.on||!NET.host)return;NET.started=false;NET.q=[];NET.players=NET.players.filter(p=>p.in);NET.conns=NET.conns.filter(k=>k.ok);
-  G.over=G.over||{w:0,why:'dead'};UI.phase='';lobbyOut();regSend();renderSetup();show('setup');
+  G.over=G.over||{w:0,why:'dead'};UI.phase='';lobbyOut();regSend();cgRoom('open');renderSetup();show('setup');
 }
 // ── public room list: one browser holds the room book on a fixed PeerJS id; if it leaves, the next one takes over ──
 const REG=window.SIJAL_REG||'sijal-rooms-v1',LOBBY={on:false,peer:null,hold:null,up:null,book:{},list:[],ok:false};
