@@ -30,6 +30,23 @@ function lib(){
       if(best>=0)S.tap(best,0,0);let me=KL.me();for(let k=0;k<20000&&!(me&&me.cap);k++){const i=(Math.random()*g.N)|0;if(g.M.ter[i]<2||g.M.ter[i]===6||g.owner[i]||g.structAt[i])continue;S.tap(i,0,0);me=KL.me();}
       for(const n of g.nations)if(n&&!n.human&&n.ai){n.ai.nextMsl=1e9;n.ultAt=1e9;}g.grace=1e9;return me;},
     // fast-forward off camera: grow like a player until a realm touches ours, then a little longer
+    // a spotlight on what matters (the rest of the map dims) and name tags pinned to places on the map
+    spot(x,y,r){window.__spot=x==null?null:{x,y,r};},
+    tag(k,x,y,txt,col){(window.__tags||(window.__tags={}))[k]={x,y,txt,col:col||'#ffd23f'};},
+    untag(k){if(window.__tags){if(k==null)window.__tags={};else delete window.__tags[k];}},
+    // the camera puts its target a little below the middle, under the captions
+    camF(x,y,z){const C=window.__CT;C.x=x;C.y=y-innerHeight*.1/(z||C.z||2);if(z)C.z=z;},
+    ov(){const c=S.cam;let sp=document.getElementById('kspot');if(!sp){sp=document.createElement('div');sp.id='kspot';sp.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9998;transition:none';document.body.appendChild(sp);
+        const tg=document.createElement('div');tg.id='ktags';tg.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9999';document.body.appendChild(tg);}
+      const w2=(x,y)=>({x:(x+.5-c.x)*c.z+innerWidth/2,y:(y+.5-c.y)*c.z+innerHeight/2});
+      const T=window.__spot;if(T){const p=w2(T.x,T.y),V=window.__spV||(window.__spV={x:p.x,y:p.y,r:T.r*c.z});V.x+=(p.x-V.x)*.25;V.y+=(p.y-V.y)*.25;V.r+=(Math.max(40,T.r*c.z)-V.r)*.2;
+        sp.style.background=`radial-gradient(circle at ${V.x}px ${V.y}px, rgba(0,0,0,0) ${V.r}px, rgba(0,0,0,.62) ${V.r*1.35+30}px)`;sp.style.boxShadow='';}else{sp.style.background='none';window.__spV=null;}
+      const box=document.getElementById('ktags'),TG=window.__tags||{},seen={};
+      for(const k in TG){const t=TG[k],p=w2(t.x,t.y);let e=box.querySelector(`[data-k="${k}"]`);if(!e){e=document.createElement('div');e.dataset.k=k;e.style.cssText='position:absolute;transform:translate(-50%,-100%);padding:3px 10px;border-radius:12px;background:rgba(6,12,22,.85);font:800 15px "IBM Plex Sans Arabic",sans-serif;white-space:nowrap;direction:rtl;box-shadow:0 4px 14px rgba(0,0,0,.6)';box.appendChild(e);}
+        e.textContent=t.txt;e.style.color=t.col;e.style.border='2px solid '+t.col;e.style.left=p.x+'px';e.style.top=p.y+'px';seen[k]=1;}
+      for(const e of [...box.children])if(!seen[e.dataset.k])e.remove();
+      // no floating income numbers in the clips
+      if(S.R.fx)for(let j=S.R.fx.length-1;j>=0;j--)if(S.R.fx[j].type==='text')S.R.fx.splice(j,1);},
     // online look: every big realm carries a player's name, nearest first
     pnames(me){const L=['ذيب الشمال','Falcon_302','ابو فهد','KSA_Rider','بدر','IronHawk','شاهين الحجاز','نواف_19','ليث الجزيرة','xXViper','مشعل','Desert_Wolf','عقاب البر','Storm_66','فارس','SavageLion','ابو تركي','Raven_21','زعيم الديرة','Night_Cobra','سلطان','BlackEagle','حمود_81','LoneRanger','ريان','KingSultan','ذيب ماجد'];
       const g=S.G;let j=0;const B=g.nations.filter(n=>KL.major(n)).sort((a,b)=>KL.d2(a.cap||{x:0,y:0},me.cap)-KL.d2(b.cap||{x:0,y:0},me.cap));for(const n of B)n.pname=L[j++%L.length];
@@ -462,35 +479,41 @@ const STORIES={
     {name:'top',max:120,tpf:0,start:()=>{const S=__sijal,g=S.G;S.UI.prof.name='أنا';const me=KL.spawn({x:.55,y:.36});KL.pnames(me);const K=g.nations.length;
         // my ally from the start of the battle: the biggest realm met early on; I never attack it
         KL.preroll(40,.3);const A=KL.neighbor(1)||g.nations.filter(n=>KL.major(n)&&n.cap).sort((a,b)=>KL.d2(a.cap,me.cap)-KL.d2(b.cap,me.cap))[0];window.__A=A.id;A.pname='ذيب الشمال';S.fn.setAlly(g,me.id,A.id);
-        // grow off camera like a winning player until I hold a big piece of the world
+        // grow off camera like a winning player until I hold a big piece of the map
         for(let s=0;s<9000;s++){A.troops=Math.max(A.troops,me.troops*.3);S.run(1);if(s%8===0){me.troops=Math.max(me.troops,250000+me.tiles*12);if(!g.attacks.some(k=>k.a===me.id&&k.d===0))S.fn.launchAttack(g,me.id,0,.25,-1,-1);
             const L=g.nations.filter(n=>KL.major(n)&&n.id!==A.id&&g.nb[me.id*K+n.id]>0&&!me.ally[n.id]&&n.tiles<me.tiles*.25);for(const n of L.slice(0,3))if(!KL.atkOn(n.id))S.fn.launchAttack(g,me.id,n.id,.12,-1,-1);
             for(const n of g.nations)if(n&&n.minor&&n.alive&&g.nb[me.id*K+n.id]>0&&!KL.atkOn(n.id))S.fn.launchAttack(g,me.id,n.id,.08,-1,-1);}
           if(me.tiles/g.M.land>=.55)break;}
-        for(const k of g.attacks)if(k.a===me.id)k.cancel=true;S.run(2);
-        if(!me.ally[A.id])S.fn.setAlly(g,me.id,A.id);
+        for(const k of g.attacks)if(k.a===me.id)k.cancel=true;S.run(2);if(!me.ally[A.id])S.fn.setAlly(g,me.id,A.id);
         window.__pk=Math.round(me.tiles/g.M.land*100);window.__ser=[];me.era=4;
-        const cx=g.W/2,cy=g.H/2;KL.cam(cx,cy,.1);window.__CT.snap=1;},
+        KL.cam(g.W/2,g.H/2,.1);window.__CT.snap=1;KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.75);KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.35,'👑 أنا','#ffd23f');},
       frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[0,me.tiles/g.M.land];KL.cam(g.W/2,g.H/2,.1);return false;}},
-    {name:'ally',max:100,tpf:1,start:()=>{},frame:k=>{const g=__sijal.G,me=KL.me(),A=g.nations[window.__A];if(k===12)KL.emo(A,21,60);if(k===50)KL.emo(me,32,60);
-        window.__ser[window.__F]=[0,me.tiles/g.M.land];const c=KL.contact(A.id)||{x:A.cx,y:A.cy};KL.cam(c.x,c.y,2.2);return false;}},
-    {name:'stab',max:210,tpf:1,start:()=>{const g=__sijal.G,me=KL.me(),A=g.nations[window.__A];window.__c=KL.contact(A.id)||{x:A.cx,y:A.cy};
+    {name:'ally',max:100,tpf:1,start:()=>{const g=__sijal.G,me=KL.me(),A=g.nations[window.__A];KL.untag();const r=Math.sqrt(A.tiles);
+        window.__az=Math.max(1.2,Math.min(3.2,KL.zFor(A.tiles*2.5)));KL.spot(A.cx,A.cy,r*.7);KL.tag('A',A.cx,A.cy-r*.45,'🤝 حليفي','#7ee08a');},
+      frame:k=>{const g=__sijal.G,me=KL.me(),A=g.nations[window.__A];if(k===12)KL.emo(A,21,60);if(k===50)KL.emo(me,32,60);
+        window.__ser[window.__F]=[0,me.tiles/g.M.land];KL.camF(A.cx,A.cy,window.__az);return false;}},
+    {name:'stab',max:230,tpf:1,start:()=>{const g=__sijal.G,me=KL.me(),A=g.nations[window.__A];window.__c=KL.contact(A.id)||{x:A.cx,y:A.cy};
         // my army is far away on the other side, and the border with my friend is empty
         me.troops=Math.min(me.troops,40000);A.era=4;A.gold=1e9;window.__tgt=KL.cities(me.id).concat([me.cap]).filter((c,i,a)=>a.indexOf(c)===i).sort((a,b)=>KL.d2(a,window.__c)-KL.d2(b,window.__c)).slice(0,3).map(c=>c.i);
-        window.__dbg=[];for(let j=0;j<3;j++){let s=KL.placeNear(A,'silo',A.cap.x+(j-1)*3,A.cap.y+2,2.5)||KL.placeNear(A,'silo',A.cx+(j-1)*4,A.cy,2);if(s){s.build=0;s.cd=0;}window.__dbg.push(!!s);}KL.noShield(me);KL.fxNew('boom','s');window.__nb=0;},
-      frame:k=>{const S=__sijal,g=S.G,me=KL.me(),A=g.nations[window.__A];
-        if(k===70){S.fn.breakAlly(g,A.id,me.id);KL.emo(A,13,70);A.troops=Math.max(A.troops,me.troops*8,300000);S.fn.launchAttack(g,A.id,me.id,.7,-1,-1);KL.mark('break');}
-        if(k===110){KL.readySilos(A);for(const i of window.__tgt){for(const s of g.structs)if(s.owner===A.id&&s.type==='silo')s.cd=0;window.__dbg.push(S.fn.launchMissile(g,A.id,'nuke',i));}KL.mark('nukes');}
+        window.__dbg=[];for(let j=0;j<3;j++){let s=KL.placeNear(A,'silo',A.cap.x+(j-1)*3,A.cap.y+2,2.5)||KL.placeNear(A,'silo',A.cx+(j-1)*4,A.cy,2);if(s){s.build=0;s.cd=0;}window.__dbg.push(!!s);}KL.noShield(me);KL.fxNew('boom','s');window.__nb=0;
+        const c=window.__c;KL.untag();KL.spot(c.x,c.y,16);KL.tag('A',A.cx,A.cy-Math.sqrt(A.tiles)*.3,'🤝 حليفي','#7ee08a');KL.tag('b',c.x,c.y-4,'الحدود فاضية 😌','#ffffff');},
+      frame:k=>{const S=__sijal,g=S.G,me=KL.me(),A=g.nations[window.__A],c=window.__c;
+        if(k===70){S.fn.breakAlly(g,A.id,me.id);KL.emo(A,13,70);A.troops=Math.max(A.troops,me.troops*8,300000);S.fn.launchAttack(g,A.id,me.id,.7,me.cap.x,me.cap.y);KL.mark('break');KL.untag('b');KL.tag('A',A.cx,A.cy-Math.sqrt(A.tiles)*.3,'🗡️ غدر فيني','#ff4d4d');}
+        if(k===115){KL.readySilos(A);for(const i of window.__tgt){for(const s of g.structs)if(s.owner===A.id&&s.type==='silo')s.cd=0;window.__dbg.push(S.fn.launchMissile(g,A.id,'nuke',i));}KL.mark('nukes');
+          KL.untag();const T=window.__tgt.map(i=>({x:i%g.W,y:(i/g.W)|0}));T.forEach((p,j)=>KL.tag('t'+j,p.x,p.y-2,'🎯 مدينتي','#ff4d4d'));
+          const mx=T.reduce((a,p)=>a+p.x,0)/T.length,my=T.reduce((a,p)=>a+p.y,0)/T.length,sp=Math.max(...T.map(p=>Math.hypot(p.x-mx,p.y-my)));window.__tc={x:mx,y:my,r:sp};KL.spot(mx,my,sp+10);}
         const n=KL.fxNew('boom','s');for(let i=0;i<n;i++){window.__nb++;KL.mark('b'+window.__nb);}
         window.__ser[window.__F]=[0,me.tiles/g.M.land];
-        if(k<110)KL.cam(window.__c.x,window.__c.y,2.6);else{const T=g.structs[(g.structAt[window.__tgt[0]]||1)-1];KL.cam(T.x,T.y,2);}
-        return k>110&&!g.missiles.length&&window.__nb>0&&k>(window.__lastB=window.__lastB||k)+50;}},
-    {name:'collapse',max:330,tpf:4,start:()=>{const S=__sijal,g=S.G,me=KL.me(),K=g.nations.length;window.__wolves=g.nations.filter(n=>KL.major(n)&&g.nb[me.id*K+n.id]>0).map(n=>n.id);},
+        if(k<115)KL.camF(c.x,c.y,2.6);else{const C=window.__tc;KL.camF(C.x,C.y,Math.max(1.4,Math.min(3,140/(C.r*2+30))));}
+        if(k>115&&!g.missiles.length&&window.__nb>0){window.__lb=window.__lb||k;return k>window.__lb+60;}return false;}},
+    {name:'collapse',max:330,tpf:4,start:()=>{const g=__sijal.G,me=KL.me();KL.untag();KL.tag('me',me.cx,me.cy,'أرضي 😰','#ffd23f');},
       frame:k=>{const S=__sijal,g=S.G,me=KL.me(),K=g.nations.length;me.troops=Math.min(me.troops,30000);
-        if(k%12===0)for(const n of g.nations)if(KL.major(n)&&g.nb[me.id*K+n.id]>0&&!g.attacks.some(q=>q.a===n.id&&q.d===me.id)){n.troops=Math.max(n.troops,150000);S.fn.launchAttack(g,n.id,me.id,.5,-1,-1);if(k<120&&g.rng()<.4)KL.emo(n,[13,3,30][(k/12|0)%3],50);}
+        if(k%12===0)for(const n of g.nations)if(KL.major(n)&&g.nb[me.id*K+n.id]>0&&!g.attacks.some(q=>q.a===n.id&&q.d===me.id)){n.troops=Math.max(n.troops,150000);S.fn.launchAttack(g,n.id,me.id,.5,me.cx|0,me.cy|0);if(k<120&&g.rng()<.4)KL.emo(n,[13,3,30][(k/12|0)%3],50);}
         window.__ser[window.__F]=[0,me.tiles/g.M.land];if(me.tiles/g.M.land<=.12&&!window.__low){window.__low=1;KL.mark('low');}
-        KL.cam(me.alive?me.cx:g.W/2,me.alive?me.cy:g.H/2,Math.max(.5,KL.zFor(me.tiles*1.6)*.55));return window.__low&&k>(window.__lk=window.__lk||k)+30;}},
-    {name:'end',max:75,tpf:1,start:()=>{const me=KL.me();if(me.alive)KL.emo(me,9,80);window.__fin=Math.round(me.tiles/__sijal.G.M.land*100);},frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[0,me.tiles/g.M.land];KL.cam(me.alive?me.cx:g.W/2,me.alive?me.cy:g.H/2,Math.max(.5,KL.zFor(me.tiles*1.6)*.55));return false;}}
+        if(me.alive){KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.8+6);KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.3,'أرضي 😰','#ffd23f');}
+        KL.cam(g.W/2,g.H/2,.1);return window.__low&&k>(window.__lk=window.__lk||k)+30;}},
+    {name:'end',max:75,tpf:1,start:()=>{const me=KL.me();if(me.alive)KL.emo(me,9,80);window.__fin=Math.round(me.tiles/__sijal.G.M.land*100);KL.untag();if(me.alive){KL.tag('me',me.cx,me.cy-3,'هذا اللي بقى لي 💔','#ffd23f');KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.8+5);}},
+      frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[0,me.tiles/g.M.land];if(me.alive)KL.camF(me.cx,me.cy,Math.max(1.5,KL.zFor(me.tiles*3)));return false;}}
   ],
   // ── 'a map full of tribes': how many can I eat before the big realms do? A clock and a counter ──
   tribes:[
@@ -537,7 +560,7 @@ const STORIES={
           V.vx+=(w*w*(C.x-V.x)-2*w*V.vx)*dt;V.vy+=(w*w*(C.y-V.y)-2*w*V.vy)*dt;V.vz+=(w*w*(lz-V.lz)-2*w*V.vz)*dt;V.x+=V.vx*dt;V.y+=V.vy*dt;V.lz+=V.vz*dt;
           const vw=innerWidth,vh=innerHeight,z=Math.max(Math.exp(V.lz),Math.max(vw/g.W,vh/g.H)*1.04),hx=vw/2/z,hy=vh/2/z,cl=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));
           cam.tz=cam.z=z;cam.tx=cam.x=cl(V.x,hx,g.W-hx);cam.ty=cam.y=cl(V.y,hy,g.H-hy);}
-        if(!window.__keepTs)for(const d of document.querySelectorAll('.ts'))d.remove();else for(const d of document.querySelectorAll('.ts:not(.prop)'))d.remove();document.body.classList.toggle('keepts',!!window.__keepTs);return !!done;},[sc.frame?sc.frame.toString():null,k,sc.tpf,f]);
+        if(window.KL&&KL.ov)KL.ov();if(!window.__keepTs)for(const d of document.querySelectorAll('.ts'))d.remove();else for(const d of document.querySelectorAll('.ts:not(.prop)'))d.remove();document.body.classList.toggle('keepts',!!window.__keepTs);return !!done;},[sc.frame?sc.frame.toString():null,k,sc.tpf,f]);
       const slow=sc.slow?await pg.evaluate(([fn,k])=>eval('('+fn+')')(k),[sc.slow.toString(),k]):1;
       await pg.clock.runFor(1000/FPS*slow);
       await pg.screenshot({path:path.join(OUT,'f',String(f).padStart(5,'0')+'.jpg'),type:'jpeg',quality:92});f++;

@@ -19,9 +19,9 @@ if(S==='oquad'){
   at(m('nuke')+30*F,'launch',1);at(m('nk')-1.1,'riser',1.1);at(m('nk'),'boom',1);
   for(const n of[8,20,32,44])at(m('fall')+n*F,'pop');at(m('kill'),'boom',.35);
 }else if(S==='ofall'){
-  at(m('ally')+12*F,'pop');at(m('ally')+50*F,'pop');at(m('break'),'stab');at(m('break')+.05,'pop');at(m('break')+.1,'march');
+  at(m('ally')+12*F,'pop');at(m('ally')+50*F,'pop');at(m('break'),'stab');at(m('break')+.05,'pop');
   for(let j=0;j<3;j++)at(m('nukes')+j*.08,'launch',.8);at(m('nukes')+.3,'sirenOn');at(m('b1'),'sirenOff');
-  for(const k of['b1','b2','b3'])at(m(k),'boom',1);at(m('collapse'),'march');for(let t=m('collapse')+.4;t<M.outro-.3;t+=.85)at(t,'heart');
+  for(const k of['b1','b2','b3'])at(m(k),'boom',1);
 }else if(S==='oduo'){
   at(m('look')+14*F,'pop');at(m('look')+68*F,'pop');
   at(m('incoming')+40*F,'launch',.8);at(m('incoming')+56*F,'launch',.8);at(m('incoming')+42*F,'sirenOn');at(m('stop2')||m('stop1'),'sirenOff');

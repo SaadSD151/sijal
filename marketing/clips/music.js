@@ -60,7 +60,23 @@ const marks=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),OUT=process.argv
     const m=k=>M[k]!=null&&isFinite(M[k])?M[k]:null,end=M.outro;
     const outroHits=()=>{impact(end,.9);brass(end+.05,[146.83,220,293.66],1.6,.16);pad(end,[73.42,146.83,220],2.6,.08);taiko(end+.9,.7);taiko(end+1.5,.9);chime(end+.3);};
 
-    if(M.story==='empire'){
+    if(M.story==='ofall'){
+      // trust, betrayal, the fall: a warm oud song, a hush, a hit, war drums, then a lonely oud
+      const al=m('ally'),st=m('stab'),br=m('break'),b1=m('b1'),co=m('collapse'),en=m('end'),beat=.55;
+      pad(0,[73.42,110,146.83],br,.055);sub(0,36.71,br-.3,.22);taiko(0,.55);
+      for(let t=0;t<br-.4;t+=beat){const i=Math.round(t/beat);doum(t,.55);if(i%2)tak(t+beat*.5,.35);}
+      const mel=[7,8,9,8,7,6,7,4,7,9,10,9,8,7,8,7];for(let t=.1,i=0;t<br-.4;t+=beat,i++)pluck(t,H[mel[i%16]],.17);
+      // unease creeps in under the trust, rising into the stab
+      swell(st,br-st,[146.83,220,311.13],.055);riser(br-1.3,1.25,.16);silence(br-.32,.36);
+      braam(br,1);
+      const wb=.36;for(let t=br+.45;t<en;t+=wb/2){const i=Math.round((t-br-.45)/(wb/2));if(i%4===0)taiko(t,.8);if(i%4===2)snare(t,.55);hat(t,.45);if(i%8===0)sub(t,i%16?55:73.42,wb*4,.28);}
+      ost(br+.45,en,[146.83,155.56,185,155.56],.18,.04);
+      for(let t=br+.45,i=0;t<en-.2;t+=wb*4,i++)brass(t,[[146.83,220],[155.56,233.08],[130.81,196],[146.83,185]][i%4],wb*3.4,.1);
+      if(b1){drop(b1);impact(b1,.9);}
+      if(co){choir(co,en-co+.3,[73.42,110,146.83],.05);const dsc=[11,10,9,8,7,6,5,4,3,2,1,0];for(let t=co,i=0;t<en;t+=.3,i++)pluck(t,H[dsc[i%12]],.11);}
+      pad(en,[73.42,110],end-en+.5,.05);[7,6,4,3,1,0].forEach((d,i)=>pluck(en+.25+i*.42,H[d],.16));
+      chime(end+.3);pad(end,[73.42,146.83],2.6,.06);taiko(end+.9,.5);
+    }else if(M.story==='empire'){
       const beat=.6,h=M.hook,s0=M.main;
       // hook: drone, two big drums and a Hijaz motif over the finished empire
       pad(0,[73.42,110],h,.07);sub(0,36.7,h,.35);taiko(0);taiko(.6,.8);[7,8,9,8].forEach((d,i)=>pluck(.15+i*.22,H[d]));
