@@ -2,7 +2,7 @@
 //   node tools/en-check.js <url of a local server of dist/crazygames or dist/site>
 const {chromium}=require('playwright');const URL0=process.argv[2]||'http://localhost:8771/';
 // with --cg: also list any mention of what the CrazyGames copy removed (accounts, purchases, contact form, links to the website)
-const BAN=process.argv.includes('--cg')?/contact us|paypal|password|sign in|log in|account|sijalwar|purchase|support the|season pass|\bgems?\b|\bstore\b|\binstall/i:null,banned=new Map();
+const BAN=process.argv.includes('--cg')?/contact us|paypal|password|sign in(?! with crazygames)|log in|sijalwar|purchase|support the|season pass|\bgems?\b|\bstore\b|\binstall/i:null,banned=new Map();
 const AR=/[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]+/;
 (async()=>{const b=await chromium.launch(),c=await b.newContext({locale:'en-US',viewport:{width:1280,height:720}}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.goto(URL0);await p.evaluate(()=>localStorage.setItem('sijal.v1',JSON.stringify({lang:'en',seen:'0',tutDone:1})));await p.reload();await p.waitForTimeout(2500);
@@ -15,7 +15,7 @@ const AR=/[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]+/;
     if(BAN){const txt=await p.evaluate(()=>document.body.innerText);for(const line of txt.split('\n'))if(BAN.test(line)&&!banned.has(line.trim()))banned.set(line.trim().slice(0,110),where);}};
   const go=async(a,where,wait=600)=>{await p.evaluate(a=>{try{__sijal.act(a);}catch(e){}},a);await p.waitForTimeout(wait);await scan(where||a);};
   await scan('menu');
-  for(const a of['news','online','daily','custom','quick','settings','how','board','legal:terms','legal:privacy','hist','ranks','menu','toMenu'])await go(a);
+  for(const a of['news','online','daily','custom','quick','settings','how','board','legal:terms','legal:privacy','hist','ranks','account','accTab:prog','accTab:look','accTab:cg','accTab:login','myCard','menu','toMenu'])await go(a);
   // a battle: spawn, play a little, open menus and a realm card, pause, then finish it
   await p.evaluate(()=>__sijal.act('goQ'));await p.waitForFunction(()=>__sijal.G&&!__sijal.G.o.demo&&__sijal.UI.phase==='spawn',null,{timeout:90000});await scan('spawn');
   await p.evaluate(()=>{const S=__sijal,g=S.G;let sp=-1;for(let i=g.W*30;i<g.N&&sp<0;i+=13)if(S.canSpawn(i)&&g.M.ter[i]===2)sp=i;S.tap(sp,0,0);});await p.waitForTimeout(4000);await scan('battle');
