@@ -218,7 +218,10 @@ function renderLegal(k){const L=t(k==='terms'?(CG?'lgTcg':'lgT'):(CG?'lgPcg':'lg
 let INSTALL_EV=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EV=e;});
 const isStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 // small drawn phone screens for each step (no image files): the part to tap glows gold
-function insPic(kind){const G='#f1cf6e',F='#0e1a2b',L='#2a3a52',T='#cfe0f0';
+// the pictures are drawn with Arabic labels; in English they are swapped for the English ones
+const INS_EN=[['إضافة إلى الشاشة الرئيسية','Add to Home Screen'],['سِجال · sijalwar.com','Sijal · sijalwar.com'],['تثبيت التطبيق؟','Install app?'],['تثبيت التطبيق','Install app'],['علامة جديدة','New tab'],['إضافة','Add'],['إلغاء','Cancel'],['تثبيت','Install'],['طباعة','Print'],['السجل','History'],['نسخ','Copy'],['سِجال','Sijal']];
+function insPic(kind){let h=insPic0(kind);if(UI.lang!=='ar'){for(const [a,b] of INS_EN)h=h.split(a).join(b);h=h.replace(/text-anchor="end"/g,'text-anchor="end" direction="ltr"');}return h;}
+function insPic0(kind){const G='#f1cf6e',F='#0e1a2b',L='#2a3a52',T='#cfe0f0';
   const phone=inner=>`<svg viewBox="0 0 160 280" class="insvg" aria-hidden="true"><rect x="4" y="4" width="152" height="272" rx="22" fill="#05090f" stroke="#3a4a62" stroke-width="3"/><rect x="12" y="16" width="136" height="248" rx="12" fill="${F}"/>${inner}</svg>`;
   const hl=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="none" stroke="${G}" stroke-width="3"><animate attributeName="opacity" values="1;.25;1" dur="1.4s" repeatCount="indefinite"/></rect>`;
   const site=`<rect x="20" y="26" width="120" height="16" rx="8" fill="${L}"/><text x="80" y="38" font-size="9" fill="${T}" text-anchor="middle" font-family="sans-serif">sijalwar.com</text><text x="80" y="120" font-size="26" fill="${G}" text-anchor="middle" font-family="serif">سِجال</text><rect x="40" y="140" width="80" height="18" rx="9" fill="#c9952d"/>`;
@@ -1123,7 +1126,7 @@ function repStep(dt){
   r.x2.putImageData(r.im,0,0);const x=r.c.getContext('2d'),W=r.c.width,H=r.c.height;
   x.imageSmoothingEnabled=true;x.drawImage(R.land,0,0,W,H);x.imageSmoothingEnabled=false;x.globalAlpha=.78;x.drawImage(r.c2,0,0,W,H);x.globalAlpha=1;x.imageSmoothingEnabled=true;x.drawImage(R.water,0,0,W,H);
   // the game's mark on the replay (it is part of the saved video)
-  {const fs=Math.max(14,Math.round(H*.05));x.save();x.font=`700 ${fs}px ${FONT}`;x.textBaseline='bottom';x.lineWidth=Math.max(3,fs*.18);x.strokeStyle='rgba(0,0,0,.75)';x.fillStyle='#f1cf6e';x.textAlign='left';x.direction='ltr';const pad=fs*.6,tx='سِجال · sijalwar.com';x.strokeText(tx,pad,H-pad*.6);x.fillText(tx,pad,H-pad*.6);x.restore();}
+  {const fs=Math.max(14,Math.round(H*.05));x.save();x.font=`700 ${fs}px ${FONT}`;x.textBaseline='bottom';x.lineWidth=Math.max(3,fs*.18);x.strokeStyle='rgba(0,0,0,.75)';x.fillStyle='#f1cf6e';x.textAlign='left';x.direction='ltr';const pad=fs*.6,tx=CG?'Sijal: War of Cities':UI.lang==='ar'?'سِجال · sijalwar.com':'Sijal · sijalwar.com';x.strokeText(tx,pad,H-pad*.6);x.fillText(tx,pad,H-pad*.6);x.restore();}
   // the player: speed, pause, and a scrub bar; the time shown is the match time at this frame
   const s2=$('#repS');if(s2&&!r.drag)s2.value=Math.min(r.f,sn.length-1);const tm=$('#repT');if(tm)tm.textContent=clock(Math.round(i/(sn.length-1||1)*g.tick));
   if(r.play)r.f+=dt/70*r.sp;if(r.f>=sn.length-1){if(r.rec){repRecEnd();}else if(r.play&&r.f>sn.length+18)r.f=0;}
