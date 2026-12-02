@@ -1,3 +1,5 @@
+// the version a public room is for; the CrazyGames copy has rooms of its own
+const PUB_VER=BUILD_ID+(CG?'cg':'');
 // ── SIJAL · online play: host-run lockstep over WebRTC (PeerJS broker), every client simulates the same world ──
 const NET={on:false,host:false,started:false,conns:[],players:[],q:[],code:'',peer:null,up:null,sums:{},last:0,acc:0,goAt:0,warned:false};
 const BCMODE=/[?&]bc=1/.test(location.search);
@@ -126,7 +128,7 @@ function pubHtml(){if(!/^https?:/.test(location.protocol))return'';const now=Dat
     <div class="pubr"><span class="pubt" data-at="${open?c.startAt:c.openAt}">${mmss((open?c.startAt:c.openAt)-now)}</span><small>${t(open?'pubStarts':'pubOpens')}</small></div>${open?`<button class="btn sm ok" data-a="pubJoin:${c.kind}:${c.slot}">${t('pubJoin')}</button>`:''}</div>`;}).join('')}</div>`;}
 // how many joined each open game: asked every 15 seconds, only while this list is on screen
 function pubCount(){if(UI.screen!=='net'||NET.on||!/^https?:/.test(location.protocol))return;const now=Date.now();
-  for(const c of pubList()){const id=c.kind+c.slot,t0=performance.now();fetch('/api/pub?kind='+c.kind+'&slot='+c.slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||BUILD_ID)).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;PUBN[id]=j.n|0;const ms=Math.round(performance.now()-t0);PUBP[id]=PUBP[id]!=null?Math.min(PUBP[id],ms):ms;if(!PUBP2[id]){PUBP2[id]=1;setTimeout(pubCount,400);}{const g=document.querySelector('.pubp[data-id="'+id+'"]');if(g)g.outerHTML=`<span class="pubp" data-id="${id}">${pingTag(PUBP[id])}</span>`;}const e=document.querySelector('.pubn[data-id="'+id+'"]');if(e)e.textContent=(now>=c.openAt?PUBN[id]:0)+'/'+c.maxP;}).catch(()=>{});}}
+  for(const c of pubList()){const id=c.kind+c.slot,t0=performance.now();fetch(API+'/api/pub?kind='+c.kind+'&slot='+c.slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||PUB_VER)).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;PUBN[id]=j.n|0;const ms=Math.round(performance.now()-t0);PUBP[id]=PUBP[id]!=null?Math.min(PUBP[id],ms):ms;if(!PUBP2[id]){PUBP2[id]=1;setTimeout(pubCount,400);}{const g=document.querySelector('.pubp[data-id="'+id+'"]');if(g)g.outerHTML=`<span class="pubp" data-id="${id}">${pingTag(PUBP[id])}</span>`;}const e=document.querySelector('.pubn[data-id="'+id+'"]');if(e)e.textContent=(now>=c.openAt?PUBN[id]:0)+'/'+c.maxP;}).catch(()=>{});}}
 setInterval(pubCount,15000);
 function pubTick(){const L=document.querySelectorAll('.pubt');const now=Date.now();let redo=false;L.forEach(e=>{const ms=+e.dataset.at-now;e.textContent=mmss(ms);if(ms<=0)redo=true;});
   if(redo&&UI.screen==='net'&&!NET.on){renderNet();pubCount();}const c=$('#pubCount');if(c&&NET.pubInfo)c.textContent=mmss(NET.pubInfo.startAt-now);
@@ -134,9 +136,9 @@ function pubTick(){const L=document.querySelectorAll('.pubt');const now=Date.now
   if(NET.srv&&NET.spawnEnd&&G&&G.o.mp&&!G.started){const left=NET.spawnEnd-now;if(left<=1500&&UI.spawnPick!=null&&UI.phase==='spawn')spawnGo();hint(t(UI.phase==='spawn'?'mpSpawnT':'mpWaitT',Math.max(0,Math.ceil(left/1000))),true);}}
 setInterval(pubTick,1000);
 function pubJoin(kind,slot){if(NET.on)return;if(!('WebSocket'in window))return err('old');loading(true);
-  const url=location.origin.replace(/^http/,'ws')+'/api/pub?kind='+kind+'&slot='+slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||BUILD_ID);
+  const url=(CG?'wss://sijalwar.com':location.origin.replace(/^http/,'ws'))+'/api/pub?kind='+kind+'&slot='+slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||PUB_VER);
   pubSock(url,()=>{Object.assign(NET,{on:true,host:false,srv:true,started:false,code:'',players:[],url,fr:0,tok:'',reTry:0});
-    NET.up.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||BUILD_ID},mySkin()));});
+    NET.up.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||PUB_VER},mySkin()));});
 }
 // one socket to the game's room; if it drops during a battle, reconnect and catch up on the frames that were missed
 function pubSock(url,onOpen){let ws;try{ws=new WebSocket(url);}catch(e){loading(false);return err('host');}NET.ws=ws;
@@ -195,7 +197,7 @@ function netJoin(code){
         else if(d.t==='pong'){NET.ping=Math.round(performance.now()-d.ts);const e=$('#myPing');if(e)e.outerHTML=pingTag(NET.ping,'myPing');}
         else if(d.t==='desync'&&!NET.warned){NET.warned=true;toast(t('mpDesync'),'bad',6000);}};
       k.onClose=()=>{if(NET.on)netFail('host');};
-      k.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||BUILD_ID},mySkin()));},e=>{clearTimeout(to);netFail(e);}),e=>{clearTimeout(to);netFail(e);});
+      k.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||PUB_VER},mySkin()));},e=>{clearTimeout(to);netFail(e);}),e=>{clearTimeout(to);netFail(e);});
 }
 function hostStart(){
   if(!NET.host||NET.started)return;const p=UI.prof;if(p.size<0)p.size=UI.mob?0:1;if(!p.botsN)p.botsN=UI.mob?10:14;

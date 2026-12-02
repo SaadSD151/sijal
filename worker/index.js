@@ -218,7 +218,10 @@ async function route(req, env) {
       const kind = u.searchParams.get('kind') === 'b' ? 'b' : 's', slot = Math.floor(+u.searchParams.get('slot')), every = kind === 'b' ? BIG_EVERY : PUB_EVERY, now = Math.floor(Date.now() / every), v = String(u.searchParams.get('v') || '').replace(/[^a-z0-9]/gi, '').slice(0, 24);
       if (!(slot >= now - 1 && slot <= now + 2) || !v) return json({ ok: false, why: 'slot' }, 400);
       // most players are in the Gulf: ask Cloudflare to create each game's room in the Middle East (a hint it follows when it can)
-      return env.GAME.get(env.GAME.idFromName(kind + slot + ':' + v), { locationHint: 'me' }).fetch(req);
+      const res = await env.GAME.get(env.GAME.idFromName(kind + slot + ':' + v), { locationHint: 'me' }).fetch(req);
+      // the CrazyGames copy of the game asks for the counts from its own address
+      if (res.webSocket || res.status === 101) return res;
+      const o = new Response(res.body, res); o.headers.set('access-control-allow-origin', '*'); return o;
     }
     if (u.pathname.startsWith('/api/')) return json({ ok: false, why: 'nope' }, 404);
     return env.ASSETS.fetch(req);
@@ -251,6 +254,16 @@ const AR_BEAST = ['ذيب', 'صقر', 'ليث', 'نمر', 'شاهين', 'عقا�
 const AR_PLACE = ['نجد', 'الشمال', 'الجنوب', 'الصحراء', 'الحجاز', 'الشرقية', 'الديرة', 'البر', 'الليل', 'الفجر', 'العرب', 'الجزيرة', 'طويق', 'الربع الخالي', 'القصيم', 'الخليج', 'الوادي', 'الجبل', 'الرياض', 'المعركة'];
 const EN_ADJ = ['Dark', 'Silent', 'Red', 'Black', 'Iron', 'Wild', 'Mad', 'Lone', 'Crazy', 'Royal', 'Desert', 'Night', 'Storm', 'Ghost', 'Shadow', 'Golden', 'Frozen', 'Savage', 'Swift', 'Grim', 'Lucky', 'Toxic', 'Hidden', 'Brave'];
 const EN_NOUN = ['Wolf', 'Falcon', 'Hawk', 'Tiger', 'Viper', 'King', 'Knight', 'Sniper', 'Hunter', 'Rider', 'Lion', 'Eagle', 'Fox', 'Blade', 'Titan', 'Raven', 'Cobra', 'Phantom', 'Warrior', 'Sultan', 'Nomad', 'Ranger', 'Reaper', 'Dragon', 'Scorpion', 'Jaguar', 'Spartan', 'Legend', 'Storm', 'Ace'];
+// the CrazyGames copy of the game has its own rooms (its version ends in 'cg'): players from everywhere, so names from everywhere, a few Arabic
+const W_NAMES = ['Lucas', 'Mateo', 'Leo', 'Noah', 'Liam', 'Emma', 'Mia', 'Sofia', 'Yuki', 'Hiro', 'Kenji', 'Chen', 'Wei', 'Minho', 'Ivan', 'Dmitri', 'Oleg', 'Pierre', 'Luca', 'Marco', 'Diego', 'Carlos', 'Pablo', 'Jonas', 'Finn', 'Erik', 'Lars', 'Raj', 'Arjun', 'Priya', 'Ali', 'Omar', 'Ahmed', 'Yusuf', 'Emre', 'Mehmet', 'Kofi', 'Tunde', 'Jamal', 'Malik', 'Zara', 'Lena', 'Anna', 'Nina', 'Max', 'Ben', 'Sam', 'Alex', 'Jack', 'Tom', 'Hugo', 'Felix', 'Oscar', 'Ana', 'Ines', 'Joao', 'Thiago', 'Rafael', 'Kai', 'Aiko', 'Sven', 'Mikael', 'Tariq', 'Bilal', 'Nikos', 'Stefan', 'Milan', 'Pavel', 'Jan', 'Tomas'];
+function fakeNameW(r) {
+  const pick = a => a[Math.floor(r() * a.length)], num = () => { const D = '0123690', n = 1 + Math.floor(r() * 3); let o = String('12369'[Math.floor(r() * 5)]); for (let i = 1; i < n; i++) o += D[Math.floor(r() * D.length)]; return o; }, k = r();
+  if (k < .30) { const n = pick(W_NAMES), st = r(); return st < .45 ? n : st < .75 ? n + '_' + num() : n.toLowerCase() + num(); }
+  if (k < .64) { const a = pick(EN_ADJ), n = pick(EN_NOUN), st = r(); return st < .4 ? a + n : st < .7 ? a + '_' + n : (a + n).toLowerCase() + num(); }
+  if (k < .78) return pick(EN_NOUN) + (r() < .5 ? '_' : '') + num();
+  if (k < .88) return (r() < .5 ? 'xX' : r() < .5 ? 'The' : 'Pro') + pick(EN_NOUN) + (r() < .5 ? '' : num());
+  return r() < .6 ? pick(AR_NAMES) + (r() < .3 ? '_' + num() : '') : pick(AR_BEAST) + ' ' + pick(AR_PLACE);
+}
 function fakeName(r) {
   // numbers only from digits that are not read as letters (4 5 7 8 can spell rude words), so a name never trips the filter
   const pick = a => a[Math.floor(r() * a.length)], num = () => { const D = '0123690', n = 1 + Math.floor(r() * 3); let o = String('12369'[Math.floor(r() * 5)]); for (let i = 1; i < n; i++) o += D[Math.floor(r() * D.length)]; return o; }, k = r();
@@ -264,7 +277,7 @@ function fakeName(r) {
   return pick(AR_BEAST) + num();
 }
 function fakeOf(cfg) { let h = (cfg.seed ^ 0x5bd1e995) >>> 0; const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0) >>> 8) / 16777216;
-  const n = 10 + Math.floor(r() * 7), used = new Set(), out = []; while (out.length < n) { const nm = fakeName(r).slice(0, 15); if (!used.has(nm)) { used.add(nm); out.push(nm); } }
+  const n = 10 + Math.floor(r() * 7), used = new Set(), out = []; while (out.length < n) { const nm = (cfg.intl ? fakeNameW : fakeName)(r).slice(0, 15); if (!used.has(nm)) { used.add(nm); out.push(nm); } }
   // when each one joins, spread over the countdown (the last ones a little before the start)
   const span = cfg.startAt - cfg.openAt; return out.map((name, i) => ({ name, at: cfg.openAt + Math.floor(span * (.05 + .85 * (i + r() * .8) / n)) })); }
 const fakeNow = (cfg, real) => (cfg.fakes || (cfg.fakes = fakeOf(cfg))).filter(f => Date.now() >= f.at).slice(0, Math.max(0, cfg.maxP - 1 - (real | 0)));
@@ -274,7 +287,7 @@ export class GameRoom {
   constructor(state, env) { this.state = state; this.env = env; this.players = []; this.phase = 'lobby'; this.q = []; this.turn = 0; this.cfg = null; this.timer = null; this.sums = {}; }
   async fetch(req) {
     const u = new URL(req.url), slot = Math.floor(+u.searchParams.get('slot')), kind = u.searchParams.get('kind') === 'b' ? 'b' : 's', ver = cleanTxt(u.searchParams.get('v'), 24);
-    if (!this.cfg) { this.cfg = pubCfg(kind, slot); this.ver = ver; }
+    if (!this.cfg) { this.cfg = pubCfg(kind, slot); this.ver = ver; this.cfg.intl = /cg$/.test(ver); }
     // which Cloudflare data centre this room runs in (asked once), so we can see how far it is from players
     if (!this.colo) this.colo = fetch('https://www.cloudflare.com/cdn-cgi/trace').then(r => r.text()).then(t => (t.match(/colo=(\w+)/) || [])[1] || '?').catch(() => '?');
     if (req.headers.get('Upgrade') !== 'websocket') return new Response(JSON.stringify({ n: this.players.length + (this.phase === 'lobby' ? fakeNow(this.cfg, this.players.length).length : 0), phase: this.phase, colo: await this.colo }), { headers: { 'content-type': 'application/json' } });

@@ -1055,6 +1055,11 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 
 .sttab{overflow-x:auto;margin:6px 0}.sttab table{width:100%;border-collapse:collapse;font-size:12px}.sttab th,.sttab td{padding:5px 6px;text-align:start;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}.sttab th{color:#aebdcc;font-weight:600}.sttab small{color:#8fa3b8}.stnote{font-size:11px;color:#aebdcc;margin:4px 0 8px}
 
+/* CrazyGames copy: no accounts, store, purchases, install guide or links out */
+body.cg .bnav,body.cg [data-a="store"],body.cg [data-a="account"],body.cg [data-a^="acc"],body.cg [data-a^="acHint"],body.cg #acchint,body.cg [data-a="install"],body.cg [data-a^="ins"],body.cg [data-a="sh"],body.cg [data-a^="sh:"],body.cg [data-a^="shB"],body.cg [data-a="skins"],body.cg [data-a^="gem"],body.cg [data-a="pass"],body.cg [data-a="bpBuy"],body.cg [data-a^="sup"],body.cg [data-a="donPay"],body.cg [data-a="social"],body.cg [data-a="copyLink"],body.cg [data-a="mailLink"],body.cg [data-a="admin"],body.cg [data-a="suggest"]{display:none!important}
+/* the CrazyGames SDK's own styles make the page a grid outside their site: keep the game full size */
+body.cg{display:block!important}body.cg .made.beta{display:none!important}body.cg #app{width:100%!important}
+
 @supports not (inset-inline-start:0){#lb{left:var(--g)}
 #mini{left:var(--g)}
 #bHome{left:var(--g)}
@@ -1096,8 +1101,11 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 </div>
 <script>
 (function(){"use strict";
-const BUILD_ID='ec91dd13b8';
+const BUILD_ID='34a3086dde';
 // ── SIJAL · core: constants, utilities, shared data ──
+// the copy published on CrazyGames (window.SIJAL_HOST='cg'): online games still use sijalwar.com's servers, and there are no accounts, purchases or links out
+const HOST=(typeof window!=='undefined'&&window.SIJAL_HOST)||'',CG=HOST==='cg',API=CG?'https://sijalwar.com':'';
+const CG_BLOCK=/^(store|account|acc[A-Z][A-Za-z]*|acHint[A-Za-z]*|install|insTab|insNow|sh|sh[A-Z][A-Za-z]*|skins|gemSel|pass|bpBuy|supPay|donPay|supOpen|supMenu|supSend|social|copyLink|mailLink|moveGo|admin|suggest|sgSend)$/;
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
 const T_DELAY=[0,0,1.5,1.8,1.8,1.9,4.6,2.3],T_COST=[0,0,11,14,13,15,40,17],T_DEF=[0,0,1,1.15,.9,1.2,2,1.15],T_VAL=[0,0,1,.8,.5,.6,.25,.35];
@@ -1195,7 +1203,9 @@ const TRIBE={
  ar:[['قبيلة','بنو','آل','عشيرة','فرسان','أهل'],['الصقر','الذئب','الأسد','النمر','الفهد','النسر','الحصان','الجمل','الغزال','الثعلب'],['الأحمر','الأسود','الأبيض','الذهبي','الرمادي','الشمالي','الجنوبي','الشرقي','الغربي','العالي']],
  en:[['Tribe','Clan','House','Band','Riders','Folk'],['Falcon','Wolf','Lion','Tiger','Cheetah','Eagle','Horse','Camel','Gazelle','Fox'],['Red','Black','White','Golden','Grey','Northern','Southern','Eastern','Western','High']]};
 const tribeName=(i,lang)=>{const T=TRIBE[lang]||TRIBE.ar,a=T[0][(i/100)|0],b=T[1][((i/10)|0)%10],c=T[2][i%10];return lang==='en'?a+' of the '+c+' '+b:a+' '+b+' '+c;};
-const cityName=(idx,lang)=>{const c=CITY[lang]||CITY.ar;return c[0][(idx/18)|0]+' '+c[1][idx%18];};
+// the CrazyGames copy in English: town names from everywhere instead of Arabic ones written in English letters
+const CITY_W=[['North','Stone','Red','Silver','Iron','Oak','Ash','Black','White','Raven','Wolf','Gold','Frost','Sun','Storm','Green'],['port','field','ford','haven','wood','gate','hill','burg','mere','fall','crest','vale','stead','bridge','keep','moor','shore','watch']];
+const cityName=(idx,lang)=>{if(CG&&lang==='en')return CITY_W[0][(idx/18)|0]+CITY_W[1][idx%18];const c=CITY[lang]||CITY.ar;return c[0][(idx/18)|0]+' '+c[1][idx%18];};
 
 // ── SIJAL · real-world maps: land masks (runs of sea/land, base 36) built by tools/realmaps.js from Natural Earth (public domain) ──
 const REAL_MAPS={"world":{"W":2000,"H":944,"lat":[-85,85],"lon":[-169,191]},"asia":{"W":690,"H":450,"lat":[-12,62],"lon":[25,150]},"africa":{"W":560,"H":552,"lat":[-36,38],"lon":[-20,55]},"europe":{"W":600,"H":540,"lat":[34,72],"lon":[-25,45]},"namerica":{"W":640,"H":480,"lat":[7,75],"lon":[-170,-50]},"samerica":{"W":470,"H":650,"lat":[-56,13],"lon":[-85,-32]},"arab":{"W":760,"H":410,"lat":[-3,38],"lon":[-18,60]}};
@@ -3379,6 +3389,8 @@ function lvFrame(lv,size,av,look){
 // a picture on its own (for the picker)
 function avPic(i,size){const A=AVATARS[i],id='p'+(++_svgN);return`<svg viewBox="0 0 100 100" width="${size}" height="${size}"><defs><radialGradient id="${id}" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${A[1]}"/><stop offset="1" stop-color="${A[0]}"/></radialGradient></defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/>${A[2]}</svg>`;}
 
+// the version a public room is for; the CrazyGames copy has rooms of its own
+const PUB_VER=BUILD_ID+(CG?'cg':'');
 // ── SIJAL · online play: host-run lockstep over WebRTC (PeerJS broker), every client simulates the same world ──
 const NET={on:false,host:false,started:false,conns:[],players:[],q:[],code:'',peer:null,up:null,sums:{},last:0,acc:0,goAt:0,warned:false};
 const BCMODE=/[?&]bc=1/.test(location.search);
@@ -3507,7 +3519,7 @@ function pubHtml(){if(!/^https?:/.test(location.protocol))return'';const now=Dat
     <div class="pubr"><span class="pubt" data-at="${open?c.startAt:c.openAt}">${mmss((open?c.startAt:c.openAt)-now)}</span><small>${t(open?'pubStarts':'pubOpens')}</small></div>${open?`<button class="btn sm ok" data-a="pubJoin:${c.kind}:${c.slot}">${t('pubJoin')}</button>`:''}</div>`;}).join('')}</div>`;}
 // how many joined each open game: asked every 15 seconds, only while this list is on screen
 function pubCount(){if(UI.screen!=='net'||NET.on||!/^https?:/.test(location.protocol))return;const now=Date.now();
-  for(const c of pubList()){const id=c.kind+c.slot,t0=performance.now();fetch('/api/pub?kind='+c.kind+'&slot='+c.slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||BUILD_ID)).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;PUBN[id]=j.n|0;const ms=Math.round(performance.now()-t0);PUBP[id]=PUBP[id]!=null?Math.min(PUBP[id],ms):ms;if(!PUBP2[id]){PUBP2[id]=1;setTimeout(pubCount,400);}{const g=document.querySelector('.pubp[data-id="'+id+'"]');if(g)g.outerHTML=`<span class="pubp" data-id="${id}">${pingTag(PUBP[id])}</span>`;}const e=document.querySelector('.pubn[data-id="'+id+'"]');if(e)e.textContent=(now>=c.openAt?PUBN[id]:0)+'/'+c.maxP;}).catch(()=>{});}}
+  for(const c of pubList()){const id=c.kind+c.slot,t0=performance.now();fetch(API+'/api/pub?kind='+c.kind+'&slot='+c.slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||PUB_VER)).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;PUBN[id]=j.n|0;const ms=Math.round(performance.now()-t0);PUBP[id]=PUBP[id]!=null?Math.min(PUBP[id],ms):ms;if(!PUBP2[id]){PUBP2[id]=1;setTimeout(pubCount,400);}{const g=document.querySelector('.pubp[data-id="'+id+'"]');if(g)g.outerHTML=`<span class="pubp" data-id="${id}">${pingTag(PUBP[id])}</span>`;}const e=document.querySelector('.pubn[data-id="'+id+'"]');if(e)e.textContent=(now>=c.openAt?PUBN[id]:0)+'/'+c.maxP;}).catch(()=>{});}}
 setInterval(pubCount,15000);
 function pubTick(){const L=document.querySelectorAll('.pubt');const now=Date.now();let redo=false;L.forEach(e=>{const ms=+e.dataset.at-now;e.textContent=mmss(ms);if(ms<=0)redo=true;});
   if(redo&&UI.screen==='net'&&!NET.on){renderNet();pubCount();}const c=$('#pubCount');if(c&&NET.pubInfo)c.textContent=mmss(NET.pubInfo.startAt-now);
@@ -3515,9 +3527,9 @@ function pubTick(){const L=document.querySelectorAll('.pubt');const now=Date.now
   if(NET.srv&&NET.spawnEnd&&G&&G.o.mp&&!G.started){const left=NET.spawnEnd-now;if(left<=1500&&UI.spawnPick!=null&&UI.phase==='spawn')spawnGo();hint(t(UI.phase==='spawn'?'mpSpawnT':'mpWaitT',Math.max(0,Math.ceil(left/1000))),true);}}
 setInterval(pubTick,1000);
 function pubJoin(kind,slot){if(NET.on)return;if(!('WebSocket'in window))return err('old');loading(true);
-  const url=location.origin.replace(/^http/,'ws')+'/api/pub?kind='+kind+'&slot='+slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||BUILD_ID);
+  const url=(CG?'wss://sijalwar.com':location.origin.replace(/^http/,'ws'))+'/api/pub?kind='+kind+'&slot='+slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||PUB_VER);
   pubSock(url,()=>{Object.assign(NET,{on:true,host:false,srv:true,started:false,code:'',players:[],url,fr:0,tok:'',reTry:0});
-    NET.up.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||BUILD_ID},mySkin()));});
+    NET.up.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||PUB_VER},mySkin()));});
 }
 // one socket to the game's room; if it drops during a battle, reconnect and catch up on the frames that were missed
 function pubSock(url,onOpen){let ws;try{ws=new WebSocket(url);}catch(e){loading(false);return err('host');}NET.ws=ws;
@@ -3576,7 +3588,7 @@ function netJoin(code){
         else if(d.t==='pong'){NET.ping=Math.round(performance.now()-d.ts);const e=$('#myPing');if(e)e.outerHTML=pingTag(NET.ping,'myPing');}
         else if(d.t==='desync'&&!NET.warned){NET.warned=true;toast(t('mpDesync'),'bad',6000);}};
       k.onClose=()=>{if(NET.on)netFail('host');};
-      k.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||BUILD_ID},mySkin()));},e=>{clearTimeout(to);netFail(e);}),e=>{clearTimeout(to);netFail(e);});
+      k.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||PUB_VER},mySkin()));},e=>{clearTimeout(to);netFail(e);}),e=>{clearTimeout(to);netFail(e);});
 }
 function hostStart(){
   if(!NET.host||NET.started)return;const p=UI.prof;if(p.size<0)p.size=UI.mob?0:1;if(!p.botsN)p.botsN=UI.mob?10:14;
@@ -3707,8 +3719,8 @@ const $=s=>document.querySelector(s),BAR=['city','fort','port','coast','factory'
 // ── profile (per-device convenience only) ──
 function loadProf(){
   let p={};try{p=JSON.parse(localStorage.getItem('sijal.v1')||'{}')||{};}catch(e){}
-  UI.prof=Object.assign({xp:0,games:0,wins:0,ms:0,fb:{},lang:'ar',sound:true,music:true,ui:0,fac:'hawks',name:'',type:'continents',size:-1,bots:-1,diff:1,daily:{}},p);
-  UI.lang=UI.prof.lang==='en'?'en':'ar';
+  UI.prof=Object.assign({xp:0,games:0,wins:0,ms:0,fb:{},lang:CG&&!/^ar/i.test(navigator.language||'')?'en':'ar',sound:true,music:true,ui:0,fac:'hawks',name:'',type:'continents',size:-1,bots:-1,diff:1,daily:{}},p);
+  UI.lang=UI.prof.lang==='en'?'en':UI.prof.lang==='ar'?'ar':CG&&!/^ar/i.test(navigator.language||'')?'en':'ar';
   // the music scale changed: the old 20 is now 70 (saved settings are converted once so they sound the same)
   if(!UI.prof.vm3){const P=UI.prof;if(P.volM!=null)P.volM=Math.min(100,Math.round(P.volM*(P.vm2?.7:3.5)/5)*5);P.vm3=1;}
   // a name saved before the filter existed is dropped, so the player is asked for a new one
@@ -4401,7 +4413,7 @@ function statPing(){if(!cloudOn()||document.hidden)return;const g=G,s=UI.phase==
   fetch(LB_DB+'/stats/on/'+UI.prof.did+'.json',{method:'PUT',body:JSON.stringify({t:{'.sv':'timestamp'},s,m:UI.mob?1:0,n:cleanName(UI.prof.name||'','').slice(0,15),u:(UI.prof.fb||{}).user||'',lv:lvInfo(lifeXp(UI.prof)).lv})}).catch(()=>{});}
 // where a visit came from: a ?r= tag in the link (sijalwar.com/tt and friends set it), the app the link was opened in, or the page that sent it
 const SRC_TAG={tiktok:'tt',tt:'tt',snap:'sc',snapchat:'sc',sc:'sc',ig:'ig',instagram:'ig',yt:'yt',youtube:'yt',x:'x',twitter:'x',wa:'wa',whatsapp:'wa',dc:'dc',discord:'dc',cg:'cg',crazygames:'cg',pk:'pk',poki:'pk',fb:'fb',facebook:'fb',tg:'tg',telegram:'tg'};
-function srcNow(){let r='';try{const q=new URLSearchParams(location.search);r=(q.get('r')||q.get('utm_source')||'').toLowerCase().replace(/[^a-z]/g,'').slice(0,12);}catch(e){}
+function srcNow(){if(CG)return'cg';let r='';try{const q=new URLSearchParams(location.search);r=(q.get('r')||q.get('utm_source')||'').toLowerCase().replace(/[^a-z]/g,'').slice(0,12);}catch(e){}
   if(r)return SRC_TAG[r]||'oth';
   const ua=navigator.userAgent||'';if(/musical_ly|BytedanceWebview|TikTok|trill_/i.test(ua))return'tt';if(/Snapchat/i.test(ua))return'sc';if(/Instagram/i.test(ua))return'ig';if(/FBAN|FBAV|FB_IAB/i.test(ua))return'fb';if(/Twitter/i.test(ua))return'x';if(/WhatsApp/i.test(ua))return'wa';if(/Telegram/i.test(ua))return'tg';
   let h='';try{h=document.referrer?new URL(document.referrer).hostname:'';}catch(e){}
@@ -4697,7 +4709,7 @@ function admMsg(){const m=(($('#admMsgIn')||{}).value||'').trim().slice(0,140);i
 // and never in the middle of a battle (it waits for the battle to end)
 const ANNC_LOCAL={ts:'online1',local:1,until:Date.UTC(2026,11,7,21)};
 function newsLocal(){if(Date.now()<ANNC_LOCAL.until&&UI.prof.msgLocal!==ANNC_LOCAL.ts&&!UI.annc){UI.annc=Object.assign({m:t('anncOnline')},ANNC_LOCAL);anncShow();}}
-function newsCheck(){newsLocal();if(!cloudOn())return;fetch(LB_DB+'/msg.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.m||!j.ts||UI.prof.msgSeen===j.ts)return;if(UI.annc&&UI.annc.local&&!$('#annc'))UI.annc=null;if(!UI.annc){UI.annc=j;anncShow();}}).catch(()=>{});}
+function newsCheck(){if(CG)return;newsLocal();if(!cloudOn())return;fetch(LB_DB+'/msg.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.m||!j.ts||UI.prof.msgSeen===j.ts)return;if(UI.annc&&UI.annc.local&&!$('#annc'))UI.annc=null;if(!UI.annc){UI.annc=j;anncShow();}}).catch(()=>{});}
 const inBattle=()=>!!(G&&!G.o.demo&&!G.over&&(UI.phase==='play'||UI.phase==='spawn'||UI.phase==='wait'));
 function anncShow(){const j=UI.annc;if(!j||$('#annc')||inBattle())return;const d=document.createElement('div');d.id='annc';
   d.innerHTML=`<div class="anc pn"><div class="anh">📣 ${t('anncT')}</div><p>${esc(j.m).replace(/\n/g,'<br>')}</p>${j.local?`<button class="btn big ok" data-a="anncGo">🌍 ${t('anncGo')}</button><button class="btn sm" data-a="anncOk">${t('anncLater')}</button>`:`<button class="btn big ok" data-a="anncOk">${t('anncOk')}</button>`}</div>`;document.body.appendChild(d);
@@ -5151,6 +5163,7 @@ function RR(){return R;}
 function radClose(){UI.rad=null;const e=$('#radial');if(e){e.hidden=true;e.innerHTML='';}}
 function act(a){
   const g=G,p=UI.prof,[k,v,w]=a.split(':'),me=g&&g.human?g.nations[g.human]:null;auInit();
+  if(CG&&CG_BLOCK.test(k))return;
   // the tap that opened the circle (or switched its page) must not also press the button that appeared under the finger
   if(k.startsWith('rad')&&UI.rad&&performance.now()-(UI.rad.at||0)<400)return;
   switch(k){
@@ -5386,8 +5399,11 @@ function bindInput(){
 }
 
 // ── main loop ──
+// CrazyGames SDK (only in their copy): tell it when loading is done and when real play starts and stops
+function cgEv(n){try{const k=window.CrazyGames&&window.CrazyGames.SDK;if(CG&&k&&k.game&&typeof k.game[n]==='function')k.game[n]();}catch(e){}}
+function cgBoot(){if(!CG)return;document.body.classList.add('cg');try{const k=window.CrazyGames&&window.CrazyGames.SDK;if(k&&k.init)Promise.resolve(k.init()).then(()=>{cgEv('loadingStop');}).catch(()=>{});}catch(e){}}
 function frame(ts){
-  requestAnimationFrame(frame);if(NET.on&&!NET.host)netPlay();const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');{const P=UI.prof,d=sDay();if(P.pDay!==d){P.pDay=d;stat('uplay');saveProf();}}stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));{const P=UI.prof;if(!P.srcP&&P.src&&P.src!=='old'){P.srcP=1;stat('p_'+P.src);saveProf();}}}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
+  requestAnimationFrame(frame);if(NET.on&&!NET.host)netPlay();if(CG){const g0=G,pl=!!(g0&&!g0.o.demo&&g0.started&&!g0.over&&UI.phase==='play'&&!UI.screen&&!UI.paused);if(pl!==!!UI.cgPlay){UI.cgPlay=pl;cgEv(pl?'gameplayStart':'gameplayStop');}}const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');{const P=UI.prof,d=sDay();if(P.pDay!==d){P.pDay=d;stat('uplay');saveProf();}}stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));{const P=UI.prof;if(!P.srcP&&P.src&&P.src!=='old'){P.srcP=1;stat('p_'+P.src);saveProf();}}}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
   if(g.o.demo){cam.tx=g.W/2+Math.sin(ts/21000)*g.W*.16;cam.ty=g.H/2+Math.cos(ts/27000)*g.H*.12;cam.tz=fitZoom(g)*1.5;if(g.over||g.tick>7000){startDemo();return;}}
   else if(!UI.screen){const K=UI.keys,s=dt*.55/cam.z;if(K.a||K.arrowleft)cam.tx-=s;if(K.d||K.arrowright)cam.tx+=s;if(K.w||K.arrowup)cam.ty-=s;if(K.s||K.arrowdown)cam.ty+=s;}
   if(!g.started&&!g.o.mp&&!g.o.demo&&UI.phase==='spawn'&&!UI.screen&&ts>(UI.hopAt||0)){UI.hopAt=ts+1000;applyCmd(g.human,{k:'hop'});}
@@ -5427,7 +5443,7 @@ function boot(){
   moveIn();
   cv=$('#cv');ctx=cv.getContext('2d');loadProf();applyMode();makeGlyphs();
   // offline play on the website: keep a copy of the game on the device
-  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(!CG&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
   {const c=mk(64,64),x=c.getContext('2d');x.translate(32,32);x.rotate(.8);x.drawImage(R.glyph.silo,-32,-32);R.glyph.rocket=c;R.url.rocket=c.toDataURL();}
   {const c=mk(64,64),x=c.getContext('2d');x.drawImage(R.glyph.nuke,8,8,48,48);x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.arc(32,32,29,0,7);x.stroke();R.glyph.doom=c;R.url.doom=c.toDataURL();}
   resize();addEventListener('resize',()=>{applyMode();resize();placeAmode();});
@@ -5436,13 +5452,15 @@ function boot(){
   for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
   {let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<320&&!(e.target.closest&&e.target.closest('button,input,textarea,select,a')))e.preventDefault();lastT=n;},{passive:false});}
   document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&!(e.target.closest&&e.target.closest('#cv')))e.preventDefault();},{passive:false});
-  bindInput();renderMenu();show('menu');startDemo();setTimeout(lbPush,2500);setTimeout(adminCheck,3500);setTimeout(newsCheck,4500);setTimeout(nameGuard,3000);setInterval(newsCheck,120000);setInterval(anncShow,4000);requestAnimationFrame(frame);setInterval(musicTick,215);for(const ev of['pointerdown','touchstart','mousedown','touchend','pointerup','click','keydown'])document.addEventListener(ev,auInit,{passive:true,capture:true});
+  cgBoot();bindInput();renderMenu();show('menu');startDemo();setTimeout(lbPush,2500);setTimeout(adminCheck,3500);setTimeout(newsCheck,4500);setTimeout(nameGuard,3000);setInterval(newsCheck,120000);setInterval(anncShow,4000);requestAnimationFrame(frame);setInterval(musicTick,215);for(const ev of['pointerdown','touchstart','mousedown','touchend','pointerup','click','keydown'])document.addEventListener(ev,auInit,{passive:true,capture:true});
   // try to start the music straight away; browsers only allow sound after the first touch, so if it is blocked, say so once
   try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!AU.ctx){const a=AU.ctx=new C();AU.out=a.createGain();AU.out.gain.value=.55;AU.out.connect(a.destination);AU.fx=a.createGain();AU.mus=a.createGain();AU.fx.connect(AU.out);AU.mus.connect(AU.out);applyVol();a.resume().catch(()=>{});
     setTimeout(()=>{if(false){const d=toast(t('tapSound'),'prop',0);if(d){const off=()=>{d.remove();for(const ev of['pointerdown','touchstart','keydown'])document.removeEventListener(ev,off,true);};for(const ev of['pointerdown','touchstart','keydown'])document.addEventListener(ev,off,true);}}},900);}}catch(e){}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().catch(()=>{});});
   // any tap anywhere wakes the sound (iOS only lets it start from a tap)
   for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,()=>{if(!AU.ctx||AU.ctx.state!=='running')auInit();else if(UI.prof.music!==false&&!MUS.cur)musTick();},true);setInterval(()=>{netTick();netPlay();},50);setInterval(auTick,1000);applyGfx();addEventListener('pagehide',()=>{if(NET.on)netClose();});
   statBoot();
+  // on CrazyGames a first-time player goes straight to the game, not to a list of changes
+  if(CG&&!UI.prof.seen){UI.prof.seen=LOG[0].v;saveProf();}
   if(UI.prof.seen!==LOG[0].v){renderNews(true);show('help');UI.prof.seen=LOG[0].v;saveProf();}
   {const h=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z0-9]{5}$/.test(h)){UI.joinCode=h;renderNet();show('net');}}
   // players without the full season get PayPal ready in the background a few seconds after start

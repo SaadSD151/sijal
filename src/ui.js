@@ -9,8 +9,8 @@ const $=s=>document.querySelector(s),BAR=['city','fort','port','coast','factory'
 // ── profile (per-device convenience only) ──
 function loadProf(){
   let p={};try{p=JSON.parse(localStorage.getItem('sijal.v1')||'{}')||{};}catch(e){}
-  UI.prof=Object.assign({xp:0,games:0,wins:0,ms:0,fb:{},lang:'ar',sound:true,music:true,ui:0,fac:'hawks',name:'',type:'continents',size:-1,bots:-1,diff:1,daily:{}},p);
-  UI.lang=UI.prof.lang==='en'?'en':'ar';
+  UI.prof=Object.assign({xp:0,games:0,wins:0,ms:0,fb:{},lang:CG&&!/^ar/i.test(navigator.language||'')?'en':'ar',sound:true,music:true,ui:0,fac:'hawks',name:'',type:'continents',size:-1,bots:-1,diff:1,daily:{}},p);
+  UI.lang=UI.prof.lang==='en'?'en':UI.prof.lang==='ar'?'ar':CG&&!/^ar/i.test(navigator.language||'')?'en':'ar';
   // the music scale changed: the old 20 is now 70 (saved settings are converted once so they sound the same)
   if(!UI.prof.vm3){const P=UI.prof;if(P.volM!=null)P.volM=Math.min(100,Math.round(P.volM*(P.vm2?.7:3.5)/5)*5);P.vm3=1;}
   // a name saved before the filter existed is dropped, so the player is asked for a new one
@@ -703,7 +703,7 @@ function statPing(){if(!cloudOn()||document.hidden)return;const g=G,s=UI.phase==
   fetch(LB_DB+'/stats/on/'+UI.prof.did+'.json',{method:'PUT',body:JSON.stringify({t:{'.sv':'timestamp'},s,m:UI.mob?1:0,n:cleanName(UI.prof.name||'','').slice(0,15),u:(UI.prof.fb||{}).user||'',lv:lvInfo(lifeXp(UI.prof)).lv})}).catch(()=>{});}
 // where a visit came from: a ?r= tag in the link (sijalwar.com/tt and friends set it), the app the link was opened in, or the page that sent it
 const SRC_TAG={tiktok:'tt',tt:'tt',snap:'sc',snapchat:'sc',sc:'sc',ig:'ig',instagram:'ig',yt:'yt',youtube:'yt',x:'x',twitter:'x',wa:'wa',whatsapp:'wa',dc:'dc',discord:'dc',cg:'cg',crazygames:'cg',pk:'pk',poki:'pk',fb:'fb',facebook:'fb',tg:'tg',telegram:'tg'};
-function srcNow(){let r='';try{const q=new URLSearchParams(location.search);r=(q.get('r')||q.get('utm_source')||'').toLowerCase().replace(/[^a-z]/g,'').slice(0,12);}catch(e){}
+function srcNow(){if(CG)return'cg';let r='';try{const q=new URLSearchParams(location.search);r=(q.get('r')||q.get('utm_source')||'').toLowerCase().replace(/[^a-z]/g,'').slice(0,12);}catch(e){}
   if(r)return SRC_TAG[r]||'oth';
   const ua=navigator.userAgent||'';if(/musical_ly|BytedanceWebview|TikTok|trill_/i.test(ua))return'tt';if(/Snapchat/i.test(ua))return'sc';if(/Instagram/i.test(ua))return'ig';if(/FBAN|FBAV|FB_IAB/i.test(ua))return'fb';if(/Twitter/i.test(ua))return'x';if(/WhatsApp/i.test(ua))return'wa';if(/Telegram/i.test(ua))return'tg';
   let h='';try{h=document.referrer?new URL(document.referrer).hostname:'';}catch(e){}
@@ -999,7 +999,7 @@ function admMsg(){const m=(($('#admMsgIn')||{}).value||'').trim().slice(0,140);i
 // and never in the middle of a battle (it waits for the battle to end)
 const ANNC_LOCAL={ts:'online1',local:1,until:Date.UTC(2026,11,7,21)};
 function newsLocal(){if(Date.now()<ANNC_LOCAL.until&&UI.prof.msgLocal!==ANNC_LOCAL.ts&&!UI.annc){UI.annc=Object.assign({m:t('anncOnline')},ANNC_LOCAL);anncShow();}}
-function newsCheck(){newsLocal();if(!cloudOn())return;fetch(LB_DB+'/msg.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.m||!j.ts||UI.prof.msgSeen===j.ts)return;if(UI.annc&&UI.annc.local&&!$('#annc'))UI.annc=null;if(!UI.annc){UI.annc=j;anncShow();}}).catch(()=>{});}
+function newsCheck(){if(CG)return;newsLocal();if(!cloudOn())return;fetch(LB_DB+'/msg.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.m||!j.ts||UI.prof.msgSeen===j.ts)return;if(UI.annc&&UI.annc.local&&!$('#annc'))UI.annc=null;if(!UI.annc){UI.annc=j;anncShow();}}).catch(()=>{});}
 const inBattle=()=>!!(G&&!G.o.demo&&!G.over&&(UI.phase==='play'||UI.phase==='spawn'||UI.phase==='wait'));
 function anncShow(){const j=UI.annc;if(!j||$('#annc')||inBattle())return;const d=document.createElement('div');d.id='annc';
   d.innerHTML=`<div class="anc pn"><div class="anh">📣 ${t('anncT')}</div><p>${esc(j.m).replace(/\n/g,'<br>')}</p>${j.local?`<button class="btn big ok" data-a="anncGo">🌍 ${t('anncGo')}</button><button class="btn sm" data-a="anncOk">${t('anncLater')}</button>`:`<button class="btn big ok" data-a="anncOk">${t('anncOk')}</button>`}</div>`;document.body.appendChild(d);
@@ -1453,6 +1453,7 @@ function RR(){return R;}
 function radClose(){UI.rad=null;const e=$('#radial');if(e){e.hidden=true;e.innerHTML='';}}
 function act(a){
   const g=G,p=UI.prof,[k,v,w]=a.split(':'),me=g&&g.human?g.nations[g.human]:null;auInit();
+  if(CG&&CG_BLOCK.test(k))return;
   // the tap that opened the circle (or switched its page) must not also press the button that appeared under the finger
   if(k.startsWith('rad')&&UI.rad&&performance.now()-(UI.rad.at||0)<400)return;
   switch(k){
@@ -1688,8 +1689,11 @@ function bindInput(){
 }
 
 // ── main loop ──
+// CrazyGames SDK (only in their copy): tell it when loading is done and when real play starts and stops
+function cgEv(n){try{const k=window.CrazyGames&&window.CrazyGames.SDK;if(CG&&k&&k.game&&typeof k.game[n]==='function')k.game[n]();}catch(e){}}
+function cgBoot(){if(!CG)return;document.body.classList.add('cg');try{const k=window.CrazyGames&&window.CrazyGames.SDK;if(k&&k.init)Promise.resolve(k.init()).then(()=>{cgEv('loadingStop');}).catch(()=>{});}catch(e){}}
 function frame(ts){
-  requestAnimationFrame(frame);if(NET.on&&!NET.host)netPlay();const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');{const P=UI.prof,d=sDay();if(P.pDay!==d){P.pDay=d;stat('uplay');saveProf();}}stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));{const P=UI.prof;if(!P.srcP&&P.src&&P.src!=='old'){P.srcP=1;stat('p_'+P.src);saveProf();}}}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
+  requestAnimationFrame(frame);if(NET.on&&!NET.host)netPlay();if(CG){const g0=G,pl=!!(g0&&!g0.o.demo&&g0.started&&!g0.over&&UI.phase==='play'&&!UI.screen&&!UI.paused);if(pl!==!!UI.cgPlay){UI.cgPlay=pl;cgEv(pl?'gameplayStart':'gameplayStop');}}const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');{const P=UI.prof,d=sDay();if(P.pDay!==d){P.pDay=d;stat('uplay');saveProf();}}stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));{const P=UI.prof;if(!P.srcP&&P.src&&P.src!=='old'){P.srcP=1;stat('p_'+P.src);saveProf();}}}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
   if(g.o.demo){cam.tx=g.W/2+Math.sin(ts/21000)*g.W*.16;cam.ty=g.H/2+Math.cos(ts/27000)*g.H*.12;cam.tz=fitZoom(g)*1.5;if(g.over||g.tick>7000){startDemo();return;}}
   else if(!UI.screen){const K=UI.keys,s=dt*.55/cam.z;if(K.a||K.arrowleft)cam.tx-=s;if(K.d||K.arrowright)cam.tx+=s;if(K.w||K.arrowup)cam.ty-=s;if(K.s||K.arrowdown)cam.ty+=s;}
   if(!g.started&&!g.o.mp&&!g.o.demo&&UI.phase==='spawn'&&!UI.screen&&ts>(UI.hopAt||0)){UI.hopAt=ts+1000;applyCmd(g.human,{k:'hop'});}
@@ -1729,7 +1733,7 @@ function boot(){
   moveIn();
   cv=$('#cv');ctx=cv.getContext('2d');loadProf();applyMode();makeGlyphs();
   // offline play on the website: keep a copy of the game on the device
-  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(!CG&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
   {const c=mk(64,64),x=c.getContext('2d');x.translate(32,32);x.rotate(.8);x.drawImage(R.glyph.silo,-32,-32);R.glyph.rocket=c;R.url.rocket=c.toDataURL();}
   {const c=mk(64,64),x=c.getContext('2d');x.drawImage(R.glyph.nuke,8,8,48,48);x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.arc(32,32,29,0,7);x.stroke();R.glyph.doom=c;R.url.doom=c.toDataURL();}
   resize();addEventListener('resize',()=>{applyMode();resize();placeAmode();});
@@ -1738,13 +1742,15 @@ function boot(){
   for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
   {let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<320&&!(e.target.closest&&e.target.closest('button,input,textarea,select,a')))e.preventDefault();lastT=n;},{passive:false});}
   document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&!(e.target.closest&&e.target.closest('#cv')))e.preventDefault();},{passive:false});
-  bindInput();renderMenu();show('menu');startDemo();setTimeout(lbPush,2500);setTimeout(adminCheck,3500);setTimeout(newsCheck,4500);setTimeout(nameGuard,3000);setInterval(newsCheck,120000);setInterval(anncShow,4000);requestAnimationFrame(frame);setInterval(musicTick,215);for(const ev of['pointerdown','touchstart','mousedown','touchend','pointerup','click','keydown'])document.addEventListener(ev,auInit,{passive:true,capture:true});
+  cgBoot();bindInput();renderMenu();show('menu');startDemo();setTimeout(lbPush,2500);setTimeout(adminCheck,3500);setTimeout(newsCheck,4500);setTimeout(nameGuard,3000);setInterval(newsCheck,120000);setInterval(anncShow,4000);requestAnimationFrame(frame);setInterval(musicTick,215);for(const ev of['pointerdown','touchstart','mousedown','touchend','pointerup','click','keydown'])document.addEventListener(ev,auInit,{passive:true,capture:true});
   // try to start the music straight away; browsers only allow sound after the first touch, so if it is blocked, say so once
   try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!AU.ctx){const a=AU.ctx=new C();AU.out=a.createGain();AU.out.gain.value=.55;AU.out.connect(a.destination);AU.fx=a.createGain();AU.mus=a.createGain();AU.fx.connect(AU.out);AU.mus.connect(AU.out);applyVol();a.resume().catch(()=>{});
     setTimeout(()=>{if(false){const d=toast(t('tapSound'),'prop',0);if(d){const off=()=>{d.remove();for(const ev of['pointerdown','touchstart','keydown'])document.removeEventListener(ev,off,true);};for(const ev of['pointerdown','touchstart','keydown'])document.addEventListener(ev,off,true);}}},900);}}catch(e){}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().catch(()=>{});});
   // any tap anywhere wakes the sound (iOS only lets it start from a tap)
   for(const ev of['pointerdown','touchend','keydown'])document.addEventListener(ev,()=>{if(!AU.ctx||AU.ctx.state!=='running')auInit();else if(UI.prof.music!==false&&!MUS.cur)musTick();},true);setInterval(()=>{netTick();netPlay();},50);setInterval(auTick,1000);applyGfx();addEventListener('pagehide',()=>{if(NET.on)netClose();});
   statBoot();
+  // on CrazyGames a first-time player goes straight to the game, not to a list of changes
+  if(CG&&!UI.prof.seen){UI.prof.seen=LOG[0].v;saveProf();}
   if(UI.prof.seen!==LOG[0].v){renderNews(true);show('help');UI.prof.seen=LOG[0].v;saveProf();}
   {const h=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z0-9]{5}$/.test(h)){UI.joinCode=h;renderNet();show('net');}}
   // players without the full season get PayPal ready in the background a few seconds after start

@@ -47,4 +47,12 @@ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method
     const tm=setTimeout(fall,4000);fetch(r).then(n=>{clearTimeout(tm);if(n.ok){const cp=n.clone();caches.open(C).then(c=>c.put(r,cp));}if(!done){done=true;res(n);}}).catch(()=>{clearTimeout(tm);fall().then(()=>{if(!done){done=true;res(Response.error());}});});}));
 });
 `);
-fs.writeFileSync(path.join(__dirname,'dist','site','manifest.json'),JSON.stringify({name:'سِجال حرب المدن',short_name:'سِجال',lang:'ar',dir:'rtl',start_url:'./',scope:'./',display:'standalone',orientation:'any',background_color:'#06101c',theme_color:'#0b1726',icons:[{src:'icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]}));}out('sijal-mobile.html',full('mobile'));out('sijal-pc.html',full('pc'));
+fs.writeFileSync(path.join(__dirname,'dist','site','manifest.json'),JSON.stringify({name:'سِجال حرب المدن',short_name:'سِجال',lang:'ar',dir:'rtl',start_url:'./',scope:'./',display:'standalone',orientation:'any',background_color:'#06101c',theme_color:'#0b1726',icons:[{src:'icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]}));}// CrazyGames copy: its own folder with relative paths, their SDK, English title, no service worker or install manifest; zipped for upload
+{const CGD=path.join(__dirname,'dist','crazygames');fs.rmSync(CGD,{recursive:true,force:true});fs.mkdirSync(CGD,{recursive:true});
+  const cp=(from,to)=>{fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);};
+  for(const f of fs.readdirSync(path.join(__dirname,'src','assets','music')))cp(path.join(__dirname,'src','assets','music',f),path.join(CGD,'music',f));
+  for(const f of FF)cp(path.join(FD,f),path.join(CGD,'fonts',f));for(const f of fs.readdirSync(path.join(__dirname,'src','assets','howto')))cp(path.join(__dirname,'src','assets','howto',f),path.join(CGD,'howto',f));cp(path.join(__dirname,'src','assets','icon.png'),path.join(CGD,'icon.png'));
+  const html=full().replace(FONTS,'<link rel="stylesheet" href="fonts/fonts.css">').replace(TITLE,'<title>Sijal: War of Cities</title>').replace('<script>\n','<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n<script>\nwindow.SIJAL_HOST=\'cg\';\n');
+  fs.writeFileSync(path.join(CGD,'index.html'),html);
+  try{require('child_process').execSync('cd "'+CGD+'" && rm -f ../sijal-crazygames.zip && zip -qr ../sijal-crazygames.zip .');console.log('crazygames/ + sijal-crazygames.zip');}catch(e){console.log('crazygames/ (zip tool missing)');}}
+out('sijal-mobile.html',full('mobile'));out('sijal-pc.html',full('pc'));

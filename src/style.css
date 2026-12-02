@@ -1018,3 +1018,8 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 #nameWarn .warnc{width:min(460px,100%);padding:18px 20px;border-radius:18px;border:2px solid rgba(255,122,106,.7);box-shadow:0 0 30px rgba(255,122,106,.3);text-align:center}#nameWarn .anh{font-size:20px;font-weight:800;color:#ff9a8a;margin-bottom:8px}#nameWarn p{margin:0 0 14px;font-size:16px;line-height:1.7;color:#eef3f8}#nameWarn p b{color:#ffb3a8}
 
 .sttab{overflow-x:auto;margin:6px 0}.sttab table{width:100%;border-collapse:collapse;font-size:12px}.sttab th,.sttab td{padding:5px 6px;text-align:start;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}.sttab th{color:#aebdcc;font-weight:600}.sttab small{color:#8fa3b8}.stnote{font-size:11px;color:#aebdcc;margin:4px 0 8px}
+
+/* CrazyGames copy: no accounts, store, purchases, install guide or links out */
+body.cg .bnav,body.cg [data-a="store"],body.cg [data-a="account"],body.cg [data-a^="acc"],body.cg [data-a^="acHint"],body.cg #acchint,body.cg [data-a="install"],body.cg [data-a^="ins"],body.cg [data-a="sh"],body.cg [data-a^="sh:"],body.cg [data-a^="shB"],body.cg [data-a="skins"],body.cg [data-a^="gem"],body.cg [data-a="pass"],body.cg [data-a="bpBuy"],body.cg [data-a^="sup"],body.cg [data-a="donPay"],body.cg [data-a="social"],body.cg [data-a="copyLink"],body.cg [data-a="mailLink"],body.cg [data-a="admin"],body.cg [data-a="suggest"]{display:none!important}
+/* the CrazyGames SDK's own styles make the page a grid outside their site: keep the game full size */
+body.cg{display:block!important}body.cg .made.beta{display:none!important}body.cg #app{width:100%!important}

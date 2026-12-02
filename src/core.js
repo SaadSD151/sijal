@@ -1,4 +1,7 @@
 // ── SIJAL · core: constants, utilities, shared data ──
+// the copy published on CrazyGames (window.SIJAL_HOST='cg'): online games still use sijalwar.com's servers, and there are no accounts, purchases or links out
+const HOST=(typeof window!=='undefined'&&window.SIJAL_HOST)||'',CG=HOST==='cg',API=CG?'https://sijalwar.com':'';
+const CG_BLOCK=/^(store|account|acc[A-Z][A-Za-z]*|acHint[A-Za-z]*|install|insTab|insNow|sh|sh[A-Z][A-Za-z]*|skins|gemSel|pass|bpBuy|supPay|donPay|supOpen|supMenu|supSend|social|copyLink|mailLink|moveGo|admin|suggest|sgSend)$/;
 const TPS=10,SEASON_LEN=450;
 // terrain ids: 0 deep, 1 shallow, 2 plains, 3 forest, 4 desert, 5 hills, 6 mountain, 7 snow
 const T_DELAY=[0,0,1.5,1.8,1.8,1.9,4.6,2.3],T_COST=[0,0,11,14,13,15,40,17],T_DEF=[0,0,1,1.15,.9,1.2,2,1.15],T_VAL=[0,0,1,.8,.5,.6,.25,.35];
@@ -96,4 +99,6 @@ const TRIBE={
  ar:[['قبيلة','بنو','آل','عشيرة','فرسان','أهل'],['الصقر','الذئب','الأسد','النمر','الفهد','النسر','الحصان','الجمل','الغزال','الثعلب'],['الأحمر','الأسود','الأبيض','الذهبي','الرمادي','الشمالي','الجنوبي','الشرقي','الغربي','العالي']],
  en:[['Tribe','Clan','House','Band','Riders','Folk'],['Falcon','Wolf','Lion','Tiger','Cheetah','Eagle','Horse','Camel','Gazelle','Fox'],['Red','Black','White','Golden','Grey','Northern','Southern','Eastern','Western','High']]};
 const tribeName=(i,lang)=>{const T=TRIBE[lang]||TRIBE.ar,a=T[0][(i/100)|0],b=T[1][((i/10)|0)%10],c=T[2][i%10];return lang==='en'?a+' of the '+c+' '+b:a+' '+b+' '+c;};
-const cityName=(idx,lang)=>{const c=CITY[lang]||CITY.ar;return c[0][(idx/18)|0]+' '+c[1][idx%18];};
+// the CrazyGames copy in English: town names from everywhere instead of Arabic ones written in English letters
+const CITY_W=[['North','Stone','Red','Silver','Iron','Oak','Ash','Black','White','Raven','Wolf','Gold','Frost','Sun','Storm','Green'],['port','field','ford','haven','wood','gate','hill','burg','mere','fall','crest','vale','stead','bridge','keep','moor','shore','watch']];
+const cityName=(idx,lang)=>{if(CG&&lang==='en')return CITY_W[0][(idx/18)|0]+CITY_W[1][idx%18];const c=CITY[lang]||CITY.ar;return c[0][(idx/18)|0]+' '+c[1][idx%18];};
