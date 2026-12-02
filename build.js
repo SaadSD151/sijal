@@ -50,9 +50,13 @@ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method
 fs.writeFileSync(path.join(__dirname,'dist','site','manifest.json'),JSON.stringify({name:'سِجال حرب المدن',short_name:'سِجال',lang:'ar',dir:'rtl',start_url:'./',scope:'./',display:'standalone',orientation:'any',background_color:'#06101c',theme_color:'#0b1726',icons:[{src:'icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]}));}// CrazyGames copy: its own folder with relative paths, their SDK, English title, no service worker or install manifest; zipped for upload
 {const CGD=path.join(__dirname,'dist','crazygames');fs.rmSync(CGD,{recursive:true,force:true});fs.mkdirSync(CGD,{recursive:true});
   const cp=(from,to)=>{fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);};
-  for(const f of fs.readdirSync(path.join(__dirname,'src','assets','music')))cp(path.join(__dirname,'src','assets','music',f),path.join(CGD,'music',f));
-  for(const f of FF)cp(path.join(FD,f),path.join(CGD,'fonts',f));for(const f of fs.readdirSync(path.join(__dirname,'src','assets','howto')))cp(path.join(__dirname,'src','assets','howto',f),path.join(CGD,'howto',f));cp(path.join(__dirname,'src','assets','icon.png'),path.join(CGD,'icon.png'));
-  const html=full().replace(FONTS,'<link rel="stylesheet" href="fonts/fonts.css">').replace(TITLE,'<title>Sijal: War of Cities</title>').replace('<script>\n','<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n<script>\nwindow.SIJAL_HOST=\'cg\';\n');
+  cp(path.join(__dirname,'src','assets','icon.png'),path.join(CGD,'icon.png'));
+  // everything inside the page: music and how-to pictures as data, fonts inlined into the stylesheet
+  const b64=f=>fs.readFileSync(f).toString('base64'),AS={};
+  for(const f of fs.readdirSync(path.join(__dirname,'src','assets','music')))AS['music/'+f]='data:audio/mpeg;base64,'+b64(path.join(__dirname,'src','assets','music',f));
+  for(const f of fs.readdirSync(path.join(__dirname,'src','assets','howto')))AS['howto/'+f]='data:image/jpeg;base64,'+b64(path.join(__dirname,'src','assets','howto',f));
+  const fcss=fs.readFileSync(path.join(FD,'fonts.css'),'utf8').replace(/url\(['"]?([^'")]+\.woff2)['"]?\)/g,(m,f)=>"url(data:font/woff2;base64,"+b64(path.join(FD,f))+")");
+  const html0=full().replace(FONTS,'<style>'+fcss+'</style>').replace(TITLE,'<title>Sijal: War of Cities</title>').replace('<script>\n','<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n<script>\nwindow.SIJAL_HOST=\'cg\';window.SIJAL_ASSETS='+JSON.stringify(AS)+';\n');const html=html0;
   fs.writeFileSync(path.join(CGD,'index.html'),html);
   try{require('child_process').execSync('cd "'+CGD+'" && rm -f ../sijal-crazygames.zip && zip -qr ../sijal-crazygames.zip .');console.log('crazygames/ + sijal-crazygames.zip');}catch(e){console.log('crazygames/ (zip tool missing)');}}
 out('sijal-mobile.html',full('mobile'));out('sijal-pc.html',full('pc'));

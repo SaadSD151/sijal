@@ -94,11 +94,12 @@ function peaceTrack(){const p=UI.prof,T=performance.now();
   for(const k of PEACE)musLoad(k);return UI.peaceK;}
 // every new war (coming from peace) gets a new war theme, never the one played last time; a war past ~80 s moves on to another theme
 function warTrack(g){const T=performance.now();if(!UI.warOn||!UI.warK||T-UI.warAt>80000){UI.warOn=true;UI.warAt=T;const p=UI.prof,L=WARS.filter(k=>k!==p.lastWar);UI.warK=L[(Math.random()*L.length)|0];p.lastWar=UI.warK;saveProf();for(const k of WARS)musLoad(k);}return UI.warK;}
-function musLoad(k){if(MUS.buf[k]||MUS.loading[k]||MUS.fail>=3||!/^https?:/.test(location.protocol)||!AU.ctx)return;MUS.loading[k]=1;
-  fetch('music/'+k+'.mp3'+(MUSV[k]?'?v='+MUSV[k]:'')).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(a=>AU.ctx.decodeAudioData(a)).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;MUS.fail=(MUS.fail|0)+1;musTick();});}
+function musLoad(k){if(MUS.buf[k]||MUS.loading[k]||MUS.fail>=3||(!/^https?:/.test(location.protocol)&&!(window.SIJAL_ASSETS&&window.SIJAL_ASSETS['music/'+k+'.mp3']))||!AU.ctx)return;MUS.loading[k]=1;
+  (musUrl(k).startsWith('data:')?Promise.resolve().then(()=>{const b=atob(musUrl(k).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer;}):fetch(musUrl(k)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})).then(a=>AU.ctx.decodeAudioData(a)).then(b=>{MUS.buf[k]=b;musTick();}).catch(()=>{MUS.loading[k]=0;MUS.fail=(MUS.fail|0)+1;musTick();});}
+function musUrl(k){const u=ASSET('music/'+k+'.mp3');return u.startsWith('data:')?u:u+(MUSV[k]?'?v='+MUSV[k]:'');}
 // when a host page does not let the game download its music files (seen inside some game portals), play them with the browser's own audio player instead
 function musEl(k){const el=MUS.el||(MUS.el=new Audio());if(!k){if(MUS.elK){el.pause();MUS.elK=null;}return;}let v=.5;try{v=Math.max(0,Math.min(1,AU.mus.gain.value*AU.out.gain.value*1.6));}catch(e){}el.volume=v;
-  if(MUS.elK!==k){MUS.elK=k;el.src='music/'+k+'.mp3'+(MUSV[k]?'?v='+MUSV[k]:'');el.loop=true;el.play().catch(()=>{MUS.elK=null;});}}
+  if(MUS.elK!==k){MUS.elK=k;el.src=musUrl(k);el.loop=true;el.play().catch(()=>{MUS.elK=null;});}}
 function musWant(){const g=G;if(g&&!g.o.demo&&UI.phase==='play'&&!g.over){for(const k of WARS)musLoad(k);const me=g.nations[g.human];if(me&&me.alive&&g.nations.some(n=>n&&n.alive&&!n.minor&&n.id!==me.id&&atWar(g,me.id,n.id)))return warTrack(g);}UI.warOn=false;return peaceTrack();}
 function musTick(){if(!AU.ctx||AU.ctx.state!=='running')return;if(MUS.cur&&MUS.cur.ctx!==AU.ctx)MUS.cur=null;const k=UI.prof.music===false||document.hidden?null:musWant();if(k)musLoad(k);
   if(MUS.fail>=2&&!Object.keys(MUS.buf).length){musEl(k);return;}musEl(null);
@@ -238,7 +239,7 @@ function renderInstall(){const tab=UI.insTab||(/iphone|ipad|ipod/i.test(navigato
 function renderHelp(){
   const web=/^https?:/.test(location.protocol);
   $('#help').innerHTML=`<h2>${t('how')}</h2><button class="btn big ok tutgo" data-a="tutStart">🎓 ${t('tutBtn')}</button><button class="btn tutgo" data-a="install">📲 ${t('insT')}</button><div class="hwq"><h3>⚡ ${t('hwQuick')}</h3><ol>${t('hwQ').map(x=>`<li>${x}</li>`).join('')}</ol></div>
-  <h3 class="hwh">📖 ${t('hwFull')}</h3><div class="hwd">${t('hwD').map((d,i)=>`<details${i===0?' open':''}><summary><span>${d[0]}</span></summary><div>${d[1]&&web?`<img loading="lazy" src="howto/${d[1]}.jpg" alt="">`:''}${d[2].map(x=>`<p>${x}</p>`).join('')}</div></details>`).join('')}</div>
+  <h3 class="hwh">📖 ${t('hwFull')}</h3><div class="hwd">${t('hwD').map((d,i)=>`<details${i===0?' open':''}><summary><span>${d[0]}</span></summary><div>${d[1]&&web?`<img loading="lazy" src="${ASSET('howto/'+d[1]+'.jpg')}" alt="">`:''}${d[2].map(x=>`<p>${x}</p>`).join('')}</div></details>`).join('')}</div>
   <p class="keys">${t('keys')}</p><div class="row"><button class="btn big" data-a="helpBack">${t('back')}</button></div>`;
 }
 const dayKey=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();};
