@@ -743,13 +743,16 @@ function statsStep(g){
 function pocketPass(g){g.pkS=0;while(pocketStep(g));}
 // (one slice of the map's starting points per call; returns true while there is more of the sweep to do)
 function pocketStep(g){
-  const W=g.W,N=g.N,own=g.owner,ter=g.M.ter,lab=g.lab,q=g.q,now=g.tick;if(!g.pkS){g.pkS=0;lab.fill(0);}const s0=g.pkS,s1=Math.min(N,s0+Math.ceil(N/SWEEP));g.pkS=s1>=N?0:s1;
+  const W=g.W,N=g.N,own=g.owner,ter=g.M.ter,lab=g.lab,q=g.q,now=g.tick;if(!g.pkS){g.pkS=0;lab.fill(0);g.pkId=0;}const s0=g.pkS,s1=Math.min(N,s0+Math.ceil(N/SWEEP));g.pkS=s1>=N?0:s1;
+  // the sweep is spread over several ticks while battles go on: each search marks its tiles with its own number, and a region that
+  // reaches a tile already marked by an earlier search (that tile has changed hands since, or belongs to a region already judged)
+  // is not judged now, so a piece of a realm is never mistaken for a small surrounded pocket and handed to its neighbour
   for(let s=s0;s<s1;s++){
-    if(lab[s]||ter[s]<2)continue;const o=own[s];let qh=0,qt=0,nbo=-1,water=false,bad=false,hasS=false,edge=false;q[qt++]=s;lab[s]=1;
+    if(lab[s]||ter[s]<2)continue;const o=own[s],id=++g.pkId;let qh=0,qt=0,nbo=-1,water=false,bad=false,hasS=false,edge=false;q[qt++]=s;lab[s]=id;
     while(qh<qt){const c=q[qh++],x=c%W;if(g.fall[c]>now)bad=true;if(g.structAt[c])hasS=true;
       for(let d=0;d<4;d++){let j;if(d===0){if(x===0){edge=true;continue;}j=c-1;}else if(d===1){if(x===W-1){edge=true;continue;}j=c+1;}else if(d===2){if(c<W){edge=true;continue;}j=c-W;}else{if(c>=N-W){edge=true;continue;}j=c+W;}
         if(ter[j]<2){water=true;continue;}const p=own[j];
-        if(p===o){if(!lab[j]){lab[j]=1;q[qt++]=j;}}else if(nbo===-1)nbo=p;else if(nbo!==p)nbo=-2;}}
+        if(p===o){if(!lab[j]){lab[j]=id;q[qt++]=j;}else if(lab[j]!==id)bad=true;}else if(nbo===-1)nbo=p;else if(nbo!==p)nbo=-2;}}
     if(bad||nbo<=0)continue;const K=g.nations[nbo];if(!K.alive)continue;const open=water||edge;
     // no man's land wholly ringed by one realm (not touching sea or the map edge) joins it whatever its size; open pockets only when tiny
     if(o===0){if(open?(qt>45||(hasS&&qt>25)):qt>4000)continue;}
