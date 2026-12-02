@@ -1076,7 +1076,7 @@ body.cg{display:block!important}body.cg .made.beta{display:none!important}body.c
 </div>
 <script>
 window.SIJAL_MODE='pc';(function(){"use strict";
-const BUILD_ID='34a3086dde';
+const BUILD_ID='7b70ebc56f';
 // ── SIJAL · core: constants, utilities, shared data ──
 // the copy published on CrazyGames (window.SIJAL_HOST='cg'): online games still use sijalwar.com's servers, and there are no accounts, purchases or links out
 const HOST=(typeof window!=='undefined'&&window.SIJAL_HOST)||'',CG=HOST==='cg',API=CG?'https://sijalwar.com':'';
@@ -3694,8 +3694,8 @@ const $=s=>document.querySelector(s),BAR=['city','fort','port','coast','factory'
 // ── profile (per-device convenience only) ──
 function loadProf(){
   let p={};try{p=JSON.parse(localStorage.getItem('sijal.v1')||'{}')||{};}catch(e){}
-  UI.prof=Object.assign({xp:0,games:0,wins:0,ms:0,fb:{},lang:CG&&!/^ar/i.test(navigator.language||'')?'en':'ar',sound:true,music:true,ui:0,fac:'hawks',name:'',type:'continents',size:-1,bots:-1,diff:1,daily:{}},p);
-  UI.lang=UI.prof.lang==='en'?'en':UI.prof.lang==='ar'?'ar':CG&&!/^ar/i.test(navigator.language||'')?'en':'ar';
+  UI.prof=Object.assign({xp:0,games:0,wins:0,ms:0,fb:{},lang:CG?'en':'ar',sound:true,music:true,ui:0,fac:'hawks',name:'',type:'continents',size:-1,bots:-1,diff:1,daily:{}},p);
+  UI.lang=UI.prof.lang==='en'?'en':UI.prof.lang==='ar'?'ar':CG?'en':'ar';
   // the music scale changed: the old 20 is now 70 (saved settings are converted once so they sound the same)
   if(!UI.prof.vm3){const P=UI.prof;if(P.volM!=null)P.volM=Math.min(100,Math.round(P.volM*(P.vm2?.7:3.5)/5)*5);P.vm3=1;}
   // a name saved before the filter existed is dropped, so the player is asked for a new one
@@ -3837,7 +3837,7 @@ function renderMenu(){bwLoad();setTimeout(pollSend,1500);
     <div class="mtiles">${tile('online','🌐',t('online'),t('h_onl'))}${tile('daily','🏆',t('chHub'),t('chTile',chDoneCount())+(dStreakNow(p)?' · 🔥'+dStreakNow(p):''),chDoneCount()>=6?'dn':'')}${tile('custom','🛠️',t('custom'),t('h_cus'))}</div>
     <div class="lnk"><button data-a="board">🏆 ${t('lb')}</button><button data-a="suggest">💬 ${t('d_sug')}</button><button class="ls" data-a="supMenu">💜 ${t('d_sup')}</button><button data-a="social">📱 ${t('d_follow')}</button><button data-a="tutStart">🎓 ${t('tutBtn')}</button>${isStandalone()?'':`<button data-a="install">📲 ${t('insBtn')}</button>`}<button data-a="hist">📜 ${t('hiT')}</button></div>
   </div>
-  <div class="mf"><span class="made">${t('made')}</span><span class="made beta">${t('beta')}</span><span class="legal"><button data-a="legal:terms">${t('lgTerms')}</button>·<button data-a="legal:privacy">${t('lgPriv')}</button>·<span>© 2026 سِجال</span></span></div>${mtabs('menu')}`;
+  <div class="mf"><span class="made">${t('made')}</span><span class="made beta">${t('beta')}</span><span class="legal"><button data-a="legal:terms">${t('lgTerms')}</button>·<button data-a="legal:privacy">${t('lgPriv')}</button>·<span>© 2026 ${UI.lang==='ar'?'سِجال':'Sijal'}</span></span></div>${mtabs('menu')}`;
 }
 // small preview of each world shape, generated once from a fixed seed
 const THUMB={};
@@ -4956,7 +4956,7 @@ function renderArmy(){const g=G,me=g.nations[g.human],p=$('#armyP');if(!p||p.hid
   if(fx){const e=p.querySelector('.apc.upd .apn em');if(e){const to=e.dataset.to,m=/^(\+?)(\d+)(%?)$/.exec(to);if(m){const end=+m[2],st=performance.now();const step=()=>{const k=Math.min(1,(performance.now()-st)/650),v=Math.round(end*(.6+.4*k));e.textContent=m[1]+v+m[3];if(k<1)requestAnimationFrame(step);};step();}}}}
 // ── ages: what the next age gives you, shown before you pay and again once you're in ──
 function eraInfo(E){const it=[];for(const k in ST)if(ST[k].era===E)it.push({ic:k,n:t('s_'+k),d:t('d_'+k)});for(const k in MSL)if(MSL[k].era===E)it.push({ic:k,n:t('s_'+k),d:t('d_'+k)});
-  {const ks=ARMY.filter(A=>A.era.includes(E)).map(A=>A.k);if(ks.length)it.push({ic:'army',k:'sol',n:t('era_armyT'),d:ks.map(k=>t('ar_'+k)).join('، ')});}
+  {const ks=ARMY.filter(A=>A.era.includes(E)).map(A=>A.k);if(ks.length)it.push({ic:'army',k:'sol',n:t('era_armyT'),d:ks.map(k=>t('ar_'+k)).join(UI.lang==='ar'?'، ':', ')});}
   if(E===3)it.push({ic:'up',n:t('era_up4'),d:t('era_upD')});if(E===4)it.push({ic:'up',n:t('era_up5'),d:t('era_upD')});
   return{bon:[t('era_atk',8*(E-1)),t('era_army',10*(E-1)),t('era_trade',25*(E-1))],it};}
 function eraCard(E,mode){const g=G,me=g.nations[g.human];if(!me)return;closeCard();let p=$('#eraP');if(!p){p=document.createElement('div');p.id='eraP';$('#hud').appendChild(p);}p.hidden=false;
@@ -5146,7 +5146,7 @@ function act(a){
     case'online':renderNet();show('net');break;case'joinR':netJoin(v);break;case'rematch':netRematch();break;case'lobbyBack':renderLobby();show('net');break;case'pub':p.pub=v==='1';if(NET.on&&NET.host){NET.pub=p.pub;if(NET.pub)regSend();else regUnreg();}renderSetup();break;case'hostRoom':netHost();break;case'join':netJoin(($('#inCode')||{}).value);break;case'netStart':hostStart();break;case'leave':netClose();renderMenu();show('menu');break;case'daily':renderChallenges();show('help');break;case'dailyGo':if(p.dailyDone===dayKey()){renderDaily();break;}startMatch({daily:true});break;
     case'custom':UI.setupMode='solo';renderSetup();show('setup');break;case'hostSetup':UI.setupMode='host';renderSetup();show('setup');break;case'menu':renderMenu();show('menu');setTimeout(accHint,900);setTimeout(tutAsk,700);break;case'toMenu':toMenu();break;
     case'how':UI.helpBack=UI.screen;renderHelp();show('help');break;case'helpBack':show(UI.helpBack==='pause'?'pause':'menu');break;
-    case'lang':p.lang=UI.lang=v||(UI.lang==='ar'?'en':'ar');applyMode();if(G&&!G.o.demo)buildHud();renderSettings();break;
+    case'lang':p.lang=UI.lang=v||(UI.lang==='ar'?'en':'ar');{let tip=false;for(const d of document.querySelectorAll('.ts')){if(d.querySelector('[data-a="tutStart"]'))tip=true;d.remove();}if(tip){p.tutAsk=0;setTimeout(tutAsk,300);}}applyMode();if(G&&!G.o.demo)buildHud();renderSettings();break;
     case'snd':p.sound=!p.sound;applyVol();UI.screen==='pause'?renderPause():renderMenu();break;case'mus':p.music=!p.music;applyVol();UI.screen==='pause'?renderPause():renderMenu();break;
     case'ifc':p.ui=v==null?(p.ui+1)%3:+v;applyMode();resize();renderSettings();break;
     case'fac':p.fac=v;renderFac();break;case'accTab':UI.accTab=v;renderAccount();break;case'account':UI.accTab=null;UI.accMsg='';UI.nameDraft=null;renderAccount();show('help');break;case'accReg':accRegister();break;case'accIn':accLogin();break;case'accOut':accLogout();break;case'board':openLB();break;case'lbS':UI.lbSort=v;openLB();break;case'suggest':renderSuggest();show('help');break;case'sgSend':sendSuggest();break;case'ranks':renderRanks();show('help');break;case'settings':UI.setBack=UI.screen;renderSettings();show('help');break;case'setBack':if(UI.setBack==='pause'){renderPause();show('pause');}else{renderMenu();show('menu');}break;case'news':renderNews();show('help');break;

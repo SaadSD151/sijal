@@ -255,6 +255,7 @@ const AR_PLACE = ['نجد', 'الشمال', 'الجنوب', 'الصحراء', '�
 const EN_ADJ = ['Dark', 'Silent', 'Red', 'Black', 'Iron', 'Wild', 'Mad', 'Lone', 'Crazy', 'Royal', 'Desert', 'Night', 'Storm', 'Ghost', 'Shadow', 'Golden', 'Frozen', 'Savage', 'Swift', 'Grim', 'Lucky', 'Toxic', 'Hidden', 'Brave'];
 const EN_NOUN = ['Wolf', 'Falcon', 'Hawk', 'Tiger', 'Viper', 'King', 'Knight', 'Sniper', 'Hunter', 'Rider', 'Lion', 'Eagle', 'Fox', 'Blade', 'Titan', 'Raven', 'Cobra', 'Phantom', 'Warrior', 'Sultan', 'Nomad', 'Ranger', 'Reaper', 'Dragon', 'Scorpion', 'Jaguar', 'Spartan', 'Legend', 'Storm', 'Ace'];
 // the CrazyGames copy of the game has its own rooms (its version ends in 'cg'): players from everywhere, so names from everywhere, a few Arabic
+const AR_LATIN = ['Fahad', 'Sultan', 'Nawaf', 'Turki', 'Khalid', 'Badr', 'Mishal', 'Nasser', 'Faisal', 'Saud', 'Majid', 'Rakan', 'Abdullah', 'Saad', 'Ziyad', 'Hamad', 'Yazeed', 'Rayan', 'AbuFahad', 'Thamer', 'Naif', 'Bandar', 'Hazza', 'Sami'];
 const W_NAMES = ['Lucas', 'Mateo', 'Leo', 'Noah', 'Liam', 'Emma', 'Mia', 'Sofia', 'Yuki', 'Hiro', 'Kenji', 'Chen', 'Wei', 'Minho', 'Ivan', 'Dmitri', 'Oleg', 'Pierre', 'Luca', 'Marco', 'Diego', 'Carlos', 'Pablo', 'Jonas', 'Finn', 'Erik', 'Lars', 'Raj', 'Arjun', 'Priya', 'Ali', 'Omar', 'Ahmed', 'Yusuf', 'Emre', 'Mehmet', 'Kofi', 'Tunde', 'Jamal', 'Malik', 'Zara', 'Lena', 'Anna', 'Nina', 'Max', 'Ben', 'Sam', 'Alex', 'Jack', 'Tom', 'Hugo', 'Felix', 'Oscar', 'Ana', 'Ines', 'Joao', 'Thiago', 'Rafael', 'Kai', 'Aiko', 'Sven', 'Mikael', 'Tariq', 'Bilal', 'Nikos', 'Stefan', 'Milan', 'Pavel', 'Jan', 'Tomas'];
 function fakeNameW(r) {
   const pick = a => a[Math.floor(r() * a.length)], num = () => { const D = '0123690', n = 1 + Math.floor(r() * 3); let o = String('12369'[Math.floor(r() * 5)]); for (let i = 1; i < n; i++) o += D[Math.floor(r() * D.length)]; return o; }, k = r();
@@ -262,7 +263,8 @@ function fakeNameW(r) {
   if (k < .64) { const a = pick(EN_ADJ), n = pick(EN_NOUN), st = r(); return st < .4 ? a + n : st < .7 ? a + '_' + n : (a + n).toLowerCase() + num(); }
   if (k < .78) return pick(EN_NOUN) + (r() < .5 ? '_' : '') + num();
   if (k < .88) return (r() < .5 ? 'xX' : r() < .5 ? 'The' : 'Pro') + pick(EN_NOUN) + (r() < .5 ? '' : num());
-  return r() < .6 ? pick(AR_NAMES) + (r() < .3 ? '_' + num() : '') : pick(AR_BEAST) + ' ' + pick(AR_PLACE);
+  // Arabic names in Latin letters, so the English game shows no Arabic script
+  const n = pick(AR_LATIN); return r() < .4 ? n + '_' + num() : n;
 }
 function fakeName(r) {
   // numbers only from digits that are not read as letters (4 5 7 8 can spell rude words), so a name never trips the filter
