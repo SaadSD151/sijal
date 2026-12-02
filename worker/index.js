@@ -185,6 +185,8 @@ async function route(req, env) {
     const u = new URL(req.url);
     // one address for search engines: www and plain http go to https://sijalwar.com
     if ((u.hostname === 'www.sijalwar.com' || u.protocol === 'http:') && !u.hostname.endsWith('.workers.dev') && u.hostname !== 'localhost') return Response.redirect('https://sijalwar.com' + u.pathname + u.search, 301);
+    // short links for each place the game is shared, so the owner's stats can tell them apart: sijalwar.com/tt -> /?r=tt
+    { const m = /^\/(tt|sc|ig|yt|x|wa|tg|dc|fb|cg|pk)\/?$/.exec(u.pathname); if (m) return Response.redirect('https://sijalwar.com/?r=' + m[1], 302); }
     if (u.pathname === '/api/pay-config') return json({ clientId: env.PAYPAL_CLIENT_ID || '', env: env.PAYPAL_ENV || 'sandbox', price: PRICE });
     if (u.pathname === '/api/order' && req.method === 'POST') {
       if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET) return json({ ok: false, why: 'setup' }, 503);

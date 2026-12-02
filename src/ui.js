@@ -701,8 +701,20 @@ function statFlush(keep){if(!cloudOn())return;const q=SQ.q;if(SQ.ms>=1000){q.ms=
   fetch(LB_DB+'/stats.json',{method:'PATCH',body:JSON.stringify(b),keepalive:!!keep}).catch(()=>{});}
 function statPing(){if(!cloudOn()||document.hidden)return;const g=G,s=UI.phase==='play'&&g&&!g.o.demo&&!g.over?(NET.on?'o':'g'):'m';
   fetch(LB_DB+'/stats/on/'+UI.prof.did+'.json',{method:'PUT',body:JSON.stringify({t:{'.sv':'timestamp'},s,m:UI.mob?1:0,n:cleanName(UI.prof.name||'','').slice(0,15),u:(UI.prof.fb||{}).user||'',lv:lvInfo(lifeXp(UI.prof)).lv})}).catch(()=>{});}
-function statBoot(){const p=UI.prof;if(!p.did){p.did=(Math.random().toString(36).slice(2)+'0000000000').slice(0,10);if(!p.seen)stat('new');}
-  stat('visits');stat('h'+String(sHour()).padStart(2,'0'));const d=sDay();if(p.sDay!==d){p.sDay=d;stat('uniq');stat(UI.mob?'u_m':'u_p');}saveProf();
+// where a visit came from: a ?r= tag in the link (sijalwar.com/tt and friends set it), the app the link was opened in, or the page that sent it
+const SRC_TAG={tiktok:'tt',tt:'tt',snap:'sc',snapchat:'sc',sc:'sc',ig:'ig',instagram:'ig',yt:'yt',youtube:'yt',x:'x',twitter:'x',wa:'wa',whatsapp:'wa',dc:'dc',discord:'dc',cg:'cg',crazygames:'cg',pk:'pk',poki:'pk',fb:'fb',facebook:'fb',tg:'tg',telegram:'tg'};
+function srcNow(){let r='';try{const q=new URLSearchParams(location.search);r=(q.get('r')||q.get('utm_source')||'').toLowerCase().replace(/[^a-z]/g,'').slice(0,12);}catch(e){}
+  if(r)return SRC_TAG[r]||'oth';
+  const ua=navigator.userAgent||'';if(/musical_ly|BytedanceWebview|TikTok|trill_/i.test(ua))return'tt';if(/Snapchat/i.test(ua))return'sc';if(/Instagram/i.test(ua))return'ig';if(/FBAN|FBAV|FB_IAB/i.test(ua))return'fb';if(/Twitter/i.test(ua))return'x';if(/WhatsApp/i.test(ua))return'wa';if(/Telegram/i.test(ua))return'tg';
+  let h='';try{h=document.referrer?new URL(document.referrer).hostname:'';}catch(e){}
+  if(h&&h!==location.hostname){if(/tiktok/.test(h))return'tt';if(/snapchat/.test(h))return'sc';if(/instagram/.test(h))return'ig';if(/youtube|youtu\.be/.test(h))return'yt';if(/(^|\.)t\.co$|twitter|(^|\.)x\.com$/.test(h))return'x';if(/whatsapp/.test(h))return'wa';
+    if(/discord/.test(h))return'dc';if(/facebook|(^|\.)fb\./.test(h))return'fb';if(/t\.me|telegram/.test(h))return'tg';if(/google\./.test(h))return'gg';if(/bing|yahoo|duckduckgo|yandex/.test(h))return'se';if(/crazygames/.test(h))return'cg';if(/poki/.test(h))return'pk';return'web';}
+  try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return'app';}catch(e){}
+  return'dr';}
+function statBoot(){const p=UI.prof,isNew=!p.did,sc=srcNow();if(!p.did){p.did=(Math.random().toString(36).slice(2)+'0000000000').slice(0,10);if(!p.seen)stat('new');}
+  // the source that first brought this device (players from before this was added count as 'old')
+  if(!p.src){p.src=isNew?sc:'old';p.srcDay=sDay();if(isNew)stat('n_'+sc);}
+  stat('visits');stat('h'+String(sHour()).padStart(2,'0'));const d=sDay();if(p.sDay!==d){p.sDay=d;stat('uniq');stat(UI.mob?'u_m':'u_p');stat('v_'+sc);if(p.srcDay&&p.srcDay!==d&&p.src!=='old')stat('r_'+p.src);}saveProf();
   setTimeout(statFlush,4000);setInterval(statFlush,30000);setTimeout(statPing,5000);setInterval(statPing,60000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)statFlush(true);else statPing();});}
 function adminCheck(){
@@ -742,6 +754,10 @@ function statsHtml(){const S=UI.admSt;
   ${O.list&&O.list.length?`<div class="stlive">${O.list.sort((a,b)=>(a.s==='m')-(b.s==='m')).map(x=>`<div><i class="s-${x.s}"></i><b>${t('stNm')}: ${x.n?esc(cleanName(x.n)):'—'}</b><span class="stu">${t('stUs')}: ${x.u?'🔐 <bdi>'+esc(x.u)+'</bdi>':'👤 '+t('stGuest')}</span><small>${x.lv?t('lvS',x.lv)+' · ':''}${t('stWhere_'+x.s)} · ${x.m?'📱':'💻'}</small></div>`).join('')}</div>`:''}
   <div class="stsum">📝 ${t('stSum',n(D.uniq),n(D.new),n(D.games),D.games?((D.ms|0)/(D.games|0)/60).toFixed(1):'0',n(D.signup))}</div>
   <h4>${t('stFun')}</h4><div class="stfun">${[[t('stF1'),D.uniq|0],[t('stF2'),D.uplay!=null?D.uplay|0:Math.min(D.uniq|0,D.games|0)],[t('stF3'),D.wins|0],[t('stF4'),D.signup|0]].map(([l,v],i,A)=>`<div><span>${l}</span><i><u style="width:${A[0][1]?Math.max(2,Math.round(v/A[0][1]*100)):0}%"></u></i><b>${n(v)}</b></div>`).join('')}</div>
+  <h4>${t('stSrc')}</h4>${(()=>{const NM={tt:'🎵 تيك توك',sc:'👻 سناب',ig:'📸 انستقرام',yt:'▶️ يوتيوب',x:'𝕏 إكس',wa:'💬 واتساب',tg:'✈️ تيليقرام',dc:'🎮 ديسكورد',fb:'📘 فيسبوك',gg:'🔎 قوقل',se:'🔎 بحث ثاني',cg:'🕹️ CrazyGames',pk:'🕹️ Poki',web:'🌐 مواقع ثانية',app:'📱 التطبيق المثبّت',oth:'🔗 رابط ثاني',dr:'❔ مباشر / غير معروف'};
+    const R={};for(let i=0;i<7;i++){const o=S.d[sDay(i)]||{};for(const k in o){const m=/^([vnpr])_([a-z]+)$/.exec(k);if(!m)continue;const r=R[m[2]]||(R[m[2]]={v:0,n:0,p:0,r:0,v0:0});r[m[1]]+=o[k]|0;if(!i&&m[1]==='v')r.v0+=o[k]|0;}}
+    const L=Object.entries(R).sort((a,b)=>b[1].v-a[1].v);if(!L.length)return`<p class="stnote">${t('stSrcNone')}</p>`;
+    return`<div class="sttab"><table><tr><th>${t('stSrcH')}</th><th>${t('stSrcT')}</th><th>${t('stSrc7')}</th><th>${t('stSrcN')}</th><th>${t('stSrcP')}</th><th>${t('stSrcR')}</th></tr>${L.map(([k,r])=>`<tr><td>${NM[k]||k}</td><td><b>${n(r.v0)}</b></td><td>${n(r.v)}</td><td>${n(r.n)}</td><td>${n(r.p)}${r.n?` <small>(${Math.round(r.p/r.n*100)}%)</small>`:''}</td><td>${n(r.r)}</td></tr>`).join('')}</table></div><p class="stnote">${t('stSrcHint')}</p>`;})()}
   <h4>${t('stModes')}</h4><div class="stfun">${(()=>{const M=[['q','⚡ '+t('quick')],['c','🛠️ '+t('custom')],['d','📅 '+t('daily')],['o','🌐 '+t('online')]],tot=Math.max(1,M.reduce((a,[k])=>a+(D['g_'+k]|0),0));return M.map(([k,l])=>`<div><span>${l}</span><i><u style="width:${Math.round((D['g_'+k]|0)/tot*100)}%"></u></i><b>${n(D['g_'+k])}</b></div>`).join('');})()}</div>
   <h4>${t('stToday')}</h4><div class="stg">
   ${tile('👀',t('stVis'),n(D.visits),cmp(D.visits,Y.visits))}${tile('👤',t('stUniq'),n(D.uniq),cmp(D.uniq,Y.uniq))}${tile('✨',t('stNew'),n(D.new),cmp(D.new,Y.new))}
@@ -1673,7 +1689,7 @@ function bindInput(){
 
 // ── main loop ──
 function frame(ts){
-  requestAnimationFrame(frame);if(NET.on&&!NET.host)netPlay();const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');{const P=UI.prof,d=sDay();if(P.pDay!==d){P.pDay=d;stat('uplay');saveProf();}}stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
+  requestAnimationFrame(frame);if(NET.on&&!NET.host)netPlay();const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');{const P=UI.prof,d=sDay();if(P.pDay!==d){P.pDay=d;stat('uplay');saveProf();}}stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));{const P=UI.prof;if(!P.srcP&&P.src&&P.src!=='old'){P.srcP=1;stat('p_'+P.src);saveProf();}}}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
   if(g.o.demo){cam.tx=g.W/2+Math.sin(ts/21000)*g.W*.16;cam.ty=g.H/2+Math.cos(ts/27000)*g.H*.12;cam.tz=fitZoom(g)*1.5;if(g.over||g.tick>7000){startDemo();return;}}
   else if(!UI.screen){const K=UI.keys,s=dt*.55/cam.z;if(K.a||K.arrowleft)cam.tx-=s;if(K.d||K.arrowright)cam.tx+=s;if(K.w||K.arrowup)cam.ty-=s;if(K.s||K.arrowdown)cam.ty+=s;}
   if(!g.started&&!g.o.mp&&!g.o.demo&&UI.phase==='spawn'&&!UI.screen&&ts>(UI.hopAt||0)){UI.hopAt=ts+1000;applyCmd(g.human,{k:'hop'});}
