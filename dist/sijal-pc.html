@@ -1096,7 +1096,7 @@ body.cg{display:block!important}body.cg .made.beta{display:none!important}body.c
 </div>
 <script>
 window.SIJAL_MODE='pc';(function(){"use strict";
-const BUILD_ID='a3f5bb3d4a';
+const BUILD_ID='bd7be3b719';
 // ── SIJAL · core: constants, utilities, shared data ──
 // the copy published on CrazyGames (window.SIJAL_HOST='cg'): online games still use sijalwar.com's servers, and there are no accounts, purchases or links out
 const HOST=(typeof window!=='undefined'&&window.SIJAL_HOST)||'',CG=HOST==='cg',API=CG?'https://sijalwar.com':'';
@@ -5425,8 +5425,8 @@ function bindInput(){
 
 // ── main loop ──
 // CrazyGames SDK (only in their copy): tell it when loading is done and when real play starts and stops
-function cgEv(n){try{const k=window.CrazyGames&&window.CrazyGames.SDK;if(CG&&k&&k.game&&typeof k.game[n]==='function')k.game[n]();}catch(e){}}
-function cgBoot(){if(!CG)return;document.body.classList.add('cg');try{const k=window.CrazyGames&&window.CrazyGames.SDK;if(k&&k.init)Promise.resolve(k.init()).then(()=>{cgEv('loadingStop');cgSync(k);}).catch(()=>{});}catch(e){}}
+function cgEv(n){(window.__cgEv||(window.__cgEv=[])).push([n,Math.round(performance.now())]);try{const k=window.CrazyGames&&window.CrazyGames.SDK;if(CG&&k&&k.game&&typeof k.game[n]==='function')k.game[n]();}catch(e){}}
+function cgBoot(){if(!CG)return;document.body.classList.add('cg');try{const k=window.CrazyGames&&window.CrazyGames.SDK;(window.__cgEv||(window.__cgEv=[])).push(['init',Math.round(performance.now())]);if(k&&k.init)Promise.resolve(k.init()).then(()=>{cgEv('loadingStop');cgSync(k);}).catch(()=>{});}catch(e){}}
 // after the SDK is ready: take the saved progress from CrazyGames' data module when it is further along than this browser's copy,
 // then keep saving there; and follow their mute setting
 function cgSync(k){
@@ -5436,7 +5436,7 @@ function cgSync(k){
     UI.cgData=!!d;saveProf();}catch(e){}
   try{const g=k.game;UI.cgMute=!!(g.settings&&g.settings.muteAudio);applyVol();if(g.addSettingsChangeListener)g.addSettingsChangeListener(st=>{UI.cgMute=!!(st&&st.muteAudio);applyVol();});}catch(e){}}
 function frame(ts){
-  requestAnimationFrame(frame);if(NET.on&&!NET.host)netPlay();if(CG){const g0=G,pl=!!(g0&&!g0.o.demo&&g0.started&&!g0.over&&UI.phase==='play'&&!UI.screen&&!UI.paused);if(pl!==!!UI.cgPlay){UI.cgPlay=pl;cgEv(pl?'gameplayStart':'gameplayStop');}}const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');{const P=UI.prof,d=sDay();if(P.pDay!==d){P.pDay=d;stat('uplay');saveProf();}}stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));{const P=UI.prof;if(!P.srcP&&P.src&&P.src!=='old'){P.srcP=1;stat('p_'+P.src);saveProf();}}}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
+  requestAnimationFrame(frame);if(NET.on&&!NET.host)netPlay();if(CG){const g0=G,pl=!!(g0&&!g0.o.demo&&!g0.over&&(UI.phase==='play'&&g0.started||UI.phase==='spawn')&&!UI.screen&&!UI.paused);if(pl!==!!UI.cgPlay){UI.cgPlay=pl;cgEv(pl?'gameplayStart':'gameplayStop');}}const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');{const P=UI.prof,d=sDay();if(P.pDay!==d){P.pDay=d;stat('uplay');saveProf();}}stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));{const P=UI.prof;if(!P.srcP&&P.src&&P.src!=='old'){P.srcP=1;stat('p_'+P.src);saveProf();}}}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
   if(g.o.demo){cam.tx=g.W/2+Math.sin(ts/21000)*g.W*.16;cam.ty=g.H/2+Math.cos(ts/27000)*g.H*.12;cam.tz=fitZoom(g)*1.5;if(g.over||g.tick>7000){startDemo();return;}}
   else if(!UI.screen){const K=UI.keys,s=dt*.55/cam.z;if(K.a||K.arrowleft)cam.tx-=s;if(K.d||K.arrowright)cam.tx+=s;if(K.w||K.arrowup)cam.ty-=s;if(K.s||K.arrowdown)cam.ty+=s;}
   if(!g.started&&!g.o.mp&&!g.o.demo&&UI.phase==='spawn'&&!UI.screen&&ts>(UI.hopAt||0)){UI.hopAt=ts+1000;applyCmd(g.human,{k:'hop'});}
