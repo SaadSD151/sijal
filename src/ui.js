@@ -1493,6 +1493,7 @@ function act(a){
     case'home':if(me&&me.cap)lookAt(me.cap.x,me.cap.y,Math.max(cam.tz,7));break;
     case'nat':if(+v!==g.human)openCard(+v);else if(me.cap)lookAt(me.cap.x,me.cap.y);if(UI.mob)$('#lb').classList.remove('open');break;
     case'nameSave':{const v=((UI.nameDraft!=null?UI.nameDraft:p.name)||'').slice(0,15);if(badName(v)){sfx('err');const m=$('#nameMsg');if(m){m.className='bad';m.textContent=t('nameBad');}break;}p.name=v;UI.nameDraft=null;saveProf();cloudSync();if(CG)renderSettings();else renderAccount();const m=$('#nameMsg');if(m)m.textContent=t('nameSaved',v||t('defName'));break;}
+    case'cgInvite':cgInvite();break;
     case'cgLogin':{try{Promise.resolve(window.CrazyGames.SDK.user.showAuthPrompt()).then(u=>{UI.cgUser=u||UI.cgUser;const P=UI.prof;if(u&&u.username&&!P.name){P.name=String(u.username).slice(0,15);saveProf();}renderAccount();}).catch(()=>{});}catch(e){}break;}
     case'nameUndo':UI.nameDraft=null;if(CG)renderSettings();else renderAccount();break;
     case'cheat':{const c=p.cheat||(p.cheat={});c[v]=!c[v];saveProf();renderSetup();break;}
@@ -1720,6 +1721,7 @@ function cgSync(k){
     if(rem&&rem!==loc){let R={},L={};try{R=JSON.parse(rem)||{};}catch(e){}try{L=JSON.parse(loc||'{}')||{};}catch(e){}
       if((R.games|0)>(L.games|0)||((R.games|0)===(L.games|0)&&(R.xp|0)>(L.xp|0))){try{localStorage.setItem('sijal.v1',rem);}catch(e){}loadProf();applyMode();applyVol();if(UI.screen==='menu')renderMenu();}}
     UI.cgData=!!d;saveProf();}catch(e){}
+  cgMulti();
   try{const U=k.user;if(U){UI.cgAcc=U.isUserAccountAvailable!==false;const take=u=>{UI.cgUser=u||null;const P=UI.prof;if(u&&u.username&&!P.name){P.name=String(u.username).slice(0,15);saveProf();}if(document.querySelector('#help .actabs'))renderAccount();if(UI.screen==='menu')renderMenu();};
     Promise.resolve(U.getUser()).then(take).catch(()=>{});if(U.addAuthListener)U.addAuthListener(take);}}catch(e){}
   try{const g=k.game;UI.cgMute=!!(g.settings&&g.settings.muteAudio);applyVol();if(g.addSettingsChangeListener)g.addSettingsChangeListener(st=>{UI.cgMute=!!(st&&st.muteAudio);applyVol();});}catch(e){}}

@@ -106,7 +106,7 @@ function netKick(i){
   setTimeout(()=>{try{k.c&&k.c.close();}catch(e){}},400);toast(t('kicked',esc(pl.name)),'prop',2500);
 }
 function netClose(){
-  regUnreg();try{if(NET.up&&NET.up.bye)NET.up.bye();if(NET.peer)(NET.peer.destroy||NET.peer.close).call(NET.peer);}catch(e){}
+  cgRoom('left');regUnreg();try{if(NET.up&&NET.up.bye)NET.up.bye();if(NET.peer)(NET.peer.destroy||NET.peer.close).call(NET.peer);}catch(e){}
   Object.assign(NET,{on:false,host:false,srv:false,pubInfo:null,started:false,conns:[],players:[],q:[],code:'',peer:null,up:null,sums:{},warned:false,ban:new Set()});
 }
 function netFail(code){const was=NET.started;netClose();loading(false);if(was)toMenu();else{renderNet();show('net');}err(code);}
@@ -137,7 +137,7 @@ function pubTick(){const L=document.querySelectorAll('.pubt');const now=Date.now
 setInterval(pubTick,1000);
 function pubJoin(kind,slot){if(NET.on)return;if(!('WebSocket'in window))return err('old');loading(true);
   const url=(CG?'wss://sijalwar.com':location.origin.replace(/^http/,'ws'))+'/api/pub?kind='+kind+'&slot='+slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||PUB_VER);
-  pubSock(url,()=>{Object.assign(NET,{on:true,host:false,srv:true,started:false,code:'',players:[],url,fr:0,tok:'',reTry:0});
+  pubSock(url,()=>{Object.assign(NET,{on:true,host:false,srv:true,started:false,code:'',players:[],url,fr:0,tok:'',reTry:0,pubKind:kind,pubSlot:slot});
     NET.up.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||PUB_VER},mySkin()));});
 }
 // one socket to the game's room; if it drops during a battle, reconnect and catch up on the frames that were missed
@@ -172,7 +172,7 @@ function netHost(tries){
     hostOpen(code,k=>{const pl={name:'?',fac:'hawks',conn:k,in:false};
         k.onData=d=>{if(!d||k.kicked)return;
           if(d.t==='ping')return k.send({t:'pong',ts:d.ts});
-          if(d.t==='hi'&&d.v!==BUILD_ID)return k.send({t:'ver'});
+          if(d.t==='hi'&&d.v!==PUB_VER)return k.send({t:'ver'});
           if(d.t==='ack'){k.ack=d.k;return;}
           if(d.t==='hi'){if(NET.ban&&NET.ban.has(String(d.name||'').slice(0,18)))return k.send({t:'kicked'});if(NET.started||pl.in||NET.players.length>=maxP())return k.send({t:'full'});pl.name=cleanName(String(d.name||'').slice(0,15))||'?';pl.fac=FAC[d.fac]?d.fac:'hawks';pl.pat=PATS.includes(d.pat)?d.pat:'';pl.bld=BLDS.includes(d.bld)?d.bld:'';pl.badge=d.badge?1:0;pl.pass=d.pass?1:0;pl.lux=LUXK.includes(d.lux)?d.lux:'';pl.in=true;NET.players.push(pl);NET.conns.push(k);lobbyOut();regSend();}
           else if(d.t==='skin'&&!NET.started&&pl.in){pl.pat=PATS.includes(d.pat)?d.pat:'';pl.bld=BLDS.includes(d.bld)?d.bld:'';pl.lux=LUXK.includes(d.lux)?d.lux:'';}
@@ -205,6 +205,7 @@ function hostStart(){
   regUnreg();NET.waitAt=0;NET.waitShown=0;NET.players.forEach((x,i)=>{if(x.conn){x.conn.pid=i+1;x.conn.ack=0;x.conn.send({t:'start',opt,me:i});}});netStart(opt,0);
 }
 function netStart(opt,me){
+  cgRoom('playing');
   NET.started=true;NET.q=[];NET.sums={};NET.fb=[];NET.pOn=0;NET.pWait=0;loading(true);
   setTimeout(()=>{G=newGame(Object.assign({},opt,{me}));prep(G);UI.phase='spawn';UI.paused=false;UI.speed=1;buildHud();show(null);hint(t('mpSpawn'),true);loading(false);
     NET.last=performance.now();NET.acc=0;NET.goAt=NET.last+60000;if(NET.pend){const P=NET.pend;NET.pend=null;P.forEach(applyFrame);}},40);
@@ -299,13 +300,14 @@ function lobbySkins(){const p=UI.prof,k=p.skin||{},row=ty=>{const L=ownedSkins(p
   const h=lx+row('pat')+row('bld');return h?`<h3>🎨 ${t('lobSkin')}</h3>${h}`:'';}
 function lobbySkin(ty,id){const p=UI.prof;if(id&&!owns(p,ty,id))return;const S=p.skin||(p.skin={});S[ty]=id||'';if(id&&ty==='lux')S.pat=S.bld='';else if(id)S.lux='';saveProf();const s=mySkin();if(NET.host)Object.assign(NET.players[0],{pat:s.pat,bld:s.bld,lux:s.lux});else if(NET.up)NET.up.send({t:'skin',pat:s.pat,bld:s.bld,lux:s.lux});renderLobby();}
 function renderLobby(){
+  cgRoom('open');
   if(NET.srv){const P=NET.pubInfo||{};$('#net').innerHTML=`<h2>${P.big?'👑 ':''}${esc(NET.room||'')}</h2><p class="keys">${t('pingHost')}: ${pingTag(NET.ping,'myPing')}</p><div class="code" dir="ltr" id="pubCount">${mmss((P.startAt||0)-Date.now())}</div><p class="keys">${t('pubWait')}</p>${P.realms?`<p class="keys">⚔️ ${t('pubRealms',P.realms)}</p>`:''}
-    <h3>👥 <span dir="ltr">${NET.players.length}/${P.max||''}</span></h3><div class="pls">${NET.players.map((p,i)=>`<div class="pl"><i style="background:rgb(${PAL[i%PAL.length]})"></i><b>${p.badge?BADGE:''}${esc(p.name)}</b></div>`).join('')}</div>${lobbySkins()}<div class="row"><button class="btn" data-a="leave">${t('leave')}</button></div>`;return;}
-  const web=/^https?:/.test(location.protocol),link=web?location.href.split('#')[0]+'#'+NET.code:'';
+    <h3>👥 <span dir="ltr">${NET.players.length}/${P.max||''}</span></h3><div class="pls">${NET.players.map((p,i)=>`<div class="pl"><i style="background:rgb(${PAL[i%PAL.length]})"></i><b>${p.badge?BADGE:''}${esc(p.name)}</b></div>`).join('')}</div>${lobbySkins()}${CG?`<div class="row"><button class="btn ok" data-a="cgInvite">🔗 ${t('cgInvite')}</button></div>`:''}<div class="row"><button class="btn" data-a="leave">${t('leave')}</button></div>`;return;}
+  const web=/^https?:/.test(location.protocol)&&!CG,link=web?location.href.split('#')[0]+'#'+NET.code:'';
   $('#net').innerHTML=`<h2>${esc(NET.host?roomName():NET.room||t('lobby'))}</h2>${NET.host?'':`<p class="keys">${t('pingHost')}: ${pingTag(NET.ping,'myPing')}</p>`}<div class="code" dir="ltr">${NET.code}</div>${link?`<p class="keys" style="user-select:text;-webkit-user-select:text" dir="ltr">${esc(link)}</p>`:''}
   <p class="keys">${t(NET.host?'lobbyHost':'lobbyWait')}</p>${NET.host?`<p class="keys"><b>${t(NET.pub?'roomPub':'roomPriv')}</b></p>`:''}<h3>${t('players',NET.players.length)} ${NET.host?'/ '+maxP():''}</h3>
   <div class="pls">${NET.players.map((p,i)=>`<div class="pl"><i style="background:rgb(${PAL[i%PAL.length]})"></i><b>${p.badge?BADGE:''}${esc(p.name)}</b><small>${i===0?t('hostTag'):''}</small>${NET.host&&i>0?`<button class="btn sm warn kick" data-a="kick:${i}">${t('kick')}</button>`:''}</div>`).join('')}</div>
-  ${lobbySkins()}
+  ${CG?`<div class="row"><button class="btn ok" data-a="cgInvite">🔗 ${t('cgInvite')}</button></div>`:''}${lobbySkins()}
   <div class="row"><button class="btn" data-a="leave">${t('leave')}</button>${NET.host?`<button class="btn big" data-a="netStart">${t('startNet')}</button>`:''}</div>`;
 }
 setInterval(regTick,4000);
@@ -316,3 +318,23 @@ function checkUpdate(){
     const d=document.createElement('div');d.id='upd';d.className='pn';d.innerHTML=`<span>${t(G&&!G.o.demo&&G.started&&!G.over?'updMp':'updNew')}</span><button class="btn sm ok" data-a="reload">${t('updGo')}</button><button class="btn sm" data-a="updX">${t('updLater')}</button>`;$('#app').appendChild(d);sfx('coin');}).catch(()=>{});
 }
 setInterval(checkUpdate,60000);setTimeout(checkUpdate,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
+
+// ── CrazyGames rooms (their copy only): the room a player is in is shared with their site so friends can join and be invited;
+// a friends' room while waiting is joinable, a battle in progress is not; a public battle's waiting room can be shared too ──
+function cgG(){try{const k=window.CrazyGames&&window.CrazyGames.SDK;return CG&&k&&k.game?k.game:null;}catch(e){return null;}}
+function cgParams(){return NET.srv?{pub:(NET.pubKind||'s')+':'+(NET.pubSlot|0)}:{roomId:NET.code};}
+function cgRoom(st){const g=cgG();if(!g)return;const id=NET.srv?'pub-'+(NET.pubKind||'s')+'-'+(NET.pubSlot|0)+'-'+PUB_VER:NET.code;const key=st+':'+id;if(UI.cgRoomK===key)return;UI.cgRoomK=key;
+  try{if(st==='open'&&id){g.updateRoom({roomId:id,isJoinable:true,inviteParams:cgParams()});if(g.showInviteButton)g.showInviteButton(cgParams());}
+    else if(st==='playing')g.updateRoom({roomId:id,isJoinable:false});
+    else if(st==='left'){if(g.leftRoom)g.leftRoom();if(g.hideInviteButton)g.hideInviteButton();}}catch(e){}}
+function cgInvite(){const g=cgG();if(!g)return;let link='';try{link=g.inviteLink(cgParams());}catch(e){}
+  Promise.resolve(link).then(l=>{if(!l)return;const done=()=>toast('🔗 '+t('cgInvited'),'good',2500);try{navigator.clipboard.writeText(String(l)).then(done,done);}catch(e){done();}});}
+// joining from an invite (when the game opens, or while it is open) and instant multiplayer from the CrazyGames page
+function cgJoinFrom(ip){if(!ip)return false;
+  if(ip.roomId){if(NET.on)netClose();if(G&&!G.o.demo)toMenu();netJoin(String(ip.roomId));return true;}
+  if(ip.pub){const [kd,sl]=String(ip.pub).split(':');if(NET.on)netClose();if(G&&!G.o.demo)toMenu();pubJoin(kd==='b'?'b':'s',+sl);return true;}
+  return false;}
+function cgMulti(){const g=cgG();if(!g)return;try{
+  if(g.addJoinRoomListener)g.addJoinRoomListener(ip=>{UI.prof.tutAsk=1;cgJoinFrom(ip);});
+  const ip=g.inviteParams;if(ip&&(ip.roomId||ip.pub)){UI.prof.tutAsk=1;saveProf();setTimeout(()=>cgJoinFrom(ip),200);return;}
+  if(g.isInstantMultiplayer){UI.prof.tutAsk=1;saveProf();setTimeout(()=>{if(!NET.on)netHost();},200);}}catch(e){}}
