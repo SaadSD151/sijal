@@ -60,7 +60,29 @@ const marks=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),OUT=process.argv
     const m=k=>M[k]!=null&&isFinite(M[k])?M[k]:null,end=M.outro;
     const outroHits=()=>{impact(end,.9);brass(end+.05,[146.83,220,293.66],1.6,.16);pad(end,[73.42,146.83,220],2.6,.08);taiko(end+.9,.7);taiko(end+1.5,.9);chime(end+.3);};
 
-    if(M.story==='ofall'){
+    if(M.story==='oback'){
+      // pride, a mocking rival, the nukes, war drums while the realm falls, a lonely oud over the last city, silence, the blast, then a victory march
+      const rv=m('rival'),l0=m('launch0'),b1=m('b1'),co=m('collapse'),la=m('last'),si=m('silos'),ln=m('launch'),hi=m('hit'),rt=m('retake'),ki=m('kill'),en=m('end'),beat=.55;
+      pad(0,[73.42,110,146.83],l0,.055);sub(0,36.71,l0-.3,.22);taiko(0,.7);brass(0,[146.83,220],1.4,.12);
+      for(let t=.3;t<l0-.4;t+=beat){const i=Math.round(t/beat);doum(t,.55);if(i%2)tak(t+beat*.5,.35);}
+      const mel=[7,8,9,10,9,8,7,8,9,8,7,6];for(let t=.4,i=0;t<rv;t+=beat,i++)pluck(t,H[mel[i%12]],.17);
+      swell(rv,l0-rv,[146.83,220,311.13],.05);for(let t=rv;t<l0;t+=beat*2)pluck(t,H[[7,6,7,4][Math.round((t-rv)/(beat*2))%4]],.12);riser(l0-1.2,1.15,.16);silence(l0-.3,.34);
+      braam(l0,1);if(b1){drop(b1);impact(b1,.9);}
+      const wb=.36;for(let t=co;t<la-.3;t+=wb/2){const i=Math.round((t-co)/(wb/2));if(i%4===0)taiko(t,.8);if(i%4===2)snare(t,.55);hat(t,.45);if(i%8===0)sub(t,i%16?55:73.42,wb*4,.28);}
+      ost(co,la-.3,[146.83,155.56,185,155.56],.18,.04);for(let t=co,i=0;t<la-.4;t+=wb*4,i++)brass(t,[[146.83,220],[155.56,233.08],[130.81,196],[146.83,185]][i%4],wb*3.4,.1);
+      // the last city: almost nothing, a slow falling oud and a heartbeat
+      pad(la,[73.42,110],ln-la+.4,.045);[9,8,7,6,4,3,1,0].forEach((d,i)=>pluck(la+.3+i*.55,H[d],.15));for(let t=la+.2;t<si;t+=.9)heart(t,.6);
+      if(si){taiko(si,.6);swell(si,ln-si,[146.83,185,220],.05);}
+      if(ln){riser(ln,Math.max(.6,hi-ln-.35),.28);silence(hi-.35,.36);}
+      if(hi){boom(hi);impact(hi,1);}
+      // the comeback march
+      const mb=.32;for(let t=rt;t<en;t+=mb/2){const i=Math.round((t-rt)/(mb/2));if(i%4===0)taiko(t,.85);if(i%4===2)snare(t,.6);hat(t,.5);if(i%8===0)sub(t,i%16?73.42:55,mb*4,.3);}
+      for(let t=rt,i=0;t<en;t+=mb*4,i++)brass(t,[[146.83,220],[164.81,246.94],[174.61,261.63],[196,293.66]][i%4],mb*3.5,.12);
+      const up=[4,5,7,8,9,10,11,10];for(let t=rt+.1,i=0;t<en;t+=mb,i++)pluck(t,H[up[i%8]],.13);
+      if(ki){impact(ki,.6);chime(ki+.1);}
+      brass(en,[146.83,220,293.66],end-en+.6,.12);pad(en,[73.42,146.83,220],end-en+.6,.07);taiko(en,.8);
+      outroHits();
+    }else if(M.story==='ofall'){
       // trust, betrayal, the fall: a warm oud song, a hush, a hit, war drums, then a lonely oud
       const al=m('ally'),st=m('stab'),br=m('break'),b1=m('b1'),co=m('collapse'),en=m('end'),beat=.55;
       pad(0,[73.42,110,146.83],br,.055);sub(0,36.71,br-.3,.22);taiko(0,.55);

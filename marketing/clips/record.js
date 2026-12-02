@@ -525,9 +525,9 @@ const STORIES={
         for(const k of g.attacks)if(k.a===me.id)k.cancel=true;S.run(2);
         // the rival: the biggest player touching my border
         let o=null;for(const n of g.nations)if(KL.major(n)&&g.nb[me.id*K+n.id]>0&&(!o||n.tiles>o.tiles))o=n;window.__o=o.id;o.pname='Storm_66';o.ai.nextBuild=1e9;KL.noShield(o);KL.noShield(me);
-        o.troops=Math.max(o.troops,me.troops*.5);window.__nc=KL.cities(me.id).length;window.__pk=Math.round(me.tiles/g.M.land*100);window.__ser=[];me.era=4;
-        KL.cam(g.W/2,g.H/2,.1);window.__CT.snap=1;KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.75);KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.35,'👑 أنا','#ffd23f');},
-      frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];KL.cam(g.W/2,g.H/2,.1);return false;}},
+        o.troops=Math.max(o.troops,me.troops*.5);window.__nc=KL.cities(me.id).length;window.__pk=Math.round(me.tiles/g.M.land*100);window.__ser=[];me.era=4;S.R.fx.length=0;window.__home={x:me.cx,y:me.cy};
+        KL.wide=()=>{const g=__sijal.G,H=window.__home;KL.cam(H.x,H.y,Math.max(innerWidth/g.W,innerHeight/g.H)*1.35);};KL.wide();window.__CT.snap=1;KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.75);KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.35,'👑 أنا','#ffd23f');},
+      frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];KL.wide();return false;}},
     {name:'rival',max:95,tpf:1,start:()=>{const g=__sijal.G,o=g.nations[window.__o];KL.untag();const r=Math.sqrt(o.tiles);window.__oz=Math.max(1.4,Math.min(3.2,KL.zFor(o.tiles*2.5)));
         KL.spot(o.cx,o.cy,r*.7);KL.tag('o',o.cx,o.cy-r*.45,'😈 Storm_66','#ff6b6b');},
       frame:k=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o];if(k===10)KL.emo(o,3,60);if(k===55)KL.emo(o,14,60);window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];KL.camF(o.cx,o.cy,window.__oz);return false;}},
@@ -551,7 +551,7 @@ const STORIES={
         if(nc<=1){for(const q of g.attacks)if(q.d===me.id)q.cancel=true;if(!window.__one){window.__one=1;KL.mark('one');}}
         window.__ser[window.__F]=[nc,me.tiles/g.M.land];
         if(me.alive){KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.8+6);KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.3,'أرضي 😰','#ffd23f');}
-        KL.cam(g.W/2,g.H/2,.1);return window.__one&&k>(window.__ok1=window.__ok1||k)+8;}},
+        KL.wide();return window.__one&&k>(window.__ok1=window.__ok1||k)+8;}},
     {name:'last',max:150,tpf:1,start:()=>{const g=__sijal.G,me=KL.me();for(const q of g.attacks)if(q.d===me.id)q.cancel=true;const L=KL.cities(me.id)[0]||me.cap;window.__L=L.i;
         KL.untag();KL.tag('L',L.x,L.y-4,'آخر مدينة لي 💔','#ffd23f');KL.spot(L.x,L.y,9);me.gold=1e8;me.era=4;KL.emo(me,9,80);},
       frame:k=>{const S=__sijal,g=S.G,me=KL.me(),o=g.nations[window.__o],L={x:window.__L%g.W,y:(window.__L/g.W)|0};for(const q of g.attacks)if(q.d===me.id)q.cancel=true;
@@ -570,9 +570,9 @@ const STORIES={
         if([10,24,38,52].includes(k)){const n=g.nations[window.__wit[(k-10)/14]];if(n)KL.emo(n,10,60);}
         if(!o.alive&&!window.__kd){window.__kd=1;KL.mark('kill');}window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];
         if(me.alive)KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.3,'👑 أنا','#ffd23f');if(o.alive)KL.tag('o',o.cx,o.cy-Math.sqrt(o.tiles)*.3,'💀 Storm_66','#ff6b6b');else KL.untag('o');
-        KL.cam(g.W/2,g.H/2,.1);return window.__kd&&me.tiles/g.M.land>=.25&&k>(window.__kk=window.__kk||k)+40;}},
+        KL.wide();return window.__kd&&me.tiles/g.M.land>=.25&&k>(window.__kk=window.__kk||k)+40;}},
     {name:'end',max:75,tpf:1,start:()=>{const g=__sijal.G,me=KL.me();KL.emo(me,5,80);window.__fin=Math.round(me.tiles/g.M.land*100);KL.untag();KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.35,'👑 رجعت','#ffd23f');KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.75);},
-      frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];KL.cam(g.W/2,g.H/2,.1);return false;}}
+      frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];KL.wide();return false;}}
   ],
   // ── 'a map full of tribes': how many can I eat before the big realms do? A clock and a counter ──
   tribes:[
