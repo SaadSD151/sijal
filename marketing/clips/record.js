@@ -4,8 +4,8 @@
 // Writes <outdir>/f/00000.jpg… (1080x1920) and <outdir>/marks.json (scene name -> frame index).
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const STORY=process.argv[2]||'empire',OUT=path.resolve(process.argv[3]||'clip-'+STORY),FPS=30;
-const SEEDS={empire:11,revenge:22,naval:33,swarm:44,betray:55,speed:66,dome:77,upgrades:88,comeback:99,mercy:111,six7:167,survive:122,tribes:133,dome5:178,royale:144,rain:155,online:201,onuke:211,oduo:221,oquad:231,ofall:241},SEED=+(process.argv[4]||SEEDS[STORY]);
-const SETUP={online:{type:'world',fac:'hawks',size:2,bots:70},onuke:{type:'world',fac:'scholars',size:2,bots:70},oduo:{type:'world',fac:'scholars',size:2,bots:70},oquad:{type:'world',fac:'scholars',size:2,bots:70},ofall:{type:'arab',fac:'hawks',size:2,bots:30},empire:{type:'continents',fac:'hawks'},revenge:{type:'continents',fac:'bastion'},naval:{type:'islands',fac:'mariners'},swarm:{type:'continents',fac:'bastion'},betray:{type:'continents',fac:'merchants'},speed:{type:'continents',fac:'hawks'},dome:{type:'continents',fac:'scholars'},upgrades:{type:'pangaea',fac:'hawks'},comeback:{type:'continents',fac:'bastion'},mercy:{type:'continents',fac:'hawks'},six7:{type:'continents',fac:'hawks'},survive:{type:'continents',fac:'hawks'},tribes:{type:'continents',fac:'hawks'},royale:{type:'pangaea',fac:'hawks',size:2,bots:30},rain:{type:'continents',fac:'scholars'},dome5:{type:'continents',fac:'scholars'}}[STORY];
+const SEEDS={empire:11,revenge:22,naval:33,swarm:44,betray:55,speed:66,dome:77,upgrades:88,comeback:99,mercy:111,six7:167,survive:122,tribes:133,dome5:178,royale:144,rain:155,online:201,onuke:211,oduo:221,oquad:231,ofall:241,oback:251},SEED=+(process.argv[4]||SEEDS[STORY]);
+const SETUP={online:{type:'world',fac:'hawks',size:2,bots:70},onuke:{type:'world',fac:'scholars',size:2,bots:70},oduo:{type:'world',fac:'scholars',size:2,bots:70},oquad:{type:'world',fac:'scholars',size:2,bots:70},ofall:{type:'arab',fac:'hawks',size:2,bots:30},oback:{type:'arab',fac:'hawks',size:2,bots:30},empire:{type:'continents',fac:'hawks'},revenge:{type:'continents',fac:'bastion'},naval:{type:'islands',fac:'mariners'},swarm:{type:'continents',fac:'bastion'},betray:{type:'continents',fac:'merchants'},speed:{type:'continents',fac:'hawks'},dome:{type:'continents',fac:'scholars'},upgrades:{type:'pangaea',fac:'hawks'},comeback:{type:'continents',fac:'bastion'},mercy:{type:'continents',fac:'hawks'},six7:{type:'continents',fac:'hawks'},survive:{type:'continents',fac:'hawks'},tribes:{type:'continents',fac:'hawks'},royale:{type:'pangaea',fac:'hawks',size:2,bots:30},rain:{type:'continents',fac:'scholars'},dome5:{type:'continents',fac:'scholars'}}[STORY];
 
 // helpers that live in the page
 function lib(){
@@ -515,6 +515,65 @@ const STORIES={
     {name:'end',max:75,tpf:1,start:()=>{const me=KL.me();if(me.alive)KL.emo(me,9,80);window.__fin=Math.round(me.tiles/__sijal.G.M.land*100);KL.untag();if(me.alive){KL.tag('me',me.cx,me.cy-3,'هذا اللي بقى لي 💔','#ffd23f');KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.8+5);}},
       frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[0,me.tiles/g.M.land];if(me.alive)KL.camF(me.cx,me.cy,Math.max(1.5,KL.zFor(me.tiles*3)));return false;}}
   ],
+  // ── online, 'one city left': a big realm nuked and swarmed down to its last city, which fires back at the one who started it ──
+  oback:[
+    {name:'top',max:80,tpf:0,start:()=>{const S=__sijal,g=S.G;S.UI.prof.name='أنا';const me=KL.spawn({x:.5,y:.4});KL.pnames(me);const K=g.nations.length;
+        for(let s=0;s<9000;s++){S.run(1);if(s%8===0){me.troops=Math.max(me.troops,250000+me.tiles*12);if(!g.attacks.some(k=>k.a===me.id&&k.d===0))S.fn.launchAttack(g,me.id,0,.25,-1,-1);
+            const L=g.nations.filter(n=>KL.major(n)&&g.nb[me.id*K+n.id]>0&&n.tiles<me.tiles*.2);for(const n of L.slice(0,3))if(!KL.atkOn(n.id))S.fn.launchAttack(g,me.id,n.id,.12,-1,-1);
+            for(const n of g.nations)if(n&&n.minor&&n.alive&&g.nb[me.id*K+n.id]>0&&!KL.atkOn(n.id))S.fn.launchAttack(g,me.id,n.id,.08,-1,-1);}
+          if(me.tiles/g.M.land>=.4)break;}
+        for(const k of g.attacks)if(k.a===me.id)k.cancel=true;S.run(2);
+        // the rival: the biggest player touching my border
+        let o=null;for(const n of g.nations)if(KL.major(n)&&g.nb[me.id*K+n.id]>0&&(!o||n.tiles>o.tiles))o=n;window.__o=o.id;o.pname='Storm_66';o.ai.nextBuild=1e9;KL.noShield(o);KL.noShield(me);
+        o.troops=Math.max(o.troops,me.troops*.5);window.__nc=KL.cities(me.id).length;window.__pk=Math.round(me.tiles/g.M.land*100);window.__ser=[];me.era=4;
+        KL.cam(g.W/2,g.H/2,.1);window.__CT.snap=1;KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.75);KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.35,'👑 أنا','#ffd23f');},
+      frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];KL.cam(g.W/2,g.H/2,.1);return false;}},
+    {name:'rival',max:95,tpf:1,start:()=>{const g=__sijal.G,o=g.nations[window.__o];KL.untag();const r=Math.sqrt(o.tiles);window.__oz=Math.max(1.4,Math.min(3.2,KL.zFor(o.tiles*2.5)));
+        KL.spot(o.cx,o.cy,r*.7);KL.tag('o',o.cx,o.cy-r*.45,'😈 Storm_66','#ff6b6b');},
+      frame:k=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o];if(k===10)KL.emo(o,3,60);if(k===55)KL.emo(o,14,60);window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];KL.camF(o.cx,o.cy,window.__oz);return false;}},
+    {name:'nukes',max:240,tpf:1,start:()=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o];
+        // four of my cities nearest to him (never the capital): those are the targets
+        const cs=KL.cities(me.id).filter(c=>c!==me.cap&&!c.capital).sort((a,b)=>KL.d2(a,o.cap)-KL.d2(b,o.cap)),pick=[];for(const c of cs)if(pick.every(p=>KL.d2(p,c)>=14*14)&&pick.length<4)pick.push(c);window.__tgt=pick.map(c=>c.i);
+        o.era=4;o.gold=1e9;for(let j=0;j<4;j++){const s=KL.placeNear(o,'silo',o.cap.x+(j-1.5)*3,o.cap.y+2,2.5)||KL.placeNear(o,'silo',o.cx+(j-1.5)*4,o.cy,2);if(s){s.build=0;s.cd=0;}}
+        KL.fxNew('boom','s');window.__nb=0;const T=pick.map(c=>({x:c.x,y:c.y})),mx=T.reduce((a,p)=>a+p.x,0)/T.length,my=T.reduce((a,p)=>a+p.y,0)/T.length,sp=Math.max(...T.map(p=>Math.hypot(p.x-mx,p.y-my)));window.__tc={x:mx,y:my,r:sp};
+        KL.untag();KL.tag('o',o.cx,o.cy-Math.sqrt(o.tiles)*.3,'😈 Storm_66','#ff6b6b');KL.spot(o.cap.x,o.cap.y,14);},
+      frame:k=>{const S=__sijal,g=S.G,me=KL.me(),o=g.nations[window.__o],C=window.__tc;
+        if(k===20){KL.readySilos(o);for(const i of window.__tgt){for(const s of g.structs)if(s.owner===o.id&&s.type==='silo')s.cd=0;S.fn.launchMissile(g,o.id,'nuke',i);}KL.mark('launch0');KL.emo(o,13,70);
+          KL.untag();KL.spot(C.x,C.y,C.r+10);KL.tag('t',C.x,C.y-C.r-4,'☢️ نوويات على مدني','#ff4d4d');}
+        const n=KL.fxNew('boom','s');for(let i=0;i<n;i++){window.__nb++;KL.mark('b'+window.__nb);}if(n)KL.untag('t');
+        window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];
+        if(k<22)KL.camF(o.cap.x,o.cap.y,2.6);else KL.camF(C.x,C.y,Math.max(1.4,Math.min(3,140/(C.r*2+30))));
+        if(k>22&&!g.missiles.length&&window.__nb>0){window.__lb=window.__lb||k;return k>window.__lb+55;}return false;}},
+    {name:'collapse',max:420,tpf:4,start:()=>{const g=__sijal.G,me=KL.me();KL.untag();KL.tag('me',me.cx,me.cy,'أرضي 😰','#ffd23f');},
+      frame:k=>{const S=__sijal,g=S.G,me=KL.me(),K=g.nations.length,nc=KL.cities(me.id).length;me.troops=Math.min(me.troops,30000);
+        if(nc>1&&k%12===0)for(const n of g.nations)if(KL.major(n)&&g.nb[me.id*K+n.id]>0&&!g.attacks.some(q=>q.a===n.id&&q.d===me.id)){n.troops=Math.max(n.troops,150000);S.fn.launchAttack(g,n.id,me.id,.5,me.cap.x,me.cap.y);if(k<150&&g.rng()<.4)KL.emo(n,[13,3,30][(k/12|0)%3],50);}
+        // the last city stands: every attack on me stops once only one is left
+        if(nc<=1){for(const q of g.attacks)if(q.d===me.id)q.cancel=true;if(!window.__one){window.__one=1;KL.mark('one');}}
+        window.__ser[window.__F]=[nc,me.tiles/g.M.land];
+        if(me.alive){KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.8+6);KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.3,'أرضي 😰','#ffd23f');}
+        KL.cam(g.W/2,g.H/2,.1);return window.__one&&k>(window.__ok1=window.__ok1||k)+8;}},
+    {name:'last',max:150,tpf:1,start:()=>{const g=__sijal.G,me=KL.me();for(const q of g.attacks)if(q.d===me.id)q.cancel=true;const L=KL.cities(me.id)[0]||me.cap;window.__L=L.i;
+        KL.untag();KL.tag('L',L.x,L.y-4,'آخر مدينة لي 💔','#ffd23f');KL.spot(L.x,L.y,9);me.gold=1e8;me.era=4;KL.emo(me,9,80);},
+      frame:k=>{const S=__sijal,g=S.G,me=KL.me(),o=g.nations[window.__o],L={x:window.__L%g.W,y:(window.__L/g.W)|0};for(const q of g.attacks)if(q.d===me.id)q.cancel=true;
+        if(k===60||k===78){const s=KL.placeNear(me,'silo',L.x+(k===60?-3:3),L.y+3,2);if(s){s.build=0;s.cd=0;}if(k===60){KL.mark('silos');KL.untag('L');KL.tag('L',L.x,L.y-5,'🚀 منصات صواريخ','#ffd23f');}}
+        if(k===110){KL.readySilos(me);S.fn.launchMissile(g,me.id,'doom',o.cap.i);KL.mark('launch');KL.untag();KL.tag('o',o.cap.x,o.cap.y-6,'🎯 عاصمته','#ff4d4d');}
+        window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];KL.camF(L.x,L.y,k<110?6:4.5);return false;}},
+    {name:'strike',max:200,tpf:1,slow:k=>window.__bAt!=null&&k>=window.__bAt-3&&k<window.__bAt+45?.33:1,start:()=>{KL.fxNew('boom','n');window.__bAt=null;},
+      frame:k=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o];if(window.__bAt==null&&KL.fxNew('boom','n')){window.__bAt=k;KL.mark('hit');KL.untag();KL.emo(o,9,80);}
+        KL.spot(o.cap.x,o.cap.y,window.__bAt!=null?26:12);window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];
+        KL.camF(o.cap.x,o.cap.y,window.__bAt!=null?2.4:3.2);return window.__bAt!=null&&k>window.__bAt+60;}},
+    {name:'retake',max:330,tpf:3,start:()=>{const S=__sijal,g=S.G,me=KL.me(),o=g.nations[window.__o];o.troops=Math.min(o.troops,20000);me.troops=Math.max(me.troops,400000);S.fn.launchAttack(g,me.id,o.id,.7,-1,-1);
+        KL.untag();KL.spot(null);window.__wit=g.nations.filter(n=>KL.major(n)&&n.id!==o.id&&n.cap).sort((a,b)=>KL.d2(a.cap,o.cap)-KL.d2(b.cap,o.cap)).slice(0,4).map(n=>n.id);},
+      frame:k=>{const S=__sijal,g=S.G,me=KL.me(),o=g.nations[window.__o],K=g.nations.length;if(k%6===0){me.troops=Math.max(me.troops,300000+me.tiles*10);o.troops=Math.min(o.troops,20000);}
+        if(o.alive&&!KL.atkOn(o.id))S.fn.launchAttack(g,me.id,o.id,.6,-1,-1);
+        if(k%9===0)for(const n of g.nations)if(n&&n.alive&&n.id!==me.id&&n.id!==o.id&&g.nb[me.id*K+n.id]>0&&!KL.atkOn(n.id)&&n.tiles<me.tiles*1.5)S.fn.launchAttack(g,me.id,n.id,.15,-1,-1);
+        if([10,24,38,52].includes(k)){const n=g.nations[window.__wit[(k-10)/14]];if(n)KL.emo(n,10,60);}
+        if(!o.alive&&!window.__kd){window.__kd=1;KL.mark('kill');}window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];
+        if(me.alive)KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.3,'👑 أنا','#ffd23f');if(o.alive)KL.tag('o',o.cx,o.cy-Math.sqrt(o.tiles)*.3,'💀 Storm_66','#ff6b6b');else KL.untag('o');
+        KL.cam(g.W/2,g.H/2,.1);return window.__kd&&me.tiles/g.M.land>=.25&&k>(window.__kk=window.__kk||k)+40;}},
+    {name:'end',max:75,tpf:1,start:()=>{const g=__sijal.G,me=KL.me();KL.emo(me,5,80);window.__fin=Math.round(me.tiles/g.M.land*100);KL.untag();KL.tag('me',me.cx,me.cy-Math.sqrt(me.tiles)*.35,'👑 رجعت','#ffd23f');KL.spot(me.cx,me.cy,Math.sqrt(me.tiles)*.75);},
+      frame:k=>{const g=__sijal.G,me=KL.me();window.__ser[window.__F]=[KL.cities(me.id).length,me.tiles/g.M.land];KL.cam(g.W/2,g.H/2,.1);return false;}}
+  ],
   // ── 'a map full of tribes': how many can I eat before the big realms do? A clock and a counter ──
   tribes:[
     {name:'map',max:80,tpf:0,start:()=>{const g=__sijal.G,me=KL.spawn({x:.5,y:.5});window.__nt=g.nations.filter(n=>n&&n.alive&&n.minor).length;KL.cam(g.W/2,g.H/2,.1);window.__CT.snap=1;window.__ser=[];window.__eat=0;window.__mine=new Set();},
@@ -570,7 +629,7 @@ const STORIES={
   }
   marks.total=f;
   // extra moments the editor and the music need
-  const extra=await pg.evaluate(()=>({dbg:window.__dbg,ser:window.__ser||null,left:window.__left||null,al:window.__al?window.__al.filter((v,i)=>i%20===0):null,nt:window.__nt,eat:window.__eat,M:window.__M||{},boomAt:window.__boomAt,fall:window.__fall,dead:window.__dead,landK:window.__landK,took:window.__took,pk:window.__pk,fin:window.__fin,state:(()=>{const g=__sijal.G,me=g.nations[g.human];return{alive:me.alive,tiles:me.tiles};})()}));
+  const extra=await pg.evaluate(()=>({dbg:window.__dbg,ser:window.__ser||null,left:window.__left||null,al:window.__al?window.__al.filter((v,i)=>i%20===0):null,nt:window.__nt,eat:window.__eat,M:window.__M||{},boomAt:window.__boomAt,fall:window.__fall,dead:window.__dead,landK:window.__landK,took:window.__took,pk:window.__pk,nc:window.__nc,fin:window.__fin,state:(()=>{const g=__sijal.G,me=g.nations[g.human];return{alive:me.alive,tiles:me.tiles};})()}));
   marks.extra=extra;
   fs.writeFileSync(path.join(OUT,'marks.json'),JSON.stringify(marks));
   console.log('\n'+STORY,JSON.stringify(marks),errs.length?'ERR '+errs.join('|'):'no errors');
