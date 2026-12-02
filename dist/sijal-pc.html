@@ -1096,7 +1096,7 @@ body.cg{display:block!important}body.cg .made.beta{display:none!important}body.c
 </div>
 <script>
 window.SIJAL_MODE='pc';(function(){"use strict";
-const BUILD_ID='9184b5eb3d';
+const BUILD_ID='a3f5bb3d4a';
 // ── SIJAL · core: constants, utilities, shared data ──
 // the copy published on CrazyGames (window.SIJAL_HOST='cg'): online games still use sijalwar.com's servers, and there are no accounts, purchases or links out
 const HOST=(typeof window!=='undefined'&&window.SIJAL_HOST)||'',CG=HOST==='cg',API=CG?'https://sijalwar.com':'';
@@ -3736,7 +3736,9 @@ function loadProf(){
   // a name saved before the filter existed is dropped, so the player is asked for a new one
   if(UI.prof.name&&badName(UI.prof.name)){UI.prof.name='';UI.nameWasBad=1;}if(UI.prof.room&&badName(UI.prof.room))UI.prof.room='';
 }
-function saveProf(){try{localStorage.setItem('sijal.v1',JSON.stringify(UI.prof));}catch(e){}}
+function saveProf(){let j='';try{j=JSON.stringify(UI.prof);localStorage.setItem('sijal.v1',j);}catch(e){}
+  // on CrazyGames the progress is also kept by their data module (their own storage, which works inside their page and follows the player)
+  if(CG&&UI.cgData&&j)try{window.CrazyGames.SDK.data.setItem('sijal.v1',j);}catch(e){}}
 function applyMode(){
   const p=UI.prof,f=window.SIJAL_MODE,a=$('#app');
   UI.mob=f?f==='mobile':p.ui===2||(p.ui===0&&(matchMedia('(pointer:coarse)').matches||innerWidth<760));
@@ -3745,7 +3747,7 @@ function applyMode(){
 
 // ── audio: everything is synthesised ──
 const AU={ctx:null,out:null,fx:null,mus:null,dst:null,deg:4,step:0};
-function applyVol(){const p=UI.prof;if(!AU.ctx)return;AU.fx.gain.value=p.sound?(p.volS==null?70:p.volS)/100*1.2:0;AU.mus.gain.value=p.music?(p.volM==null?70:p.volM)/100*1.3*(20/70):0;}
+function applyVol(){const p=UI.prof;if(!AU.ctx)return;if(UI.cgMute){AU.fx.gain.value=0;AU.mus.gain.value=0;return;}AU.fx.gain.value=p.sound?(p.volS==null?70:p.volS)/100*1.2:0;AU.mus.gain.value=p.music?(p.volM==null?70:p.volM)/100*1.3*(20/70):0;}
 function auInit(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{if(AU.ctx&&AU.ctx.state==='closed')AU.ctx=null;
     if(!AU.ctx){if(MUS.cur){try{MUS.cur.s.stop();}catch(e){}MUS.cur=null;}const a=AU.ctx=new C();AU.out=a.createGain();AU.out.gain.value=.55;AU.out.connect(a.destination);AU.fx=a.createGain();AU.mus=a.createGain();AU.fx.connect(AU.out);AU.mus.connect(AU.out);applyVol();}
     if(AU.ctx.state!=='running'){AU.ctx.resume();clearTimeout(AU.fix);AU.fix=setTimeout(()=>{if(AU.ctx&&AU.ctx.state!=='running'){try{AU.ctx.close();}catch(e){}AU.ctx=null;}},600);}}catch(e){}}
@@ -5424,7 +5426,15 @@ function bindInput(){
 // ── main loop ──
 // CrazyGames SDK (only in their copy): tell it when loading is done and when real play starts and stops
 function cgEv(n){try{const k=window.CrazyGames&&window.CrazyGames.SDK;if(CG&&k&&k.game&&typeof k.game[n]==='function')k.game[n]();}catch(e){}}
-function cgBoot(){if(!CG)return;document.body.classList.add('cg');try{const k=window.CrazyGames&&window.CrazyGames.SDK;if(k&&k.init)Promise.resolve(k.init()).then(()=>{cgEv('loadingStop');}).catch(()=>{});}catch(e){}}
+function cgBoot(){if(!CG)return;document.body.classList.add('cg');try{const k=window.CrazyGames&&window.CrazyGames.SDK;if(k&&k.init)Promise.resolve(k.init()).then(()=>{cgEv('loadingStop');cgSync(k);}).catch(()=>{});}catch(e){}}
+// after the SDK is ready: take the saved progress from CrazyGames' data module when it is further along than this browser's copy,
+// then keep saving there; and follow their mute setting
+function cgSync(k){
+  try{const d=k.data,rem=d&&d.getItem('sijal.v1');let loc=null;try{loc=localStorage.getItem('sijal.v1');}catch(e){}
+    if(rem&&rem!==loc){let R={},L={};try{R=JSON.parse(rem)||{};}catch(e){}try{L=JSON.parse(loc||'{}')||{};}catch(e){}
+      if((R.games|0)>(L.games|0)||((R.games|0)===(L.games|0)&&(R.xp|0)>(L.xp|0))){try{localStorage.setItem('sijal.v1',rem);}catch(e){}loadProf();applyMode();applyVol();if(UI.screen==='menu')renderMenu();}}
+    UI.cgData=!!d;saveProf();}catch(e){}
+  try{const g=k.game;UI.cgMute=!!(g.settings&&g.settings.muteAudio);applyVol();if(g.addSettingsChangeListener)g.addSettingsChangeListener(st=>{UI.cgMute=!!(st&&st.muteAudio);applyVol();});}catch(e){}}
 function frame(ts){
   requestAnimationFrame(frame);if(NET.on&&!NET.host)netPlay();if(CG){const g0=G,pl=!!(g0&&!g0.o.demo&&g0.started&&!g0.over&&UI.phase==='play'&&!UI.screen&&!UI.paused);if(pl!==!!UI.cgPlay){UI.cgPlay=pl;cgEv(pl?'gameplayStart':'gameplayStop');}}const dt=Math.min(100,(ts-lastTs)||16);lastTs=ts;const g=G;if(UI.rad&&(UI.screen||UI.phase!=='play'||!g||g.o.demo))radClose();if(g&&!g.o.demo&&g.started&&UI.statG!==g){UI.statG=g;stat('games');{const P=UI.prof,d=sDay();if(P.pDay!==d){P.pDay=d;stat('uplay');saveProf();}}stat('g_'+(NET.on?'o':g.o.daily?'d':UI.mType||'c'));{const P=UI.prof;if(!P.srcP&&P.src&&P.src!=='old'){P.srcP=1;stat('p_'+P.src);saveProf();}}}if(g&&!g.o.demo&&g.started&&!g.over&&UI.phase==='play'&&!document.hidden){const p=UI.prof;addStat('ms',dt);SQ.ms+=dt;if(g.o.daily&&p.dailyDone!==g.o.daily){p.dailyDone=g.o.daily;saveProf();}if(p.ms-(UI.msSaved||0)>3e4){UI.msSaved=p.ms;saveProf();if(Date.now()-(UI.lbPushed||0)>3e5){UI.lbPushed=Date.now();lbPush();}}}if(!g||!R.land)return;
   if(g.o.demo){cam.tx=g.W/2+Math.sin(ts/21000)*g.W*.16;cam.ty=g.H/2+Math.cos(ts/27000)*g.H*.12;cam.tz=fitZoom(g)*1.5;if(g.over||g.tick>7000){startDemo();return;}}
