@@ -22,7 +22,7 @@ function saveProf(){let j='';try{j=JSON.stringify(UI.prof);localStorage.setItem(
 function applyMode(){
   const p=UI.prof,f=window.SIJAL_MODE,a=$('#app');
   UI.mob=f?f==='mobile':p.ui===2||(p.ui===0&&(matchMedia('(pointer:coarse)').matches||innerWidth<760));
-  a.classList.toggle('mob',UI.mob);a.dir=UI.lang==='ar'?'rtl':'ltr';a.lang=UI.lang;
+  a.classList.toggle('mob',UI.mob);a.dir=UI.lang==='ar'?'rtl':'ltr';a.lang=UI.lang;document.documentElement.dir=a.dir;document.documentElement.lang=UI.lang;
 }
 
 // ── audio: everything is synthesised ──

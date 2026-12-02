@@ -701,7 +701,7 @@ h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:6px}
 .lvf{display:block;flex:none;overflow:visible;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
 .lvf .fr-spin{animation:lvspin 14s linear infinite}.lvf .fr-spin2{animation:lvspin 6s linear infinite reverse}.lvf .fr-pulse{animation:frp 2.4s ease-in-out infinite}
 @keyframes frp{50%{opacity:.45}}
-.pchip .lvf{margin:-8px -4px -8px 0}.lvm{display:inline-block;vertical-align:middle;margin-inline-end:4px}.lvm .lvf{filter:none}
+.pchip .lvf{margin-block:-8px;margin-inline:-4px 0}.lvm{display:inline-block;vertical-align:middle;margin-inline-end:4px}.lvm .lvf{filter:none}
 .lvbig .lvf{margin:-6px}
 .avh{width:min(420px,100%);margin:6px 0 0;color:#ffe08a}
 .avg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(420px,100%)}

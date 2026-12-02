@@ -397,21 +397,23 @@ function draw(g,dt,ts){
     if(r<4&&!s.capital){c.fillStyle=rn?'#5f5650':BS?BS.f:n?n.css:'#8a8d92';const d=r*1.7;c.fillRect(p.x-d/2,p.y-d/2,d,d);c.globalAlpha=1;continue;}
     // cities keep the skin's outline; every other building wears the outline of its type, in the skin's colours
     const shp=(rr)=>city?bShape(c,BS?BS.sh:'c',p.x,p.y,rr):tShape(c,s.type,p.x,p.y,rr);
+    // a progress ring that follows the building's own outline (shield, diamond, arrow...): the outline is swept clockwise from the top
+    const ring=(f,off,col,lw)=>{f=clamp(f,0,1);c.save();c.lineJoin='round';c.lineWidth=lw;c.strokeStyle='rgba(6,12,20,.55)';shp(r+off);c.stroke();c.beginPath();c.moveTo(p.x,p.y);c.arc(p.x,p.y,r*3+20,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.closePath();c.clip();c.strokeStyle=col;shp(r+off);c.stroke();c.restore();};
     if(BS){shp(r);if(BS.gl&&R.q&&r>=6){c.save();c.shadowColor=BS.gl;c.shadowBlur=r*.9;c.fillStyle=BS.f;c.fill();c.restore();}else{c.fillStyle=BS.f;c.fill();}c.lineWidth=Math.max(1.6,r*.16);c.strokeStyle=BS.s;c.stroke();c.lineWidth=Math.max(1.2,r*.1);c.strokeStyle=n.css;shp(r+c.lineWidth*1.4);c.stroke();}
     else{shp(r);c.fillStyle=rn?'#5f5650':n?n.css:'#8a8d92';c.fill();c.lineWidth=s.capital?2.2:1.4;c.strokeStyle=s.capital?'#ffe9a8':'rgba(6,12,20,.9)';c.lineJoin='round';c.stroke();}
     // the icon inside a building only when zoomed in enough to read it; from afar the coloured outline says enough and costs far less
     if(r>8.5){const q=r*(city?1.5:1.35);c.drawImage(R.glyph[rn?'ruin':s.capital?'cap':s.type],p.x-q/2,p.y-q/2+(TGY[s.type]||0)*r,q,q);}
-    if(rn){c.strokeStyle=n?n.css:'#888';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,r+2,0,7);c.stroke();for(let k=0;k<3;k++){const ph=(ts/1400+k/3)%1;c.fillStyle=`rgba(70,66,62,${.55*(1-ph)})`;c.beginPath();c.arc(p.x+Math.sin(k*2.1+ph*3)*r*.4,p.y-r-ph*r*2.4,r*(.35+ph*.55),0,7);c.fill();}}
+    if(rn){c.strokeStyle=n?n.css:'#888';c.lineWidth=2;shp(r+2);c.stroke();for(let k=0;k<3;k++){const ph=(ts/1400+k/3)%1;c.fillStyle=`rgba(70,66,62,${.55*(1-ph)})`;c.beginPath();c.arc(p.x+Math.sin(k*2.1+ph*3)*r*.4,p.y-r-ph*r*2.4,r*(.35+ph*.55),0,7);c.fill();}}
     if(!city&&s.level>1&&z>=2.6){c.beginPath();c.arc(p.x+r*.8,p.y-r*.8,6,0,7);c.fillStyle='#0b1826';c.fill();c.font=`700 10px ${FONT}`;c.fillStyle='#f6dc9a';c.fillText(s.level,p.x+r*.8,p.y-r*.75);}
-    if(s.upAt>g.tick){c.strokeStyle='#f6dc9a';c.lineWidth=2.5;c.beginPath();c.arc(p.x,p.y,r+4,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-(s.upAt-g.tick)/60));c.stroke();}
+    if(s.upAt>g.tick)ring(1-(s.upAt-g.tick)/60,4,'#f6dc9a',2.5);
     if(city&&z>=4.2){
       c.font=`600 ${Math.round(clamp(z*1.9,10,13))}px ${FONT}`;c.lineWidth=3;c.strokeStyle='rgba(6,12,20,.8)';txt(c,cityName(s.name,UI.lang),p.x,p.y+r+9,'#f6ecd2');
       c.beginPath();c.arc(p.x+r*.8,p.y-r*.8,6,0,7);c.fillStyle='#0b1826';c.fill();c.font=`700 10px ${FONT}`;c.fillStyle='#f6dc9a';c.fillText(s.level,p.x+r*.8,p.y-r*.75);
     }
     if(s.type==='mon'){const left=Math.max(0,Math.ceil((s.cd-g.tick)/TPS));c.font=`700 13px ${FONT}`;c.lineWidth=3;c.strokeStyle='rgba(6,12,20,.9)';txt(c,left+'s',p.x,p.y-r-9,'#ffe9a8');
-      c.strokeStyle='rgba(255,233,168,.7)';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,r+5+Math.sin(ts/200)*2,0,7);c.stroke();}
-    if(s.type==='silo'&&s.cd>g.tick&&s.owner===me){c.strokeStyle='#f2b441';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,r+3,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-(s.cd-g.tick)/50));c.stroke();}
-    if(s.build>g.tick){c.globalAlpha=1;c.strokeStyle='#ffe9a8';c.lineWidth=2.5;c.beginPath();c.arc(p.x,p.y,r+3.5,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-(s.build-g.tick)/(s.bt||60)));c.stroke();if(s.owner===me){c.font=`700 11px ${FONT}`;c.lineWidth=3;c.strokeStyle='rgba(6,12,20,.9)';txt(c,Math.ceil((s.build-g.tick)/TPS)+'s',p.x,p.y-r-10,'#ffe9a8');}}
+      c.strokeStyle='rgba(255,233,168,.7)';c.lineWidth=2;c.lineJoin='round';shp(r+5+Math.sin(ts/200)*2);c.stroke();}
+    if(s.type==='silo'&&s.cd>g.tick&&s.owner===me)ring(1-(s.cd-g.tick)/50,3,'#f2b441',2);
+    if(s.build>g.tick){c.globalAlpha=1;ring(1-(s.build-g.tick)/(s.bt||60),3.5,'#ffe9a8',2.5);if(s.owner===me){c.font=`700 11px ${FONT}`;c.lineWidth=3;c.strokeStyle='rgba(6,12,20,.9)';txt(c,Math.ceil((s.build-g.tick)/TPS)+'s',p.x,p.y-r-10,'#ffe9a8');}}
   }
   // nation labels: your realm first, then the largest; each one avoids building icons and every label already placed
   const LB=[],LO=g.nations.filter(n=>n&&n.alive&&n.tiles).sort((a,b)=>(b.id===me)-(a.id===me)||b.tiles-a.tiles),fmax=clamp(Math.min(cw,ch)*.085,22,56);
@@ -577,7 +579,7 @@ function draw(g,dt,ts){
         c.lineWidth=2.5;c.setLineDash([3,6]);dr(UI.railPrev.trade,'rgba(120,230,160,.9)');c.setLineDash([7,6]);dr(UI.railPrev.paths,'rgba(255,233,168,.95)');c.setLineDash([]);}ok=!canBuild(g,H,k,i);}else if(m[0]==='m')rad=MSL[k].r;else if(m[0]==='s'){const sh=shoreNear(g,i,+k,10);ok=sh>=0;if(sh>=0)i=sh;rad=2.5;}else rad={bribe:9,tsunami:10,beam:5}[FAC[H.fac].ult]||0;
     const p=w2s(i%g.W+.5,((i/g.W)|0)+.5);
     c.strokeStyle=ok?'rgba(120,240,160,.95)':'rgba(255,100,90,.95)';c.fillStyle=ok?'rgba(120,240,160,.14)':'rgba(255,100,90,.14)';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,rad*z,0,7);c.fill();c.stroke();
-    if(m[0]==='b'){const r=Math.max(2.5,z*(k==='city'?2.65:2.6)),q=r*1.5;c.globalAlpha=.6+.3*Math.sin(ts/160);tShape(c,k,p.x,p.y,r);c.fillStyle=ok?H.css:'#a33';c.fill();c.lineWidth=2;c.strokeStyle='#fff';c.stroke();c.drawImage(R.glyph[k],p.x-q/2,p.y-q/2,q,q);c.globalAlpha=1;}
+    if(m[0]==='b'){const r=Math.max(2.5,z*(k==='city'?2.65:2.6)),q=r*1.5;c.globalAlpha=.6+.3*Math.sin(ts/160);if(k==='city'&&H.bld&&BSTY[H.bld])bShape(c,BSTY[H.bld].sh,p.x,p.y,r);else tShape(c,k,p.x,p.y,r);c.fillStyle=ok?H.css:'#a33';c.fill();c.lineWidth=2;c.strokeStyle='#fff';c.stroke();c.drawImage(R.glyph[k],p.x-q/2,p.y-q/2,q,q);c.globalAlpha=1;}
     else{c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(p.x-9,p.y);c.lineTo(p.x+9,p.y);c.moveTo(p.x,p.y-9);c.lineTo(p.x,p.y+9);c.stroke();}
   }
   // who is attacking you: a ring on their capital, or an arrow at the screen edge pointing to it
