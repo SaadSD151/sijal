@@ -1096,7 +1096,7 @@ body.cg{display:block!important}body.cg .made.beta{display:none!important}body.c
 </div>
 <script>
 window.SIJAL_MODE='mobile';(function(){"use strict";
-const BUILD_ID='bd7be3b719';
+const BUILD_ID='25f4d7312e';
 // ── SIJAL · core: constants, utilities, shared data ──
 // the copy published on CrazyGames (window.SIJAL_HOST='cg'): online games still use sijalwar.com's servers, and there are no accounts, purchases or links out
 const HOST=(typeof window!=='undefined'&&window.SIJAL_HOST)||'',CG=HOST==='cg',API=CG?'https://sijalwar.com':'';
@@ -4050,6 +4050,7 @@ function applyGfx(){R.q=gfxLv();try{resize();}catch(e){}}
 function renderSettings(){
   const p=UI.prof,vm=p.volM==null?70:p.volM,vs=p.volS==null?70:p.volS;
   $('#help').innerHTML=`<h2>${t('settings')}</h2><div class="opts" style="grid-template-columns:minmax(0,1fr);width:min(460px,100%)">
+  ${CG?`<div><h3>${t('accName')}</h3><input id="inName" class="cin" maxlength="15" value="${esc(p.name)}" placeholder="${t('defName')}" autocomplete="off"><div class="row namer"><button class="btn sm" id="nameUndo" data-a="nameUndo" disabled>${t('nameUndo')}</button><button class="btn sm ok" id="nameSave" data-a="nameSave" disabled>${t('nameSave')}</button></div><p class="good" id="nameMsg"></p></div>`:''}
   <div><h3>${t('volM')}</h3><div class="rng"><input type="range" id="volM" min="0" max="100" step="5" value="${vm}" aria-label="${t('volM')}"><b id="volMv">${vm}</b></div></div>
   <div><h3>${t('volS')}</h3><div class="rng"><input type="range" id="volS" min="0" max="100" step="5" value="${vs}" aria-label="${t('volS')}"><b id="volSv">${vs}</b></div></div>
   <div><h3>${t('langName')}</h3><div class="chips" style="justify-content:flex-start"><button class="chip${UI.lang==='ar'?' on':''}" data-a="lang:ar">العربية</button><button class="chip${UI.lang==='en'?' on':''}" data-a="lang:en">English</button></div></div>
@@ -4060,6 +4061,8 @@ function renderSettings(){
 }
 // ── play time and the online leaderboard ──
 const hrs=ms=>(ms/3.6e6).toFixed(ms<3.6e7?1:0);
+// the CrazyGames copy has a leaderboard of its own players
+const LBN=CG?'lbcg':'lb';
 function lbAuth(){
   const f=UI.prof.fb||(UI.prof.fb={});if(f.tok&&f.exp>Date.now()+6e4)return Promise.resolve(f);
   const done=j=>{if(!j||!(j.idToken||j.id_token))throw 0;f.tok=j.idToken||j.id_token;f.rt=j.refreshToken||j.refresh_token||f.rt;f.uid=j.localId||j.user_id||f.uid;f.exp=Date.now()+(+(j.expiresIn||j.expires_in)||3600)*1000;saveProf();return f;};
@@ -4099,12 +4102,12 @@ function cloudSync(){
   if(!p.games&&!(p.fb&&p.fb.user))return Promise.resolve();
   const sent=Object.assign({},p.pend||{}),day=Math.floor(Date.now()/864e5),dxOld=p.dxD===day?p.dxV|0:0;if(sent.xp>0)sent.xp=Math.max(0,Math.min(sent.xp,DAY_CAP-dxOld));const hSent=(Array.isArray(p.histPend)?p.histPend:[]).slice();let uid;
   return UI.syncing=lbAuth().then(f=>{uid=f.uid;const body={n:cleanName(p.name||t('defName'),t('defName')).slice(0,15),t:{'.sv':'timestamp'}};if(p.fb&&p.fb.user)body.u=p.fb.user;body.av=p.avatar|0;if(p.dLast){body.dl=p.dLast;body.ds=p.dStreak|0;}if(p.dailyDone)body.dd=p.dailyDone;if(p.polls&&Object.keys(p.polls).length)body.pv=p.polls;for(const k in SK){const v=Math.round(sent[k]||0);if(v)body[SK[k]]={'.sv':{increment:v}};}if(Math.round(sent.xp||0)>0){body.cd=day;body.cx=dxOld+Math.round(sent.xp);}for(const e of hSent)body['hist/h'+e.d]=e;
-    const flat=()=>fetch(LB_DB+'/lb/'+uid+'.json?auth='+f.tok,{method:'PUT',body:JSON.stringify({pf:myPf(p),n:body.n,w:p.wins|0,h:Math.round(p.ms||0),g:p.games|0,b:hasBadge(p)?1:0,r:rankShow(p),av:p.avatar|0,lk:p.lvLook==null?null:p.lvLook,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,t:{'.sv':'timestamp'}})});
+    const flat=()=>fetch(LB_DB+'/'+LBN+'/'+uid+'.json?auth='+f.tok,{method:'PUT',body:JSON.stringify({pf:myPf(p),n:body.n,w:p.wins|0,h:Math.round(p.ms||0),g:p.games|0,b:hasBadge(p)?1:0,r:rankShow(p),av:p.avatar|0,lk:p.lvLook==null?null:p.lvLook,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,t:{'.sv':'timestamp'}})});
     let saved=true;return fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok,{method:'PATCH',body:JSON.stringify(body)}).then(r=>{saved=r.ok;return fetch(LB_DB+'/users/'+uid+'.json?auth='+f.tok).then(r=>r.ok?r.json():null);}).then(u=>{
       if(!saved&&!u){UI.noUsers=1;return flat();}
       if(!u||(p.fb||{}).uid!==uid)return;p.dxD=u.cd|0;p.dxV=u.cx|0;if(!saved){const d=p.pend||{};for(const k in SK)p[k]=(u[SK[k]]||0)+(d[k]||0);saveProf();return;}histMerge(p,u.hist,hSent,uid,f.tok);if(u.av!=null&&p.avatar==null)p.avatar=u.av|0;if(u.dl>(p.dLast|0)){p.dLast=u.dl;p.dStreak=u.ds|0;}if(u.dd>(p.dailyDone|0))p.dailyDone=u.dd;if(u.pv&&typeof u.pv==='object'){let ch=0;const P=p.polls||(p.polls={});for(const k in u.pv)if(!P[k]&&/^[abc]$/.test(u.pv[k])){P[k]=u.pv[k];ch=1;}if(ch&&UI.screen==='menu')setTimeout(renderMenu,0);}const d=p.pend||{};for(const k in SK){d[k]=(d[k]||0)-(sent[k]||0);if(Math.abs(d[k])<1)d[k]=0;p[k]=(u[SK[k]]||0)+d[k];}
       passFetch(f.tok);banCheck(uid,f.tok);warnCheck(uid,f.tok);
-      return fetch(LB_DB+'/lb/'+uid+'.json?auth='+f.tok,{method:'PUT',body:JSON.stringify({pf:myPf(p),n:body.n,w:u.w|0,h:Math.round(u.ms||0),g:u.g|0,b:hasBadge(p)?1:0,r:rankShow(p),av:p.avatar|0,lk:p.lvLook==null?null:p.lvLook,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,t:{'.sv':'timestamp'}})});});})
+      return fetch(LB_DB+'/'+LBN+'/'+uid+'.json?auth='+f.tok,{method:'PUT',body:JSON.stringify({pf:myPf(p),n:body.n,w:u.w|0,h:Math.round(u.ms||0),g:u.g|0,b:hasBadge(p)?1:0,r:rankShow(p),av:p.avatar|0,lk:p.lvLook==null?null:p.lvLook,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,t:{'.sv':'timestamp'}})});});})
     .then(()=>{UI.lbPushed=Date.now();if(UI.screen==='menu')renderMenu();}).catch(()=>{}).then(()=>{UI.syncing=null;});
 }
 const lbPush=cloudSync;
@@ -4214,7 +4217,7 @@ function renderLbProfile(id){const rows=Array.isArray(UI.lbRows)?UI.lbRows:[],i=
 function renderMyCard(){const p=UI.prof,f=p.fb||{},rows=Array.isArray(UI.lbRows)?UI.lbRows:[],i=rows.findIndex(x=>x.id===f.uid);
   profCard({id:f.uid,n:cleanName(p.name||t('defName'),t('defName')),w:p.wins|0,g:p.games|0,h:Math.round(p.ms||0),r:rankShow(p),av:p.avatar|0,lk:p.lvLook==null?null:p.lvLook,lv:p.hideLv?0:lvInfo(lifeXp(p)).lv,b:hasBadge(p)?1:0,pf:myPf(p),lk:p.lvLook,t:Date.now()},i>=0?i+1:0,'myCardBack');
   const c=$('.lbp');if(c)c.insertAdjacentHTML('beforebegin',`<p class="keys">👁️ ${t('myCardNote')}</p>`);
-  if(i<0&&cloudOn()&&f.uid)fetch(LB_DB+'/lb.json?orderBy=%22w%22&limitToLast=100').then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const a=Object.entries(j).map(([id,v])=>Object.assign({id},v)).filter(r=>r&&typeof r.n==='string'&&(r.g|0)>0).sort((x,y)=>(y.w||0)-(x.w||0)||(y.h||0)-(x.h||0)),k=a.findIndex(x=>x.id===f.uid),b=$('.lbp .acst b');if(b&&k>=0)b.textContent='#'+(k+1);}).catch(()=>{});}
+  if(i<0&&cloudOn()&&f.uid)fetch(LB_DB+'/'+LBN+'.json?orderBy=%22w%22&limitToLast=100').then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const a=Object.entries(j).map(([id,v])=>Object.assign({id},v)).filter(r=>r&&typeof r.n==='string'&&(r.g|0)>0).sort((x,y)=>(y.w||0)-(x.w||0)||(y.h||0)-(x.h||0)),k=a.findIndex(x=>x.id===f.uid),b=$('.lbp .acst b');if(b&&k>=0)b.textContent='#'+(k+1);}).catch(()=>{});}
 function profCard(r,pos,back){
   const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0,ago=r.t?Math.max(0,Math.round((Date.now()-r.t)/6e4)):null;
   const seen=ago==null?'—':ago<2?t('hiNow'):ago<60?t('hiMin',ago):ago<1440?t('hiHr',Math.round(ago/60)):t('hiDay',Math.round(ago/1440));
@@ -4224,7 +4227,7 @@ function profCard(r,pos,back){
 }
 function openLB(){
   UI.lbRows=null;renderLB();show('help');if(!cloudOn())return;const s=UI.lbSort||'w',me=(UI.prof.fb||{}).uid;
-  lbPush().then(()=>fetch(LB_DB+'/lb.json?orderBy=%22'+s+'%22&limitToLast=100')).then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{
+  lbPush().then(()=>fetch(LB_DB+'/'+LBN+'.json?orderBy=%22'+s+'%22&limitToLast=100')).then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{
     const a=Object.entries(j||{}).map(([id,v])=>Object.assign({id},v)).filter(r=>r&&typeof r.n==='string'&&(r.g|0)>0&&(r.id===me||(r.n.trim()&&r.n!=='دولتي'&&r.n!=='My Realm')));a.sort((x,y)=>(y[s]||0)-(x[s]||0)||(y[s==='w'?'h':'w']||0)-(x[s==='w'?'h':'w']||0));
     if((UI.lbSort||'w')===s){UI.lbRows=a;if($('#help .lbh'))renderLB();}}).catch(()=>{UI.lbRows='err';if($('#help .lbh'))renderLB();});
 }
@@ -5207,8 +5210,8 @@ function act(a){
     case'lb':$('#lb').classList.toggle('open');break;
     case'home':if(me&&me.cap)lookAt(me.cap.x,me.cap.y,Math.max(cam.tz,7));break;
     case'nat':if(+v!==g.human)openCard(+v);else if(me.cap)lookAt(me.cap.x,me.cap.y);if(UI.mob)$('#lb').classList.remove('open');break;
-    case'nameSave':{const v=((UI.nameDraft!=null?UI.nameDraft:p.name)||'').slice(0,15);if(badName(v)){sfx('err');const m=$('#nameMsg');if(m){m.className='bad';m.textContent=t('nameBad');}break;}p.name=v;UI.nameDraft=null;saveProf();cloudSync();renderAccount();const m=$('#nameMsg');if(m)m.textContent=t('nameSaved',v||t('defName'));break;}
-    case'nameUndo':UI.nameDraft=null;renderAccount();break;
+    case'nameSave':{const v=((UI.nameDraft!=null?UI.nameDraft:p.name)||'').slice(0,15);if(badName(v)){sfx('err');const m=$('#nameMsg');if(m){m.className='bad';m.textContent=t('nameBad');}break;}p.name=v;UI.nameDraft=null;saveProf();cloudSync();if(CG)renderSettings();else renderAccount();const m=$('#nameMsg');if(m)m.textContent=t('nameSaved',v||t('defName'));break;}
+    case'nameUndo':UI.nameDraft=null;if(CG)renderSettings();else renderAccount();break;
     case'cheat':{const c=p.cheat||(p.cheat={});c[v]=!c[v];saveProf();renderSetup();break;}
     case'radR':UI.ratio=+v/100;{const r=$('#rs');if(r)r.value=+v;}hudUpdate();if(UI.rad)radOpen(UI.rad.i,UI.rad.x,UI.rad.y,UI.rad.more);break;
     case'pass':renderPass();show('help');if((UI.prof.passT==null?-1:UI.prof.passT)<PASS.length)ppPrep();break;
