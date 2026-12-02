@@ -52,7 +52,7 @@ const C={
       SEC=Math.round(((m('collapse')-br)*1+(lw-m('collapse'))*4)/10);
     return[[0,T(m('ally')),`<y><bdi dir="ltr">${PK}%</bdi></y> من الوطن العربي كان لي 👑`,'hook'],[0,T(m('ally')),`وخسرته في <r>${SEC} ثانية</r> 💔`,'hookB'],
     [T(m('ally')),T(m('stab')),'كان عندي حليف من أول المعركة 🤝'],[T(m('stab')),T(br),'وثقت فيه… وخليت حدودي معه فاضية 😌'],
-    [T(br),T(m('b1')||br+70),'فجأة… <r>غدر فيني</r> 🗡️'],[T(m('b1')||br+70),T(m('collapse')),'<r>3 نوويات</r> على مدني ☢️'],
+    [T(br),T(m('collapse')),'فجأة… <r>غدر فيني</r> 🗡️<br>وضرب مدني بالنووي ☢️'],
     [T(m('collapse')),T(m('end')),'وكل الجيران هجموا مرة وحدة ⚔️'],[T(m('end')),outro,`من <y><bdi dir="ltr">${PK}%</bdi></y> إلى <r><bdi dir="ltr">${FIN}%</bdi></r> 💔`]].filter(c=>isFinite(c[0])&&isFinite(c[1])&&c[1]>c[0]);})(),
   oquad:[[0,T(m('stop1')||m('back')),'<r>4 نوويات</r> علي مرة وحدة ☢️','hook'],[0,T(m('stop1')||m('back')),'والقبة <y>مستوى 5</y>… تصدها؟ 🛡️','hookB'],
     [T(m('stop1')||m('back')),T(m('back')),(X.hit?'صدّت '+(4-X.hit)+' من 4 🛡️':'صدّتها <y>كلها</y> 🛡️🔥')],
@@ -139,7 +139,7 @@ const HITS={ofall:[[T(m('break')),.4,6],...['b1','b2','b3'].filter(k=>X[k]!=null
       if(STORY==='upgrades'){const on=t>=2.6&&t<outro;document.getElementById('split').style.opacity=t<outro?1:0;for(const [id,k] of [['ua','killA'],['ub','killB']]){const e=document.getElementById(id),kt=UPK[k];e.style.opacity=on?1:0;const v=Math.max(0,Math.min(kt!=null&&isFinite(kt)?kt:t,t)-2.6);e.textContent='⏱️ '+v.toFixed(1)+'s';}}
       if(STORY==='speed'){const h=document.getElementById('hud2');h.style.opacity=t>=.2&&t<outro?1:0;if(ser){document.getElementById('tmr').textContent='⏱️ '+Math.floor(ser[0]/60)+':'+String(Math.floor(ser[0]%60)).padStart(2,'0');document.getElementById('pct').textContent='🗺️ '+Math.round(ser[1]*100)+'%';}}
       if(STORY==='tribes'){const h=document.getElementById('hud2');h.style.opacity=t>=H&&t<outro?1:0;if(ser){if(ser[0]!=null)document.getElementById('tmr').textContent='⏱️ '+Math.floor(ser[0]/60)+':'+String(Math.floor(ser[0]%60)).padStart(2,'0');document.getElementById('pct').textContent='🏕️ '+ser[1];}}
-      if(STORY==='ofall'){const h=document.getElementById('hud2');for(const sp of h.children){sp.style.whiteSpace='nowrap';sp.style.fontSize='19px';sp.dir='rtl';}h.style.opacity=t<outro?1:0;document.getElementById('tmr').textContent='🌐 أونلاين';if(ser)document.getElementById('pct').textContent='🗺️ أرضي '+Math.round(ser[1]*100)+'%';}
+      if(STORY==='ofall'){const h=document.getElementById('hud2');for(const sp of h.children){sp.style.whiteSpace='nowrap';sp.style.fontSize='19px';sp.dir='rtl';}h.style.opacity=t<outro?1:0;document.getElementById('tmr').textContent='🌐 أونلاين';if(ser)document.getElementById('pct').innerHTML='🗺️ أرضي <bdi dir="ltr">'+Math.round(ser[1]*100)+'%</bdi>';}
       if(STORY==='onuke'||STORY==='oduo'||STORY==='oquad'){const h=document.getElementById('hud2');document.getElementById('tmr').style.display='none';h.style.opacity=t<outro?1:0;document.getElementById('pct').textContent='🌐 أونلاين · 50 لاعب';}
       if(STORY==='royale'){const h=document.getElementById('hud2');document.getElementById('tmr').style.display='none';h.style.opacity=t>=H&&t<outro?1:0;if(ser)document.getElementById('pct').textContent='👑 باقي '+ser[0];}
       if(STORY==='survive'){const h=document.getElementById('hud2');document.getElementById('tmr').style.display='none';const lv=left&&left[F.s];h.style.opacity=F.fx==='main'&&lv!=null&&t<outro?1:0;if(lv!=null)document.getElementById('pct').textContent='🏙️ '+lv+' مدن';}

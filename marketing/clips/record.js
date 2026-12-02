@@ -494,18 +494,18 @@ const STORIES={
         window.__ser[window.__F]=[0,me.tiles/g.M.land];KL.camF(A.cx,A.cy,window.__az);return false;}},
     {name:'stab',max:230,tpf:1,start:()=>{const g=__sijal.G,me=KL.me(),A=g.nations[window.__A];window.__c=KL.contact(A.id)||{x:A.cx,y:A.cy};
         // my army is far away on the other side, and the border with my friend is empty
-        me.troops=Math.min(me.troops,40000);A.era=4;A.gold=1e9;window.__tgt=KL.cities(me.id).concat([me.cap]).filter((c,i,a)=>a.indexOf(c)===i).sort((a,b)=>KL.d2(a,window.__c)-KL.d2(b,window.__c)).slice(0,3).map(c=>c.i);
-        window.__dbg=[];for(let j=0;j<3;j++){let s=KL.placeNear(A,'silo',A.cap.x+(j-1)*3,A.cap.y+2,2.5)||KL.placeNear(A,'silo',A.cx+(j-1)*4,A.cy,2);if(s){s.build=0;s.cd=0;}window.__dbg.push(!!s);}KL.noShield(me);KL.fxNew('boom','s');window.__nb=0;
+        me.troops=Math.min(me.troops,40000);A.era=4;A.gold=1e9;{const cs=KL.cities(me.id).filter(c=>c!==me.cap&&KL.d2(c,A.cap)>=26*26&&KL.d2(c,me.cap)<=70*70&&KL.d2(c,me.cap)>=10*10).sort((a,b)=>KL.d2(a,me.cap)-KL.d2(b,me.cap)),pick=[];for(const c of cs)if(pick.every(o=>KL.d2(o,c)>=12*12)&&pick.length<2)pick.push(c);window.__tgt=[me.cap].concat(pick).map(c=>c.i);window.__dbg=window.__tgt.map(i=>Math.round(Math.hypot(i%g.W-A.cap.x,((i/g.W)|0)-A.cap.y)));}
+        for(let j=0;j<3;j++){let s=KL.placeNear(A,'silo',A.cap.x+(j-1)*3,A.cap.y+2,2.5)||KL.placeNear(A,'silo',A.cx+(j-1)*4,A.cy,2);if(s){s.build=0;s.cd=0;}}KL.noShield(me);KL.fxNew('boom','s');window.__nb=0;
         const c=window.__c;KL.untag();KL.spot(c.x,c.y,16);KL.tag('A',A.cx,A.cy-Math.sqrt(A.tiles)*.3,'🤝 حليفي','#7ee08a');KL.tag('b',c.x,c.y-4,'الحدود فاضية 😌','#ffffff');},
       frame:k=>{const S=__sijal,g=S.G,me=KL.me(),A=g.nations[window.__A],c=window.__c;
         if(k===70){S.fn.breakAlly(g,A.id,me.id);KL.emo(A,13,70);A.troops=Math.max(A.troops,me.troops*8,300000);S.fn.launchAttack(g,A.id,me.id,.7,me.cap.x,me.cap.y);KL.mark('break');KL.untag('b');KL.tag('A',A.cx,A.cy-Math.sqrt(A.tiles)*.3,'🗡️ غدر فيني','#ff4d4d');}
-        if(k===115){KL.readySilos(A);for(const i of window.__tgt){for(const s of g.structs)if(s.owner===A.id&&s.type==='silo')s.cd=0;window.__dbg.push(S.fn.launchMissile(g,A.id,'nuke',i));}KL.mark('nukes');
-          KL.untag();const T=window.__tgt.map(i=>({x:i%g.W,y:(i/g.W)|0}));T.forEach((p,j)=>KL.tag('t'+j,p.x,p.y-2,'🎯 مدينتي','#ff4d4d'));
-          const mx=T.reduce((a,p)=>a+p.x,0)/T.length,my=T.reduce((a,p)=>a+p.y,0)/T.length,sp=Math.max(...T.map(p=>Math.hypot(p.x-mx,p.y-my)));window.__tc={x:mx,y:my,r:sp};KL.spot(mx,my,sp+10);}
-        const n=KL.fxNew('boom','s');for(let i=0;i<n;i++){window.__nb++;KL.mark('b'+window.__nb);}
+        if(k===85){KL.readySilos(A);for(const i of window.__tgt){for(const s of g.structs)if(s.owner===A.id&&s.type==='silo')s.cd=0;S.fn.launchMissile(g,A.id,'nuke',i);}KL.mark('nukes');
+          KL.untag();const T=window.__tgt.map(i=>({x:i%g.W,y:(i/g.W)|0}));
+          const mx=T.reduce((a,p)=>a+p.x,0)/T.length,my=T.reduce((a,p)=>a+p.y,0)/T.length,sp=Math.max(...T.map(p=>Math.hypot(p.x-mx,p.y-my)));window.__tc={x:mx,y:my,r:sp};KL.spot(mx,my,sp+10);KL.tag('t',mx,my-sp-4,'☢️ نوويات على مدني','#ff4d4d');}
+        const n=KL.fxNew('boom','s');for(let i=0;i<n;i++){window.__nb++;KL.mark('b'+window.__nb);}if(n)KL.untag('t');
         window.__ser[window.__F]=[0,me.tiles/g.M.land];
-        if(k<115)KL.camF(c.x,c.y,2.6);else{const C=window.__tc;KL.camF(C.x,C.y,Math.max(1.4,Math.min(3,140/(C.r*2+30))));}
-        if(k>115&&!g.missiles.length&&window.__nb>0){window.__lb=window.__lb||k;return k>window.__lb+60;}return false;}},
+        if(k<85)KL.camF(c.x,c.y,2.6);else{const C=window.__tc;KL.camF(C.x,C.y,Math.max(1.4,Math.min(3,140/(C.r*2+30))));}
+        if(k>85&&!g.missiles.length&&window.__nb>0){window.__lb=window.__lb||k;return k>window.__lb+60;}return false;}},
     {name:'collapse',max:330,tpf:4,start:()=>{const g=__sijal.G,me=KL.me();KL.untag();KL.tag('me',me.cx,me.cy,'أرضي 😰','#ffd23f');},
       frame:k=>{const S=__sijal,g=S.G,me=KL.me(),K=g.nations.length;me.troops=Math.min(me.troops,30000);
         if(k%12===0)for(const n of g.nations)if(KL.major(n)&&g.nb[me.id*K+n.id]>0&&!g.attacks.some(q=>q.a===n.id&&q.d===me.id)){n.troops=Math.max(n.troops,150000);S.fn.launchAttack(g,n.id,me.id,.5,me.cx|0,me.cy|0);if(k<120&&g.rng()<.4)KL.emo(n,[13,3,30][(k/12|0)%3],50);}
