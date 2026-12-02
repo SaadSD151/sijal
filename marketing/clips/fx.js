@@ -4,7 +4,7 @@
 //   node fx.js <marks.json from compose> <theme.mp3> <out.wav>
 const {chromium}=require('playwright'),fs=require('fs');
 const M=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),THEME=process.argv[3],OUT=process.argv[4];
-const theme=fs.readFileSync(THEME).toString('base64'),F=1/30,m=k=>M[k]!=null&&isFinite(M[k])?M[k]:null;
+const theme=fs.readFileSync(THEME).toString('base64'),theme2=process.argv[5]?fs.readFileSync(process.argv[5]).toString('base64'):null,SW=process.argv[6]&&M[process.argv[6]]!=null?M[process.argv[6]]:null,F=1/30,m=k=>M[k]!=null&&isFinite(M[k])?M[k]:null;
 // events: [time, kind, size]
 const E=[];const at=(t,k,v)=>{if(t!=null&&isFinite(t))E.push([t,k,v==null?1:v]);};
 const S=M.story;
@@ -18,6 +18,10 @@ if(S==='oquad'){
   at(m('rockets'),'launch',.6);at(m('r2'),'launch',.6);at(m('b1'),'boom',.5);at(m('b2'),'boom',.5);
   at(m('nuke')+30*F,'launch',1);at(m('nk')-1.1,'riser',1.1);at(m('nk'),'boom',1);
   for(const n of[8,20,32,44])at(m('fall')+n*F,'pop');at(m('kill'),'boom',.35);
+}else if(S==='ofall'){
+  at(m('ally')+12*F,'pop');at(m('ally')+50*F,'pop');at(m('break'),'stab');at(m('break')+.05,'pop');at(m('break')+.1,'march');
+  for(let j=0;j<3;j++)at(m('nukes')+j*.08,'launch',.8);at(m('nukes')+.3,'sirenOn');at(m('b1'),'sirenOff');
+  for(const k of['b1','b2','b3'])at(m(k),'boom',1);at(m('collapse'),'march');for(let t=m('collapse')+.4;t<M.outro-.3;t+=.85)at(t,'heart');
 }else if(S==='oduo'){
   at(m('look')+14*F,'pop');at(m('look')+68*F,'pop');
   at(m('incoming')+40*F,'launch',.8);at(m('incoming')+56*F,'launch',.8);at(m('incoming')+42*F,'sirenOn');at(m('stop2')||m('stop1'),'sirenOff');
@@ -27,7 +31,7 @@ if(S==='oquad'){
 }
 for(const t of M.caps||[])at(t,'cap');at(M.outro+.25,'chime');
 (async()=>{const b=await chromium.launch(),pg=await b.newPage();
-const b64=await pg.evaluate(async([theme,E,LEN,outro])=>{
+const b64=await pg.evaluate(async([theme,E,LEN,outro,theme2,SW])=>{
   const SR=44100,ac=new OfflineAudioContext(2,Math.ceil(SR*LEN),SR);
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=3.5;comp.attack.value=.003;comp.release.value=.25;const master=ac.createGain();master.gain.value=.6;comp.connect(master);master.connect(ac.destination);
   const fx=ac.createGain();fx.gain.value=1;fx.connect(comp);
@@ -37,6 +41,10 @@ const b64=await pg.evaluate(async([theme,E,LEN,outro])=>{
   const raw=Uint8Array.from(atob(theme),c=>c.charCodeAt(0)).buffer,buf=await ac.decodeAudioData(raw);
   const bed=ac.createBufferSource(),bg=ac.createGain();bed.buffer=buf;bed.loop=true;
   const BV=.42;bg.gain.setValueAtTime(0,0);bg.gain.linearRampToValueAtTime(BV,.3);bed.connect(bg);bg.connect(comp);bed.start(0);
+  if(theme2&&SW!=null){const r2=Uint8Array.from(atob(theme2),c=>c.charCodeAt(0)).buffer,b2=await ac.decodeAudioData(r2);
+    bg.gain.setValueAtTime(BV,SW-.05);bg.gain.linearRampToValueAtTime(0,SW+.25);
+    const s2=ac.createBufferSource(),g2=ac.createGain();s2.buffer=b2;s2.loop=true;g2.gain.setValueAtTime(0,SW);g2.gain.linearRampToValueAtTime(BV,SW+.2);s2.connect(g2);g2.connect(comp);s2.start(SW);
+    g2.gain.setValueAtTime(BV,Math.max(SW+.3,LEN-1.6));g2.gain.linearRampToValueAtTime(0,LEN);}
   const duck=(t,d,depth)=>{bg.gain.setValueAtTime(BV,t);bg.gain.linearRampToValueAtTime(BV*depth,t+.04);bg.gain.linearRampToValueAtTime(BV,t+d);};
   const ok=t=>t>=0&&t<LEN;
   const nb=(()=>{const n=SR*4,bf=ac.createBuffer(1,n,SR),d=bf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return bf;})();
@@ -54,15 +62,17 @@ const b64=await pg.evaluate(async([theme,E,LEN,outro])=>{
     pop:(t)=>{osc(t,560,.09,'sine',.16,{to:1250,tt:.06});osc(t+.05,1500,.06,'triangle',.05);},
     cap:(t)=>{nz(t-.05,.28,.11,'bandpass',5200,{to:900,q:1.3,a:.06});},
     chime:(t)=>{for(const[f,k]of[[1174.7,0],[1568,.08],[2349.3,.16]])osc(t+k,f,.9,'sine',.12);},
+    stab:(t)=>{nz(t,.35,.4,'highpass',3000,{to:9000});osc(t,1200,.5,'sawtooth',.08,{to:300,lp:4000});osc(t,55,1.2,'sine',.7,{to:30});duck(t,1,.2);},
+    heart:(t)=>{osc(t,62,.25,'sine',.5,{to:40});osc(t+.18,58,.22,'sine',.35,{to:38});},
     march:(t)=>{for(let k=0;k<4;k++){osc(t+k*.22,150,.3,'sine',.4,{to:60,tt:.2});nz(t+k*.22,.1,.18,'bandpass',1600,{q:.8});}}
   };
   let sOn=null;for(const[t,k,v]of E.sort((a,b)=>a[0]-b[0])){
     if(k==='sirenOn'){sOn=t;continue;}
     if(k==='sirenOff'){if(sOn!=null){for(let x=sOn;x<t-.1;x+=.9){osc(x,560,.45,'sawtooth',.045,{to:860,lp:2400,a:.05});osc(x+.45,860,.45,'sawtooth',.045,{to:560,lp:2400,a:.05});}}sOn=null;continue;}
     if(K[k])K[k](t,v);}
-  bg.gain.setValueAtTime(BV,Math.max(.4,LEN-1.6));bg.gain.linearRampToValueAtTime(0,LEN);
+  if(!(theme2&&SW!=null)){bg.gain.setValueAtTime(BV,Math.max(.4,LEN-1.6));bg.gain.linearRampToValueAtTime(0,LEN);}
   const r=await ac.startRendering(),N=r.length,L=r.getChannelData(0),R=r.getChannelData(1),dv=new DataView(new ArrayBuffer(44+N*4));const w=(o,x)=>{for(let i=0;i<x.length;i++)dv.setUint8(o+i,x.charCodeAt(i));};
   w(0,'RIFF');dv.setUint32(4,36+N*4,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,SR,true);dv.setUint32(28,SR*4,true);dv.setUint16(32,4,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,N*4,true);
   for(let i=0;i<N;i++){dv.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);dv.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true);}
-  const u8=new Uint8Array(dv.buffer);let o='';for(let i=0;i<u8.length;i+=0x8000)o+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(o);},[theme,E,M.len,M.outro]);
+  const u8=new Uint8Array(dv.buffer);let o='';for(let i=0;i<u8.length;i+=0x8000)o+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(o);},[theme,E,M.len,M.outro,theme2,SW]);
 fs.writeFileSync(OUT,Buffer.from(b64,'base64'));await b.close();console.log('wrote',OUT,E.length,'sounds');})();
