@@ -30,8 +30,10 @@ const SEAS=[{spd:1,cost:1,grow:1.3,gold:1},{spd:.82,cost:1,grow:1,gold:1},{spd:1
 // battle pass: opens at 10,000 experience, then one tier every 1,000; each tier unlocks a land pattern or a building style
 const PASS_AT=10000,PASS_STEP=1000,PATS=['stripes','dots','checker','grid','waves','chevron','bricks','stars','diamonds','zigzag','scales','runes','arab','lattice','crowns'],BLDS=['gold','stone','neon','royal','ice','obsidian','fire','jade','crimson','silver','sapphire','legend','goldlux','onyx'];
 // premium store skins (bought with gems): they repaint your whole realm, its pattern, borders and buildings
-const LUX={gold:{f:[88,16,30],p:[214,166,64],b:[255,214,105],pat:'crowns',bld:'goldlux',css:'#f1c24c'},night:{f:[14,14,16],p:[62,62,70],b:[255,255,255],pat:'lattice',bld:'onyx',css:'#ffffff'}},LUXK=Object.keys(LUX);
+const LUX={gold:{f:[88,16,30],p:[214,166,64],b:[255,214,105],pat:'crowns',bld:'goldlux',css:'#f1c24c'},night:{f:[14,14,16],p:[62,62,70],b:[255,255,255],pat:'lattice',bld:'onyx',css:'#ffffff'},herald:{f:[12,64,58],p:[64,196,164],b:[205,255,238],pat:'arab',bld:'jade',css:'#4fd1b0'}},LUXK=Object.keys(LUX);
 // what the store sells and for how many gems (the server keeps its own copy of the prices)
+// rewards for inviting friends (not sold): the frame at 3 friends, the map skin at 10
+const INV_REW=[['pf','recruit',3],['lux','herald',10]];
 const SHOP=[['lux','gold',300],['lux','night',300],['pf','emperor',100],['pf','shadow',100]];
 const PASS=[['pat','stripes'],['bld','gold'],['pat','dots'],['bld','stone'],['pat','checker'],['bld','neon'],['pat','grid'],['bld','royal'],['pat','waves'],['bld','ice'],['pat','chevron'],['bld','obsidian'],['pat','bricks'],['bld','fire'],['pat','stars'],['bld','jade'],['pat','diamonds'],['bld','crimson'],['pat','zigzag'],['bld','silver']];
 // building styles: fill, rim, shape, glow

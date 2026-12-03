@@ -223,6 +223,10 @@ async function route(req, env) {
       if (res.webSocket || res.status === 101) return res;
       const o = new Response(res.body, res); o.headers.set('access-control-allow-origin', '*'); return o;
     }
+    if ((u.pathname === '/api/invite' || u.pathname === '/api/inv-me') && req.method === 'POST') {
+      if (!env.FIREBASE_DB_SECRET) return json({ ok: false, why: 'setup' }, 503);
+      try { const b = await req.json(); return await (u.pathname === '/api/invite' ? inviteDone(env, b) : invMe(env, b)); } catch (e) { return json({ ok: false, why: 'error' }, 500); }
+    }
     if (u.pathname.startsWith('/api/')) return json({ ok: false, why: 'nope' }, 404);
     return env.ASSETS.fetch(req);
 }
@@ -288,6 +292,38 @@ function fakeOf(cfg) { let h = (cfg.seed ^ 0x5bd1e995) >>> 0; const r = () => ((
   // when each one joins, spread over the countdown (the last ones a little before the start)
   const span = cfg.startAt - cfg.openAt; return out.map((name, i) => ({ name, at: cfg.openAt + Math.floor(span * (.05 + .85 * (i + r() * .8) / n)) })); }
 const fakeNow = (cfg, real) => (cfg.fakes || (cfg.fakes = fakeOf(cfg))).filter(f => Date.now() >= f.at).slice(0, Math.max(0, cfg.maxP - 1 - (real | 0)));
+// ── invite reward: a friend counts once, when they are new, came from your link and finished a whole battle ──
+// site: sijalwar.com/?inv=<username> → invites/<uid> {n}; CrazyGames: SDK invite link with inv=<CrazyGames user id> → invcg/<id> {n}
+const cors = r => { r.headers.set('access-control-allow-origin', '*'); return r; };
+export async function inviteDone(env, body) {
+  if (body.cg) {
+    const me = await cgWho(String(body.cg)), by = String(body.inv || '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64);
+    if (!me || !by || me === by) return cors(json({ ok: false, why: 'who' }, 400));
+    if (await db(env, '/invdcg/' + me).catch(() => null)) return cors(json({ ok: true, why: 'done' }));
+    await db(env, '/invdcg/' + me, { method: 'PUT', body: JSON.stringify(by) });
+    await db(env, '/invcg/' + by, { method: 'PATCH', body: JSON.stringify({ n: { '.sv': { increment: 1 } }, t: { '.sv': 'timestamp' } }) });
+    return cors(json({ ok: true }));
+  }
+  const inv = String(body.inv || '').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 16), tok = String(body.tok || '');
+  if (!inv || !tok) return json({ ok: false, why: 'bad' }, 400);
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + FB_KEY, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: tok }) });
+  const U = ((await r.json()) || {}).users, me = U && U[0]; if (!me) return json({ ok: false, why: 'auth' }, 401);
+  const uid = me.localId;
+  // a new player: the account was made in the last two weeks, and it has finished at least one battle
+  if (Date.now() - (+me.createdAt || 0) > 14 * 864e5) return json({ ok: false, why: 'old' });
+  const [by, done, g] = await Promise.all([db(env, '/names/' + inv), db(env, '/invd/' + uid), db(env, '/users/' + uid + '/g')].map(p => p.catch(() => null)));
+  if (!by || by === uid) return json({ ok: false, why: 'who' }); if (done) return json({ ok: true, why: 'done' }); if ((g | 0) < 1) return json({ ok: false, why: 'play' });
+  if (await banned(env, uid) || await banned(env, by)) return json({ ok: false, why: 'banned' }, 403);
+  await db(env, '/invd/' + uid, { method: 'PUT', body: JSON.stringify(by) });
+  await db(env, '/invites/' + by, { method: 'PATCH', body: JSON.stringify({ n: { '.sv': { increment: 1 } }, t: { '.sv': 'timestamp' } }) });
+  return json({ ok: true });
+}
+// the CrazyGames copy asks who it is (its CrazyGames user id, for its invite link) and how many friends it brought
+export async function invMe(env, body) {
+  const id = await cgWho(String(body.cg || '')); if (!id) return cors(json({ ok: false, why: 'auth' }, 401));
+  const v = await db(env, '/invcg/' + id).catch(() => null); return cors(json({ ok: true, id, n: v && v.n | 0 }));
+}
+
 // ── ranked and the weekly tournament: only this server writes them, from results that the players' screens agree on ──
 // rating per account: rk/<uid> (site) or rkcg/<CrazyGames user id>, starting at 1000; the week's points: tw/<week>/<uid> or twcg/<week>/<id>
 const RK0 = 1000, RK_K = 32;

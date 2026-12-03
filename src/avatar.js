@@ -55,7 +55,7 @@ function lvShape(t){
   }
 }
 // premium profile frames from the store: they replace the level frame and keep the level number underneath
-const PF_MAT={emperor:['#c9952d','#fff3c4','#7a5400'],shadow:['#2a1240','#d7a8ff','#0a0414']};
+const PF_MAT={emperor:['#c9952d','#fff3c4','#7a5400'],shadow:['#2a1240','#d7a8ff','#0a0414'],recruit:['#1f7a63','#c8fbe9','#08352a']};
 function pfFrame(k,id){const M=PF_MAT[k];
   if(k==='emperor'){
     const laurel=[1,-1].map(sd=>Array.from({length:8},(_,j)=>{const a=(100+j*13)*Math.PI/180,x=60+sd*50*Math.cos(a),y=62+50*Math.sin(a);return`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="7" ry="2.8" transform="rotate(${sd*(j*13+12)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="url(#${id}m)" stroke="#7a5400" stroke-width=".6"/>`;}).join('')).join('');

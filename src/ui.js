@@ -361,7 +361,7 @@ const SK={wins:'w',games:'g',xp:'xp',ms:'ms',xps:'xs'};
 // every level needs a bit more than the one before: +10 XP per level up to 100, then +5 per level
 const LVSTEP=l=>l<=100?200+10*(l-1):1200+5*(l-100),lifeXp=p=>(p.xp|0)+(p.xps|0);
 function lvInfo(xp){let l=1,need=LVSTEP(1);while(xp>=need&&l<5000){xp-=need;l++;need=LVSTEP(l);}return{lv:l,cur:xp,need};}
-const myPf=p=>p.pf&&(p.owned||{})['pf_'+p.pf]&&PF_MAT[p.pf]?p.pf:'';
+const myPf=p=>p.pf&&owns(p,'pf',p.pf)&&PF_MAT[p.pf]?p.pf:'';
 const lvAv=(p,ch,size)=>lvFrame(lvInfo(lifeXp(p)).lv,size||58,p.avatar|0,p.lvLook);
 const lvMini=(L,av,size,lk)=>lvFrame(L,size||34,av|0,lk);
 // a premium profile look: an animated background for the whole profile card
@@ -526,6 +526,25 @@ function renderTw(){const T=UI.tw,k=twKey(),me=myRkId(),rows=T&&T.k===k?T.rows:n
   $('#help').innerHTML=`<h2 class="twb">🏆 ${t('twT')}</h2><p class="keys">⏳ ${t('twEnds',twLeft(twEnd(k)-Date.now()))}</p><p class="keys">${t('twRules')}</p>${UI.champ?`<p class="best">👑 ${t('twChamp',esc(cleanName(UI.champN||'')))}</p>`:''}
   ${!cloudOn()?`<p class="keys">${t('lbOff')}</p>`:rows==null?`<p class="keys">${t('lbLoad')}</p>`:`<div class="lbt"><div class="lh"><span>#</span><span>${t('lbName')}</span><span>${t('wins')}</span><span>${t('twPtsH')}</span><span></span></div>${rows.map((r,i)=>`<div class="${r.id===me?'me':''}"><span>${i+1}</span><span>${r.id===UI.champ?'<span class="crw">👑</span>':''}${esc(cleanName(r.n||''))}</span><span>${r.w|0}</span><span>${r.p|0}</span><span></span></div>`).join('')}</div>${rows.length?'':`<p class="keys">${t('twEmpty')}</p>`}`}
   ${CG&&!UI.cgUser?`<p class="keys">${t('rkCgOff')}</p>`:''}<div class="row"><button class="btn" data-a="menu">${t('back')}</button><button class="btn big ok" data-a="online">🌐 ${t('online')}</button></div>`;}
+// ── invite friends: your link, how many came, and the rewards (title at 1, frame at 3, map skin at 10) ──
+function invLink(){const p=UI.prof;if(CG)return'';const u=p.fb&&p.fb.user;return u?'https://sijalwar.com/?inv='+encodeURIComponent(u):'';}
+function invBox(p){const n=p.invN|0,R=[[1,'🤝',t('invTitle')],[3,'🖼️',t('sh_recruit')],[10,'🗺️',t('sh_herald')]];
+  const can=CG?!!UI.cgUser:!!(p.fb&&p.fb.user);
+  return`<div class="acbox invb"><h3>🤝 ${t('invT')}</h3><p class="keys">${t('invD')}</p>${can?`<div class="row"><button class="btn ok" data-a="invShare">🔗 ${t('invBtn')}</button></div>${CG?'':`<p class="keys invl" dir="ltr">${esc(invLink())}</p>`}`:`<p class="keys">${t(CG?'rkCgOff':'invNeedAcc')}</p>`}
+  <p class="invn">👥 ${t('invCount',n)}</p><div class="invr">${R.map(([k,ic,lb])=>`<div class="${n>=k?'got':''}"><i>${n>=k?'✅':ic}</i><b>${lb}</b><small>${t('invNeed',k)}</small></div>`).join('')}</div></div>`;}
+function invLoad(){if(UI.invL&&Date.now()-UI.invL<6e4)return;UI.invL=Date.now();const p=UI.prof,set=n=>{n=n|0;if(n!==(p.invN|0)){if(n>(p.invN|0))toast('🤝 '+t('invGot',n),'prop',4000);p.invN=n;saveProf();if($('#help .invb'))renderAccount();}};
+  if(CG){cgTok().then(k=>k&&fetch(API+'/api/inv-me',{method:'POST',body:JSON.stringify({cg:k})}).then(r=>r.json()).then(j=>{if(j&&j.ok){p.rkId=j.id;set(j.n);}})).catch(()=>{});return;}
+  const f=p.fb||{};if(cloudOn()&&f.uid)fetch(LB_DB+'/invites/'+f.uid+'.json').then(r=>r.ok?r.json():null).then(j=>set(j&&j.n)).catch(()=>{});}
+const cgTok=()=>{try{const U=window.CrazyGames&&CrazyGames.SDK&&CrazyGames.SDK.user;return UI.cgUser&&U?Promise.resolve(U.getUserToken()).catch(()=>null):Promise.resolve(null);}catch(e){return Promise.resolve(null);}};
+function invShare(){const p=UI.prof;
+  if(CG){const g=window.CrazyGames&&CrazyGames.SDK&&CrazyGames.SDK.game;if(!g||!p.rkId)return err('invWait');let l='';try{l=g.inviteLink({inv:p.rkId});}catch(e){}if(!l)return err('invWait');try{navigator.clipboard.writeText(l).then(()=>toast(t('cgInvited'),'prop',3000)).catch(()=>toast(esc(l),'prop',6000));}catch(e){toast(esc(l),'prop',6000);}stat('inv_link');return;}
+  const l=invLink();if(!l)return;const text=t('invShareTxt')+' '+l;stat('inv_link');
+  if(navigator.share)navigator.share({text,url:l}).catch(()=>{});else try{navigator.clipboard.writeText(text).then(()=>toast(t('gg_copied'),'prop',2500)).catch(()=>toast(esc(l),'prop',6000));}catch(e){toast(esc(l),'prop',6000);}}
+// a new player who came from a friend's link: kept until they finish one whole battle, then the server is told once
+function invArrive(code){const p=UI.prof;if(!code||p.invBy||p.invSent||(p.games|0)>0)return;p.invBy=String(code).slice(0,64);saveProf();}
+function invSend(){const p=UI.prof;if(!p.invBy||p.invSent||!(p.games|0)||!/^https?:/.test(location.protocol))return;
+  const go=b=>fetch(API+'/api/invite',{method:'POST',body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{if(j&&(j.ok||j.why==='old'||j.why==='who')){p.invSent=1;saveProf();}}).catch(()=>{});
+  if(CG)return cgTok().then(k=>k&&go({cg:k,inv:p.invBy}));if(!cloudOn())return;lbAuth().then(f=>go({tok:f.tok,inv:p.invBy})).catch(()=>{});}
 function profCard(r,pos,back){
   const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0,ago=r.t?Math.max(0,Math.round((Date.now()-r.t)/6e4)):null;
   const seen=ago==null?'—':ago<2?t('hiNow'):ago<60?t('hiMin',ago):ago<1440?t('hiHr',Math.round(ago/60)):t('hiDay',Math.round(ago/1440));
@@ -623,13 +642,13 @@ function lvRoadScroll(){setTimeout(()=>{const tr=document.getElementById('lrt'),
 function renderAccount(){
   const p=UI.prof,rk=rankOf(p),rs=rankShow(p),L=lvInfo(lifeXp(p)),nx=LVSK.find(e=>e[0]>L.lv),nm=p.name||(p.fb||{}).user||t('defName');
   const I=(p.fb||{}).user;let tab=UI.accTab||(CG?(!p.name?'look':'prog'):(!I&&!p.name&&cloudOn()?'login':!p.name?'look':'prog'));if(CG&&tab==='login')tab='cg';
-  const head=`<div class="ach${pbg(myPf(p))}"><div class="achf">${lvAv(p,'',UI.mob?104:120)}</div><div class="achi"><b class="achn">${esc(nm)}</b>
+  const head=`<div class="ach${pbg(myPf(p))}"><div class="achf">${lvAv(p,'',UI.mob?104:120)}</div><div class="achi"><b class="achn">${esc(nm)}</b>${(p.invN|0)>=1?`<span class="ttl">🤝 ${t('invTitle')}</span>`:''}
     <span class="rkt ${rankCls(rs)}">${t('ranks')[rs]}</span><div class="achl"><span>${t('lvL',L.lv)}</span><small dir="ltr">${fmt(L.cur)} / ${fmt(L.need)} XP</small></div>
     <div class="lvbar"><u style="width:${Math.round(L.cur/L.need*100)}%"></u></div><small class="achs">${t('lvLeft',fmt(L.need-L.cur),L.lv+1)}</small></div></div>`;
   const tabs=`<button class="btn sm mycb" data-a="myCard">👁️ ${t('myCardBtn')}</button><div class="actabs">${[['prog','📈',t('acT_prog')],['look','🎨',t('acT_look')],CG?['cg',UI.cgUser?'✅':'🕹️','CrazyGames']:['login',I?'✅':'🔐',t('acT_login')]].map(([k,ic,lb])=>`<button class="${tab===k?'on':''}" data-a="accTab:${k}">${ic} ${lb}</button>`).join('')}</div>`;
   let body='';
-  if(tab==='prog'){
-    body=`<div class="acst">${[['🏆',t('wins'),fmt(p.wins)],['🎮',t('accGames'),fmt(p.games)],['🪙',t('x_xp'),fmt(p.xp|0)],['⏱️',t('lbHrs'),hrs(p.ms||0)]].map(x=>`<div><i>${x[0]}</i><b>${x[2]}</b><small>${x[1]}</small></div>`).join('')}</div>
+  if(tab==='prog'){invLoad();
+    body=`${invBox(p)}<div class="acst">${[['🏆',t('wins'),fmt(p.wins)],['🎮',t('accGames'),fmt(p.games)],['🪙',t('x_xp'),fmt(p.xp|0)],['⏱️',t('lbHrs'),hrs(p.ms||0)]].map(x=>`<div><i>${x[0]}</i><b>${x[2]}</b><small>${x[1]}</small></div>`).join('')}</div>
     <div class="acbox acrk"><div><small>${t('rank')}</small><span class="rkt ${rankCls(rs)}">${t('ranks')[rs]}</span>${rk<40?`<small>${t('accNext',rk*25+1-p.wins,t('ranks')[rk+1])}</small>`:''}</div><button class="btn sm" data-a="ranks">${t('allRanks')}</button></div>
     ${nx?`<p class="acnote">🎁 ${t('lvNext',nx[0],t('sk_'+nx[2]))}</p>`:''}${lvRoad(p,L)}${lvHow()}`;lvRoadScroll();
   }else if(tab==='cg'){
@@ -637,7 +656,7 @@ function renderAccount(){
   }else if(tab==='look'){
     body=`<div class="acbox">${!p.name?`<p class="nmask">✍️ ${t('nameAsk')}</p>`:''}<label class="fld${!p.name?' nmglow':''}"><h3>${t('accName')}</h3><input id="inName" maxlength="15" value="${esc(p.name)}" placeholder="${t('defName')}" autocomplete="off"></label><div class="row namer"><button class="btn sm" id="nameUndo" data-a="nameUndo" disabled>${t('nameUndo')}</button><button class="btn sm ok" id="nameSave" data-a="nameSave" disabled>${t('nameSave')}</button></div><p class="good" id="nameMsg"></p></div>
     <div class="acbox"><h3>${t('avPick')}</h3><div class="avg">${AVATARS.map((a,i)=>`<button class="${(p.avatar|0)===i?'on':''}" data-a="avPick:${i}" aria-label="picture ${i+1}">${avPic(i,52)}</button>`).join('')}</div></div>
-    <div class="acbox"><h3>✨ ${t('pfPickT')}</h3><div class="pfpick"><button class="${!p.pf?'on':''}" data-a="pfPick:"><div class="shpf">${lvFrame(L.lv,44,p.avatar|0)}</div><small>${t('skNone')}</small></button>${SHOP.filter(([ty,id])=>ty==='pf'&&(!CG||owns(p,'pf',id))).map(([,id])=>{const o=owns(p,'pf',id);return`<button class="${p.pf===id?'on':''}${o?'':' lock'}" data-a="${o?'pfPick:'+id:'store'}"><div class="shpf pbg pbg-${id}">${lvFrame(L.lv,44,p.avatar|0)}</div><small>${o?t('sh_'+id):'🔒 '+t('pfInStore')}</small></button>`;}).join('')}</div></div>
+    <div class="acbox"><h3>✨ ${t('pfPickT')}</h3><div class="pfpick"><button class="${!p.pf?'on':''}" data-a="pfPick:"><div class="shpf">${lvFrame(L.lv,44,p.avatar|0)}</div><small>${t('skNone')}</small></button>${SHOP.concat(INV_REW).filter(([ty,id])=>ty==='pf'&&(!CG||owns(p,'pf',id))).map(([,id])=>{const o=owns(p,'pf',id);return`<button class="${p.pf===id?'on':''}${o?'':' lock'}" data-a="${o?'pfPick:'+id:'store'}"><div class="shpf pbg pbg-${id}">${lvFrame(L.lv,44,p.avatar|0)}</div><small>${o?t('sh_'+id):'🔒 '+t('pfInStore')}</small></button>`;}).join('')}</div></div>
     <div class="acbox"><h3>🖼️ ${t('lkT')}</h3><small class="keys" style="margin:0">${t('lkD')}</small><div class="lkg">${(()=>{const T=lvTier(L.lv),cur=p.lvLook==null||p.lvLook>=T?T:p.lvLook;return Array.from({length:T+1},(_,k)=>T-k).map(k=>`<button class="${cur===k?'on':''}" data-a="lvLook:${k===T?'':k}">${lvFrame(lvTierMin(k)<=L.lv?L.lv:L.lv,54,p.avatar|0,k)}<small>${k===T?t('lkNow'):t('lvS',lvTierMin(k))}</small></button>`).join('');})()}</div></div>
     <div class="acbox lvset"><span>${t('lvShowT')}</span><div class="chips"><button class="chip${!p.hideLv?' on':''}" data-a="lvShow:1">${t('lvShow1')}</button><button class="chip${p.hideLv?' on':''}" data-a="lvShow:0">${t('lvShow0')}</button></div></div>`;
   }else body=`<div class="acbox">${accPanel()}</div>`;
@@ -707,7 +726,7 @@ function passBuy(){
 const canBuy=p=>{const n=p.passT==null?-1:p.passT;return n<0?(p.xp|0)>=PASS_AT:n<PASS.length&&(p.xp|0)>=PASS_STEP;};
 // store items: bought with gems or coins; either way only the server records ownership (owned/<uid>)
 const COIN_RATE=100;
-const owns=(p,t,k)=>{if(t==='lux'||t==='pf')return!!(p.owned||{})[t+'_'+k];const L=lvInfo(lifeXp(p)).lv;for(const e of LVSK)if(e[1]===t&&e[2]===k)return L>=e[0];const n=passTier(p);for(let j=0;j<n;j++)if(PASS[j][0]===t&&PASS[j][1]===k)return true;return false;};
+const owns=(p,t,k)=>{if(t==='lux'||t==='pf'){const R=INV_REW.find(e=>e[0]===t&&e[1]===k);return R?(p.invN|0)>=R[2]:!!(p.owned||{})[t+'_'+k];}const L=lvInfo(lifeXp(p)).lv;for(const e of LVSK)if(e[1]===t&&e[2]===k)return L>=e[0];const n=passTier(p);for(let j=0;j<n;j++)if(PASS[j][0]===t&&PASS[j][1]===k)return true;return false;};
 const hasPass=p=>UI.owner||(p.passT==null?-1:p.passT)>=0,hasBadge=p=>hasPass(p)&&!p.hideBadge;
 const BADGE='<span class="lgb" title="Season 0" aria-label="Season 0"></span>';
 function ownedSkins(p,ty){const n=passTier(p),L=lvInfo(lifeXp(p)).lv,o=PASS.slice(0,n).filter(e=>e[0]===ty).map(e=>e[1]);for(const e of LVSK)if(e[1]===ty&&L>=e[0])o.push(e[2]);return o;}
@@ -732,7 +751,7 @@ function renderPass(){
 function renderSkins(){
   const p=UI.prof,k=p.skin||{},n=passTier(p),LVN=lvInfo(lifeXp(p)).lv,sec=(ty,lab)=>{const L=PASS.slice(0,n).filter(e=>e[0]===ty).concat(LVSK.filter(e=>e[1]===ty&&LVN>=e[0]).map(e=>[e[1],e[2]]));return`<h3>${lab}</h3><div class="bpg free"><div class="bpc got${!k[ty]?' eq':''}"><div class="none">✕</div><b>${t('skNone')}</b><button class="btn sm${!k[ty]?'':' ok'}" data-a="skin:${ty}:">${!k[ty]?'✓ '+t('bpOn'):t('bpWear')}</button></div>${L.map(([,id])=>{const eq=k[ty]===id;return`<div class="bpc got${eq?' eq':''}"><img src="${skinPreview(ty,id)}" alt=""><b>${t('sk_'+id)}</b><button class="btn sm${eq?'':' ok'}" data-a="skin:${ty}:${eq?'':id}">${eq?'✓ '+t('bpOn'):t('bpWear')}</button></div>`;}).join('')}</div>`;};
   const bdg=hasPass(p)?`<h3>${t('bdgT')}</h3><div class="bdgrow"><span class="bdgshow">${BADGE}<b>${esc(p.name||t('defName'))}</b></span><div class="chips"><button class="chip${!p.hideBadge?' on':''}" data-a="badge:1">${t('bdgOn')}</button><button class="chip${p.hideBadge?' on':''}" data-a="badge:0">${t('bdgOff')}</button></div></div><p class="keys">${t('bdgNote')}</p>`:'';
-  const own=SHOP.filter(([ty,id])=>owns(p,ty,id)),shop=own.length?`<h3>💎 ${t('skShop')}</h3><div class="bpg free">${own.map(([ty,id])=>{const on=ty==='lux'?k.lux===id:p.pf===id,pic=ty==='lux'?`<img src="${luxPreview(id)}" alt="">`:`<div class="shpf pbg pbg-${id}">${lvFrame(LVN,48,p.avatar|0)}</div>`;
+  const own=SHOP.concat(INV_REW).filter(([ty,id])=>owns(p,ty,id)),shop=own.length?`<h3>💎 ${t('skShop')}</h3><div class="bpg free">${own.map(([ty,id])=>{const on=ty==='lux'?k.lux===id:p.pf===id,pic=ty==='lux'?`<img src="${luxPreview(id)}" alt="">`:`<div class="shpf pbg pbg-${id}">${lvFrame(LVN,48,p.avatar|0)}</div>`;
     return`<div class="bpc got skshop${on?' eq':''}">${pic}<b>${t('sh_'+id)}</b><button class="btn sm${on?'':' ok'}" data-a="shWear:${ty}:${on?'':id}">${on?'✓ '+t('bpOn'):t('bpWear')}</button></div>`;}).join('')}</div>`:'';
   $('#help').innerHTML=`${mtabs('skins')}<h2>🎨 ${t('tSkins')}</h2>${bdg}${shop}${n||LVN>=25?`<p class="keys">${t('skNote')}</p>${sec('pat',t('bpPat'))}${sec('bld',t('bpBld'))}`:own.length?'':`<p class="keys">${t('skEmpty')}</p>`}`;
 }
@@ -769,7 +788,7 @@ function srcNow(){if(CG)return'cg';let r='';try{const q=new URLSearchParams(loca
     if(/discord/.test(h))return'dc';if(/facebook|(^|\.)fb\./.test(h))return'fb';if(/t\.me|telegram/.test(h))return'tg';if(/google\./.test(h))return'gg';if(/bing|yahoo|duckduckgo|yandex/.test(h))return'se';if(/crazygames/.test(h))return'cg';if(/poki/.test(h))return'pk';return'web';}
   try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return'app';}catch(e){}
   return'dr';}
-function statBoot(){const p=UI.prof,isNew=!p.did,sc=srcNow();if(!p.did){p.did=(Math.random().toString(36).slice(2)+'0000000000').slice(0,10);if(!p.seen)stat('new');}
+function statBoot(){const p=UI.prof,isNew=!p.did,sc=srcNow();if(!CG&&isNew)try{invArrive(new URLSearchParams(location.search).get('inv'));}catch(e){}if(!p.did){p.did=(Math.random().toString(36).slice(2)+'0000000000').slice(0,10);if(!p.seen)stat('new');}
   // the source that first brought this device (players from before this was added count as 'old')
   if(!p.src){p.src=isNew?sc:'old';p.srcDay=sDay();if(isNew)stat('n_'+sc);}
   stat('visits');stat('h'+String(sHour()).padStart(2,'0'));const d=sDay();if(p.sDay!==d){p.sDay=d;stat('uniq');stat(UI.mob?'u_m':'u_p');stat('v_'+sc);if(p.srcDay&&p.srcDay!==d&&p.src!=='old')stat('r_'+p.src);}saveProf();
@@ -1135,7 +1154,7 @@ function showEnd(){
   // a daily win keeps the streak going: +150, +20 for every day in a row, and +500 every seventh day
   let dBonus=0;if(g.o.daily&&o.win&&!cheat){const k=g.o.daily;if(p.dLast!==k){p.dStreak=p.dLast===dPrev(k)?(p.dStreak|0)+1:1;p.dLast=k;}dBonus=150+Math.min(200,20*((p.dStreak|0)-1))+((p.dStreak|0)%7===0?500:0);stat('dwin');}
   let chB=0;if(g.o.ch&&!cheat){const{ch,wk}=chState();if(o.win){chB=g.o.chXp|0;if(g.o.ch==='week'){wk.won=1;stat('wkwin');}else ch.done[g.o.ch]='w';stat('chwin');}else if(g.o.ch!=='week')ch.done[g.o.ch]='l';}
-  const xp=cheat?0:(g.o.ch&&!o.win?0:Math.round((10+(o.win?60:0)+me.st.cities*4+me.st.kills*15)*(g.o.daily?1.5:g.o.xpm||1))+dBonus+chB);histAdd(g,o.win?'w':'l',xp,cheat?0:dBonus+chB);if(!cheat){addStat('xp',xp);addStat('games',1);if(o.win)addStat('wins',1);saveProf();setTimeout(()=>{if(canBuy(UI.prof))toast(t('bpHint'),'prop',4000);},1500);lbPush();}
+  const xp=cheat?0:(g.o.ch&&!o.win?0:Math.round((10+(o.win?60:0)+me.st.cities*4+me.st.kills*15)*(g.o.daily?1.5:g.o.xpm||1))+dBonus+chB);histAdd(g,o.win?'w':'l',xp,cheat?0:dBonus+chB);if(!cheat){addStat('xp',xp);addStat('games',1);if(o.win)addStat('wins',1);saveProf();setTimeout(()=>{if(canBuy(UI.prof))toast(t('bpHint'),'prop',4000);},1500);Promise.resolve(lbPush()).then(invSend,invSend);}
   let best=cheat?`<p class="keys">🧪 ${t('cheatEnd')}</p>`:g.o.ch?(o.win?`<p class="best">🏆 ${t('chEndWin',fmt(chB))}</p>`:`<p class="keys">${t('chEndLose')}</p>`):'';if(g.o.daily&&o.win){const b=p.daily[g.o.daily];if(!b||g.tick<b)p.daily={[g.o.daily]:g.tick};best=`<p class="best">${t('best',clock(p.daily[g.o.daily]))}</p><p class="dend">${t('dStreak',p.dStreak|0)}</p><p class="dend" id="dRank">⏳</p>`;
     if(!cheat){const k=g.o.daily,tk=g.tick;setTimeout(()=>dailySubmit(k,tk).then(()=>dailyBoard(k)).then(B=>{const e=$('#dRank');if(!e)return;const me=(p.fb||{}).uid,i=B?B.top.findIndex(x=>x.uid===me):-1;e.textContent=B?(i>=0?t('dRank',i+1,B.n):t('dCount',B.n)):'';}),300);}}
   saveProf();
@@ -1555,7 +1574,7 @@ function act(a){
   // the tap that opened the circle (or switched its page) must not also press the button that appeared under the finger
   if(k.startsWith('rad')&&UI.rad&&performance.now()-(UI.rad.at||0)<400)return;
   switch(k){
-    case'quick':UI.prof.rush=0;renderQuick();show('help');break;case'rush':UI.prof.rush=1;renderQuick();show('help');break;case'tw':renderTw();show('help');twLoad(1);break;case'go':startMatch({});break;case'goQ':startMatch({quick:true});break;case'cfm':placeAt(UI.pend);break;case'cfx':setMode(null);break;case'again':if(NET.on)return toMenu();startMatch({same:true});break;
+    case'quick':UI.prof.rush=0;renderQuick();show('help');break;case'rush':UI.prof.rush=1;renderQuick();show('help');break;case'tw':renderTw();show('help');twLoad(1);break;case'invShare':invShare();break;case'go':startMatch({});break;case'goQ':startMatch({quick:true});break;case'cfm':placeAt(UI.pend);break;case'cfx':setMode(null);break;case'again':if(NET.on)return toMenu();startMatch({same:true});break;
     case'online':renderNet();show('net');break;case'joinR':netJoin(v);break;case'rematch':netRematch();break;case'lobbyBack':renderLobby();show('net');break;case'pub':p.pub=v==='1';if(NET.on&&NET.host){NET.pub=p.pub;if(NET.pub)regSend();else regUnreg();}renderSetup();break;case'hostRoom':netHost();break;case'join':netJoin(($('#inCode')||{}).value);break;case'netStart':hostStart();break;case'leave':netClose();renderMenu();show('menu');break;case'daily':renderChallenges();show('help');break;case'dailyGo':if(p.dailyDone===dayKey()){renderDaily();break;}startMatch({daily:true});break;
     case'custom':UI.setupMode='solo';renderSetup();show('setup');break;case'hostSetup':UI.setupMode='host';renderSetup();show('setup');break;case'menu':renderMenu();show('menu');setTimeout(accHint,900);setTimeout(tutAsk,700);break;case'toMenu':toMenu();break;
     case'how':UI.helpBack=UI.screen;renderHelp();show('help');break;case'helpBack':show(UI.helpBack==='pause'?'pause':'menu');break;

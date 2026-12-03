@@ -335,7 +335,7 @@ setInterval(checkUpdate,60000);setTimeout(checkUpdate,15000);document.addEventLi
 // ── CrazyGames rooms (their copy only): the room a player is in is shared with their site so friends can join and be invited;
 // a friends' room while waiting is joinable, a battle in progress is not; a public battle's waiting room can be shared too ──
 function cgG(){try{const k=window.CrazyGames&&window.CrazyGames.SDK;return CG&&k&&k.game?k.game:null;}catch(e){return null;}}
-function cgParams(){return NET.srv?{pub:(NET.pubKind||'s')+':'+(NET.pubSlot|0)}:{roomId:NET.code};}
+function cgParams(){const o=NET.srv?{pub:(NET.pubKind||'s')+':'+(NET.pubSlot|0)}:{roomId:NET.code};if(UI.prof.rkId)o.inv=UI.prof.rkId;return o;}
 function cgRoom(st){const g=cgG();if(!g)return;const id=NET.srv?'pub-'+(NET.pubKind||'s')+'-'+(NET.pubSlot|0)+'-'+PUB_VER:NET.code;const key=st+':'+id;if(UI.cgRoomK===key)return;UI.cgRoomK=key;
   try{if(st==='open'&&id){g.updateRoom({roomId:id,isJoinable:true,inviteParams:cgParams()});if(g.showInviteButton)g.showInviteButton(cgParams());}
     else if(st==='playing')g.updateRoom({roomId:id,isJoinable:false});
@@ -349,5 +349,5 @@ function cgJoinFrom(ip){if(!ip)return false;
   return false;}
 function cgMulti(){const g=cgG();if(!g)return;try{
   if(g.addJoinRoomListener)g.addJoinRoomListener(ip=>{UI.prof.tutAsk=1;cgJoinFrom(ip);});
-  const ip=g.inviteParams;if(ip&&(ip.roomId||ip.pub)){UI.prof.tutAsk=1;saveProf();setTimeout(()=>cgJoinFrom(ip),200);return;}
+  const ip=g.inviteParams;if(ip&&ip.inv)invArrive(ip.inv);if(ip&&(ip.roomId||ip.pub)){UI.prof.tutAsk=1;saveProf();setTimeout(()=>cgJoinFrom(ip),200);return;}
   if(g.isInstantMultiplayer){UI.prof.tutAsk=1;saveProf();setTimeout(()=>{if(!NET.on)netHost();},200);}}catch(e){}}

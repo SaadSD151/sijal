@@ -226,6 +226,22 @@
           "p"
         ]
       }
+    },
+    "invites": {
+      ".read": true,
+      ".write": false
+    },
+    "invcg": {
+      ".read": true,
+      ".write": false
+    },
+    "invd": {
+      ".read": false,
+      ".write": false
+    },
+    "invdcg": {
+      ".read": false,
+      ".write": false
     }
   }
 }
