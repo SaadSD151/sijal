@@ -4,8 +4,8 @@
 // Writes <outdir>/f/00000.jpg… (1080x1920) and <outdir>/marks.json (scene name -> frame index).
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const STORY=process.argv[2]||'empire',OUT=path.resolve(process.argv[3]||'clip-'+STORY),FPS=30;
-const SEEDS={empire:11,revenge:22,naval:33,swarm:44,betray:55,speed:66,dome:77,upgrades:88,comeback:99,mercy:111,six7:167,survive:122,tribes:133,dome5:178,royale:144,rain:155,online:201,onuke:211,oduo:221,oquad:231,ofall:241,oback:251},SEED=+(process.argv[4]||SEEDS[STORY]);
-const SETUP={online:{type:'world',fac:'hawks',size:2,bots:70},onuke:{type:'world',fac:'scholars',size:2,bots:70},oduo:{type:'world',fac:'scholars',size:2,bots:70},oquad:{type:'world',fac:'scholars',size:2,bots:70},ofall:{type:'arab',fac:'hawks',size:2,bots:30},oback:{type:'arab',fac:'hawks',size:2,bots:30},empire:{type:'continents',fac:'hawks'},revenge:{type:'continents',fac:'bastion'},naval:{type:'islands',fac:'mariners'},swarm:{type:'continents',fac:'bastion'},betray:{type:'continents',fac:'merchants'},speed:{type:'continents',fac:'hawks'},dome:{type:'continents',fac:'scholars'},upgrades:{type:'pangaea',fac:'hawks'},comeback:{type:'continents',fac:'bastion'},mercy:{type:'continents',fac:'hawks'},six7:{type:'continents',fac:'hawks'},survive:{type:'continents',fac:'hawks'},tribes:{type:'continents',fac:'hawks'},royale:{type:'pangaea',fac:'hawks',size:2,bots:30},rain:{type:'continents',fac:'scholars'},dome5:{type:'continents',fac:'scholars'}}[STORY];
+const SEEDS={empire:11,revenge:22,naval:33,swarm:44,betray:55,speed:66,dome:77,upgrades:88,comeback:99,mercy:111,six7:167,survive:122,tribes:133,dome5:178,royale:144,rain:155,online:201,onuke:211,oduo:221,oquad:231,ofall:241,oback:251,rush:301},SEED=+(process.argv[4]||SEEDS[STORY]);
+const SETUP={rush:{type:'pangaea',fac:'hawks',size:0,bots:14},online:{type:'world',fac:'hawks',size:2,bots:70},onuke:{type:'world',fac:'scholars',size:2,bots:70},oduo:{type:'world',fac:'scholars',size:2,bots:70},oquad:{type:'world',fac:'scholars',size:2,bots:70},ofall:{type:'arab',fac:'hawks',size:2,bots:30},oback:{type:'arab',fac:'hawks',size:2,bots:30},empire:{type:'continents',fac:'hawks'},revenge:{type:'continents',fac:'bastion'},naval:{type:'islands',fac:'mariners'},swarm:{type:'continents',fac:'bastion'},betray:{type:'continents',fac:'merchants'},speed:{type:'continents',fac:'hawks'},dome:{type:'continents',fac:'scholars'},upgrades:{type:'pangaea',fac:'hawks'},comeback:{type:'continents',fac:'bastion'},mercy:{type:'continents',fac:'hawks'},six7:{type:'continents',fac:'hawks'},survive:{type:'continents',fac:'hawks'},tribes:{type:'continents',fac:'hawks'},royale:{type:'pangaea',fac:'hawks',size:2,bots:30},rain:{type:'continents',fac:'scholars'},dome5:{type:'continents',fac:'scholars'}}[STORY];
 
 // helpers that live in the page
 function lib(){
@@ -155,6 +155,51 @@ const STORIES={
       frame:k=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o];if(!o.alive){KL.mark('kill');window.__dead=window.__dead||k;return k>window.__dead+16;}
         if(!KL.atkOn(o.id)){me.troops=Math.max(me.troops,o.troops*2);__sijal.fn.launchAttack(g,me.id,o.id,.6,-1,-1);}KL.cam(o.cx,o.cy,Math.max(2.4,KL.zFor(o.tiles*1.6)));return false;}},
     {name:'end',max:42,tpf:2,start:()=>{},frame:k=>{const me=KL.me();KL.cam(me.cx,me.cy,KL.zFor(me.tiles*1.6));return false;}}
+  ],
+  // ── 'five minutes to win': a rush game; a bigger rival hits me, a nuke turns it, I pass him in the last seconds ──
+  rush:[
+    {name:'hook',max:60,tpf:0,start:()=>{const g=__sijal.G;g.o.rush=1;window.__t0=g.tick;const me=KL.spawn({x:.5,y:.5});window.__ser=[];
+        window.RS=()=>{const g=__sijal.G,me=KL.me(),r=g.nations[window.__o]||null;window.__ser[window.__F]=[Math.max(0,(3000-(g.tick-window.__t0))/10),me.tiles/g.M.land,r?r.tiles/g.M.land:0];};
+        window.TL=()=>3000-(__sijal.G.tick-window.__t0);KL.cam(g.W/2,g.H/2,.1);window.__CT.snap=1;},
+      frame:k=>{const g=__sijal.G,me=KL.me();window.RS();if(k>30)KL.cam(me.cap.x,me.cap.y,4.5);return false;}},
+    {name:'grow',max:400,tpf:8,start:()=>{const g=__sijal.G,me=KL.me();KL.mark('go');
+        let L=null;for(const n of g.nations)if(KL.major(n)&&n.cap&&(!L||KL.d2(n.cap,me.cap)<KL.d2(L.cap,me.cap)))L=n;window.__o=L.id;},
+      frame:k=>{const g=__sijal.G,me=KL.me(),K=g.nations.length,L=g.nations[window.__o],adj=g.nb[me.id*K+L.id]>0;
+        // the nearest bot is the rival: it eats everything toward me and grows faster than me
+        if(k%3===0&&L.tiles<g.M.land*.3&&!g.attacks.some(q=>q.a===L.id&&!q.cancel)){let t=null,td=1e18;for(const n of g.nations)if(n&&n.alive&&n.id!==L.id&&n.id!==me.id&&g.nb[L.id*K+n.id]>0){const d=n.cap?KL.d2(n.cap,me.cap):KL.d2({x:n.cx,y:n.cy},me.cap);if(d<td){td=d;t=n;}}
+          L.troops=Math.max(L.troops,(t?t.troops:0)*2.2+8000);__sijal.fn.launchAttack(g,L.id,t?t.id:0,.5,-1,-1);}
+        if(me.tiles<L.tiles*.6&&!g.attacks.some(q=>q.a===me.id&&!q.cancel)){let free=false;for(let i=0;i<g.N&&!free;i+=5)if(g.M.ter[i]>=2&&!g.owner[i]){const x=i%g.W,y=(i/g.W)|0;if((x-me.cx)**2+(y-me.cy)**2<(Math.sqrt(me.tiles)*.9+14)**2)free=true;}
+          let t=null;for(const n of g.nations)if(n&&n.alive&&n.id!==L.id&&n.id!==me.id&&g.nb[me.id*K+n.id]>0&&(!t||n.troops<t.troops))t=n;
+          if(t&&(!free||k%2)){me.troops=Math.max(me.troops,t.troops*2+4000);__sijal.fn.launchAttack(g,me.id,t.id,.5,-1,-1);}else KL.expand(.35);}
+        for(const n of g.nations)if(n&&n.ai&&n.id!==L.id)n.ai.nextWar=1e9;if(L.ai)L.ai.nextWar=1e9;for(const n of g.nations)if(KL.major(n)&&n.id!==L.id&&n.tiles>L.tiles*.75)for(const q of g.attacks)if(q.a===n.id)q.cancel=true;
+        window.RS();KL.cam(me.cx,me.cy,KL.zFor(me.tiles*1.3));return window.TL()<=1720&&adj;}},
+    {name:'rival',max:50,tpf:1,start:()=>{const g=__sijal.G,o=g.nations[window.__o];o.pname='المتصدر';for(const n of g.nations)if(n&&n.ai)n.ai.nextWar=1e9;
+        KL.cam((o.cx+KL.me().cx)/2,(o.cy+KL.me().cy)/2,KL.zFor((o.tiles+KL.me().tiles)*1.2));},
+      frame:k=>{const g=__sijal.G,o=g.nations[window.__o];if(k===14)KL.emo(o,3,60);window.RS();return false;}},
+    {name:'hit',max:160,tpf:1,start:()=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o];KL.untag('r');o.troops=Math.max(o.troops,me.troops*1.2);__sijal.fn.launchAttack(g,o.id,me.id,.15,-1,-1);},
+      frame:k=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o];if(!g.attacks.some(q=>q.a===o.id&&q.d===me.id&&!q.cancel)&&me.tiles>o.tiles*.45){o.troops=Math.max(o.troops,me.troops*1.2);__sijal.fn.launchAttack(g,o.id,me.id,.15,-1,-1);}
+        if(k===10)KL.emo(me,10,50);const c=KL.contact(o.id);if(c)KL.cam(c.x,c.y,KL.zFor(me.tiles*1.6));window.RS();
+        if(me.tiles<o.tiles*.42||window.TL()<=1150){for(const q of g.attacks)if(q.a===o.id)q.cancel=true;return true;}return false;}},
+    {name:'nuke',max:150,tpf:1,start:()=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o];me.era=4;KL.noShield(o);for(const n of g.nations)if(n&&n.ai){n.ai.nextMsl=1e9;n.ai.nextWar=1e9;}
+        const s=KL.placeNear(me,'silo',me.cap.x,me.cap.y,3);KL.readySilos(me);window.__ab=null;window.__nkAt=null;KL.cam((me.cap.x+o.cap.x)/2,(me.cap.y+o.cap.y)/2,KL.zFor((o.tiles+me.tiles)*.9));},
+      frame:k=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o];if(k===14){KL.readySilos(me);__sijal.fn.launchMissile(g,me.id,'nuke',o.cap.i);KL.mark('launch');}
+        if(k>14&&window.__nkAt==null&&__sijal.R.fx.some(f=>f.type==='boom')){window.__nkAt=k;KL.mark('nk');}
+        const ms=g.missiles.find(m=>m.a===me.id);if(ms){const f=Math.min(1,ms.t/ms.dur);KL.cam(ms.sx+(ms.tx-ms.sx)*f,ms.sy+(ms.ty-ms.sy)*f,3.6);}else if(k>14)KL.cam(o.cap.x,o.cap.y,3.4);window.RS();
+        return window.__nkAt!=null&&k>window.__nkAt+30;}},
+    {name:'push',max:300,tpf:10,start:()=>{KL.mark('push');},
+      frame:k=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o],tl=window.TL();
+        // close the gap, but stay just behind until the last seconds
+        const want=o.tiles*(.55+.4*Math.min(1,(1050-tl)/(1050-150)));
+        if(me.tiles<want&&!KL.atkOn(o.id)){me.troops=Math.max(me.troops,o.troops*2.2);__sijal.fn.launchAttack(g,me.id,o.id,.35,-1,-1);}
+        if(me.tiles>o.tiles*.96)for(const q of g.attacks)if(q.a===me.id)q.cancel=true;
+        KL.cam((me.cx*2+o.cx)/3,(me.cy*2+o.cy)/3,KL.zFor((me.tiles+o.tiles)*1.1));window.RS();return tl<=150;}},
+    {name:'final',max:220,tpf:1,start:()=>{KL.mark('final');},
+      frame:k=>{const g=__sijal.G,me=KL.me(),o=g.nations[window.__o],tl=window.TL();
+        if(tl>38){if(me.tiles>o.tiles*.97)for(const q of g.attacks)if(q.a===me.id)q.cancel=true;else if(!KL.atkOn(o.id)&&me.tiles<o.tiles*.93){me.troops=Math.max(me.troops,o.troops*2);__sijal.fn.launchAttack(g,me.id,o.id,.2,-1,-1);}}
+        else if(!KL.atkOn(o.id)){me.troops=Math.max(me.troops,o.troops*4);__sijal.fn.launchAttack(g,me.id,o.id,.8,-1,-1);}
+        if(me.tiles>o.tiles&&!window.__pass){window.__pass=1;KL.mark('pass');KL.emo(o,9,70);}
+        const c=KL.contact(o.id)||{x:me.cx,y:me.cy};KL.cam(c.x,c.y,KL.zFor((me.tiles+o.tiles)*.8));window.RS();return tl<=0;}},
+    {name:'end',max:60,tpf:0,start:()=>{KL.mark('done');const g=__sijal.G;window.__dbg=g.over;window.__fin=Math.round(KL.me().tiles/__sijal.G.M.land*100);},frame:k=>{const g=__sijal.G,me=KL.me();window.RS();KL.cam(me.cx,me.cy,KL.zFor(me.tiles*2.4));return false;}}
   ],
   // ── 'how long to rule the map?': a whole game fast-forwarded, with a clock and the share of the map ──
   speed:[
@@ -605,7 +650,7 @@ const STORIES={
   await pg.evaluate(lib);
   await pg.evaluate(()=>{KL.coastOf=n=>{const g=__sijal.G,W=g.W,r=[];for(let i=W;i<g.N-W;i++){if(g.owner[i]!==n.id)continue;const t=g.M.ter;if(t[i+1]<2||t[i-1]<2||t[i+W]<2||t[i-W]<2)r.push(i);}r.sort((a,b)=>((a%W-n.cap.x)**2+(((a/W)|0)-n.cap.y)**2)-((b%W-n.cap.x)**2+(((b/W)|0)-n.cap.y)**2));
       const out=[];for(const i of r){if(out.every(j=>(i%W-j%W)**2+(((i/W)|0)-((j/W)|0))**2>36))out.push(i);if(out.length>=6)break;}return out;};});
-  await pg.evaluate(()=>{const st=document.createElement('style');st.textContent='#hud,#amode,#feed,#hint,#fpick,.anx,#threat,#mini,#lb,#menu,#help,#net,#end,#radial,body:not(.keepts) .ts{display:none!important}.ts .pressed{transform:scale(.9);filter:brightness(1.3)}body.keepts #hud{display:block!important;pointer-events:none}body.keepts #hud>*:not(#toasts){display:none!important}body.keepts #toasts{top:58%!important;bottom:auto!important;transform:translateX(-50%) scale(1.08)!important;transform-origin:50% 0;width:80vw!important;max-width:80vw!important}';document.head.appendChild(st);window.__CT={};window.__ZM=1;});
+  await pg.evaluate(()=>{const st=document.createElement('style');st.textContent='#hud,#annc,#amode,#feed,#hint,#fpick,.anx,#threat,#mini,#lb,#menu,#help,#net,#end,#radial,body:not(.keepts) .ts{display:none!important}.ts .pressed{transform:scale(.9);filter:brightness(1.3)}body.keepts #hud{display:block!important;pointer-events:none}body.keepts #hud>*:not(#toasts){display:none!important}body.keepts #toasts{top:58%!important;bottom:auto!important;transform:translateX(-50%) scale(1.08)!important;transform-origin:50% 0;width:80vw!important;max-width:80vw!important}';document.head.appendChild(st);window.__CT={};window.__ZM=1;});
   await pg.evaluate(t=>{const S=__sijal;Object.assign(S.UI.prof,{size:t[1],botsN:t[2],diff:1,type:t[0]});S.act('go');},[SETUP.type,SETUP.size!=null?SETUP.size:1,SETUP.bots||10]);
   await pg.clock.runFor(400);await pg.evaluate(()=>{__sijal.R.q=2;});
   const marks={};let f=0;

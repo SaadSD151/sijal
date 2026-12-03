@@ -34,6 +34,10 @@ if(S==='oquad'){
   at(m('stop1'),'zap');at(m('stop2'),'zap');
   at(m('counter')+40*F,'launch',1);at(m('counter')+46*F,'launch',1);at(m('nk1')-1.1,'riser',1.1);at(m('nk1'),'boom',1);at(m('nk2'),'boom',.8);
   at(m('push'),'march');for(const n of[20,34,48])at(m('push')+n*F,'pop');
+}else if(S==='rush'){
+  at(m('rival')+14*F,'pop');at(m('hit'),'stab');at(m('hit')+.1,'march');at(m('hit')+10*F,'pop');
+  at(m('nuke')+6*F,'build');at(m('launch'),'launch',1);at(m('launch')+.3,'sirenOn');at(m('nk')-.2,'sirenOff');at(m('nk'),'boom',1);
+  at(m('push'),'march');at(m('push')+1.2,'march');at(m('pass'),'pop');at(m('pass')+.08,'pop');at(m('done'),'chime');
 }
 for(const t of M.caps||[])at(t,'cap');at(M.outro+.25,'chime');
 (async()=>{const b=await chromium.launch(),pg=await b.newPage();

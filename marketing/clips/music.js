@@ -274,6 +274,25 @@ const marks=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),OUT=process.argv
       for(const k of Object.keys(M))if(/^t\d+$/.test(k)&&+k.slice(1)%20===0)chime(M[k]);
       if(m('done'))impact(m('done'),.8);
       outroHits();
+    }else if(M.story==='rush'){
+      // a hit and a ticking clock from frame 0; a driving Hijaz beat while I grow; dark drums under his attack;
+      // a riser and dead air before the nuke; the beat back harder; heartbeats and a faster tick in the last seconds; a crown at the end
+      const g0=m('grow'),rv=m('rival'),hi=m('hit'),nu=m('nuke'),la=m('launch'),nk=m('nk'),pu=m('push'),fi=m('final'),pa=m('pass'),dn=m('done');
+      impact(0,1);braam(0,1);for(let t=0;t<(fi||end);t+=.5)osc(t,1800,.03,'square',.045,{lp:4000,dst:fx});
+      pad(0,[73.42,110,146.83],g0,.06);taiko(.55,.8);taiko(.95,.9);riser(g0-.7,.7,.2);
+      const beat=(a,z,v=1,step=.25)=>{for(let t=a,i=0;t<z-.01;t+=step,i++){if(i%4===0)kick(t,v);if(i%4===2)clap(t,.8*v);hat(t,.55*v);if(i%8===0)sub(t,[55,61.74,65.41,73.42][(i/8)%4],step*8,.33*v);if(i%2===0)pluck(t,H[[7,9,10,9,8,7,6,7][(i/2)%8]],.09*v);}};
+      beat(g0,rv);
+      if(rv){brass(rv,[73.42,110,155.56],1.4,.14);taiko(rv);for(let t=rv+.5;t<hi;t+=.5){doum(t,.8);}}
+      if(hi){impact(hi,.6);for(let t=hi,i=0;t<nu;t+=.2,i++){if(i%2===0)taiko(t,.7);snare(t+.1,.3);}ost(hi,nu,[73.42,77.78,73.42,92.5],.12,.045);}
+      if(nu){pad(nu,[73.42,77.78,110],(nk||nu+2)-nu,.06);for(let t=nu+.2;t<(nk||nu+2)-.5;t+=.8)heart(t,.9);}
+      if(la&&nk)riser(la,Math.max(.4,nk-la-.1),.3);
+      if(nk){silence(nk-.35,.35);impact(nk,1);braam(nk+.02,.9);}
+      if(pu){const z=fi||end;beat(pu,z,1.1,.2);const line=[7,7,8,9,10,9,8,7];for(let t=pu,i=0;t<z-.2;t+=.4,i++)if(i%2===0)brass(t,[H[line[(i/2)%8]]],.36,.09);}
+      if(fi){const z=pa||dn||end;pad(fi,[73.42,77.78,110,146.83],z-fi,.06);for(let t=fi;t<z;t+=.5)heart(t,1);riser(Math.max(fi,z-1.6),1.6,.3);}
+      for(const[t,v]of M.ticks||[]){osc(t,v<=5?2400:1900,.05,'square',v<=5?.09:.06,{lp:5000,dst:fx});}
+      if(pa){impact(pa,1);brass(pa+.03,[146.83,185,220],1.2,.16);beat(pa,dn||end,1.2,.2);}
+      if(dn){impact(dn,1);braam(dn,.8);brass(dn+.05,[146.83,220,293.66],2,.16);choir(dn,end-dn,[293.66,369.99,440],.05);chime(dn+.15);}
+      outroHits();
     }else if(M.story==='speed'){
       // a ticking clock over a driving beat from the first frame to the last
       for(let t=0;t<end;t+=.5)osc(t,1800,.03,'square',.05,{lp:4000,dst:fx});taiko(0);taiko(.4,.8);
