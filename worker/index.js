@@ -288,6 +288,26 @@ function fakeOf(cfg) { let h = (cfg.seed ^ 0x5bd1e995) >>> 0; const r = () => ((
   // when each one joins, spread over the countdown (the last ones a little before the start)
   const span = cfg.startAt - cfg.openAt; return out.map((name, i) => ({ name, at: cfg.openAt + Math.floor(span * (.05 + .85 * (i + r() * .8) / n)) })); }
 const fakeNow = (cfg, real) => (cfg.fakes || (cfg.fakes = fakeOf(cfg))).filter(f => Date.now() >= f.at).slice(0, Math.max(0, cfg.maxP - 1 - (real | 0)));
+// ── ranked and the weekly tournament: only this server writes them, from results that the players' screens agree on ──
+// rating per account: rk/<uid> (site) or rkcg/<CrazyGames user id>, starting at 1000; the week's points: tw/<week>/<uid> or twcg/<week>/<id>
+const RK0 = 1000, RK_K = 32;
+// a week runs Saturday to Friday, Saudi time (UTC+3); its key is the day number of its Saturday
+export const weekOf = ms => { const d = Math.floor((ms + 3 * 3600e3) / 864e5); return d - ((d + 5) % 7); };
+let CGK = null;
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+async function cgKey() {
+  if (CGK && Date.now() - CGK.at < 6 * 3600e3) return CGK.k;
+  const j = await (await fetch('https://sdk.crazygames.com/publicKey.json')).json(), pem = String(j.publicKey || '');
+  const k = await crypto.subtle.importKey('spki', b64u(pem.replace(/-----[^-]+-----|\s/g, '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  CGK = { k, at: Date.now() }; return k;
+}
+// a CrazyGames user token is a JWT signed by CrazyGames: check the signature and the expiry, then read the user id
+async function cgWho(tok) {
+  try { const [h, p, sg] = String(tok || '').split('.'); if (!sg) return null;
+    if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', await cgKey(), b64u(sg), new TextEncoder().encode(h + '.' + p))) return null;
+    const j = JSON.parse(new TextDecoder().decode(b64u(p))); if (j.exp && j.exp * 1000 < Date.now()) return null;
+    return j.userId ? String(j.userId).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64) : null; } catch (e) { return null; }
+}
 const cleanTxt = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 
 export class GameRoom {
@@ -303,7 +323,7 @@ export class GameRoom {
   }
   send(p, d) { try { p.sock.send(JSON.stringify(d)); } catch (e) { p.gone = true; } }
   all(d) { const m = JSON.stringify(d); for (const p of this.players) if (!p.gone) try { p.sock.send(m); } catch (e) { p.gone = true; } }
-  lobby() { const F = fakeNow(this.cfg, this.players.length); this.nf = F.length; const list = this.players.map(p => ({ name: p.name, fac: p.fac, badge: p.badge })).concat(F.map(f => ({ name: f.name, fac: '', badge: 0 }))); this.players.forEach((p, i) => this.send(p, { t: 'lobby', room: '', players: list, you: i, pub: { startAt: this.cfg.startAt, max: this.cfg.maxP, type: this.cfg.type, big: this.cfg.big, rush: !!this.cfg.rush, realms: this.cfg.bots + this.players.length } })); }
+  lobby() { const F = fakeNow(this.cfg, this.players.length); this.nf = F.length; const list = this.players.map(p => ({ name: p.name, fac: p.fac, badge: p.badge, rk: p.rk | 0, cr: p.cr ? 1 : 0 })).concat(F.map(f => ({ name: f.name, fac: '', badge: 0 }))); this.players.forEach((p, i) => this.send(p, { t: 'lobby', room: '', players: list, you: i, pub: { startAt: this.cfg.startAt, max: this.cfg.maxP, type: this.cfg.type, big: this.cfg.big, rush: !!this.cfg.rush, realms: this.cfg.bots + this.players.length } })); }
   onSock(s) {
     let me = { sock: s, gone: false, pid: 0, n: 0, win: 0 };
     s.addEventListener('message', ev => {
@@ -314,11 +334,12 @@ export class GameRoom {
         if (cleanTxt(d.v, 24) !== this.ver) return this.send({ sock: s }, { t: 'ver' });
         if (this.players.length >= this.cfg.maxP) return this.send({ sock: s }, { t: 'full' });
         Object.assign(me, { name: cleanTxt(d.name, 15) || '?', fac: cleanTxt(d.fac, 12), pat: cleanTxt(d.pat, 16), bld: cleanTxt(d.bld, 16), lux: cleanTxt(d.lux, 16), badge: d.badge ? 1 : 0, pass: d.pass ? 1 : 0 });
-        this.players.push(me); this.lobby(); this.arm(); return;
+        this.players.push(me); this.lobby(); this.arm(); this.ident(me, d); return;
       }
       // a player whose connection dropped comes back: same place in the battle, with every frame it missed
       if (d.t === 're') { const P = this.phase === 'play' && this.players.find(p => p.tok && p.tok === String(d.tok || '')); if (!P) return this.send({ sock: s }, { t: 'gone' }); try { if (P.sock !== s) P.sock.close(); } catch (e) {} P.sock = s; P.gone = false; me = P; return this.send(P, { t: 'catch', f: this.log.slice(Math.max(0, d.n | 0)) }); }
       if (d.t === 'ping') return this.send(me, { t: 'pong', ts: d.ts });
+      if ((d.t === 'out' || d.t === 'end') && this.phase === 'play' && me.pid && this.went) return this.report(me, d);
       if (d.t === 'skin' && this.phase === 'lobby') { me.pat = cleanTxt(d.pat, 16); me.bld = cleanTxt(d.bld, 16); me.lux = cleanTxt(d.lux, 16); return; }
       if (d.t === 'c' && this.phase === 'play' && me.pid && d.c && typeof d.c === 'object') {
         // at most 20 orders a second from one player
@@ -330,14 +351,14 @@ export class GameRoom {
         const k = d.k | 0, v = d.v | 0, S = this.sums; if (S[k] == null) S[k] = v; else if (S[k] !== v) this.send(me, { t: 'desync' }); delete S[k - 1000]; return;
       }
     });
-    const bye = () => { if (me.sock !== s) return; me.gone = true; if (this.phase === 'lobby') { this.players = this.players.filter(p => p !== me); this.lobby(); if (!this.players.length) this.idle(); return; } if (!this.players.some(p => !p.gone)) this.stop(); };
+    const bye = () => { if (me.sock !== s) return; me.gone = true; me.leftAt = Date.now(); if (this.phase === 'lobby') { this.players = this.players.filter(p => p !== me); this.lobby(); if (!this.players.length) this.idle(); return; } if (!this.players.some(p => !p.gone)) this.stop(); };
     s.addEventListener('close', bye); s.addEventListener('error', bye);
   }
   // start on time, even if only one player came: bots fill the rest
   arm() { if (this.startT) return; this.startT = setTimeout(() => this.start(), Math.max(0, this.cfg.startAt - Date.now()));
     this.lobT = setInterval(() => { if (this.phase !== 'lobby') return clearInterval(this.lobT); if (fakeNow(this.cfg, this.players.length).length !== this.nf) this.lobby(); }, 2000); }
   start() {
-    const P = this.players.filter(p => !p.gone); if (!P.length) return this.stop(); this.players = P; this.phase = 'play';
+    const P = this.players.filter(p => !p.gone); if (!P.length) return this.stop(); this.players = P; this.all0 = P.slice(); this.phase = 'play';
     const c = this.cfg, real = c.type === 'world', sz = PUB_SIZES[c.size], opt = { w: sz[0], h: sz[1], seed: c.seed, type: c.type, bots: Math.max(6, c.bots - (real ? 0 : Math.floor(P.length / 2))), xpm: 1.25, minors: 'auto', diff: 1, mp: true, pub: 1, rush: c.rush ? 1 : 0,
       players: P.map(p => ({ name: p.name, fac: p.fac, pat: p.pat, bld: p.bld, lux: p.lux, badge: p.badge, pass: p.pass })), names: fakeOf(c).map(f => f.name) };
     // a fixed time to pick a capital (longer on the world map, which takes a few seconds to load); then the battle starts and anyone who did not pick gets a random spot
@@ -347,7 +368,7 @@ export class GameRoom {
     this.timer = setInterval(() => {
       if (!go) {
         if (++this.turn % 10 === 0) this.q.push([1, { k: 'hop' }]);
-        if (Date.now() - t0 >= SPAWN) { go = true; this.q.push([1, { k: 'go' }]); }
+        if (Date.now() - t0 >= SPAWN) { go = true; this.went = true; this.q.push([1, { k: 'go' }]); }
         if (this.q.length) { const f = { t: 'f', c: this.q, r: 0 }; this.log.push(f); this.all(f); this.q = []; } return;
       }
       { const f = { t: 'f', c: this.q, r: 1 }; this.log.push(f); this.all(f); } this.q = [];
@@ -355,5 +376,46 @@ export class GameRoom {
     }, 100);
   }
   idle() { if (this.lobT) clearInterval(this.lobT); if (this.startT) clearTimeout(this.startT); this.lobT = this.startT = null; }
-  stop() { if (this.lobT) clearInterval(this.lobT); if (this.timer) clearInterval(this.timer); if (this.startT) clearTimeout(this.startT); this.timer = this.startT = null; this.phase = 'over'; for (const p of this.players) try { p.sock.close(1000, 'over'); } catch (e) {} this.players = []; }
+  // who a player is: a CrazyGames token in the CrazyGames copy, otherwise the site's sign-in token; then their rating and the crown
+  async ident(me, d) {
+    try {
+      if (this.cfg.intl) { const id = d.cg && await cgWho(cleanTxt(d.cg, 3000)); if (id) Object.assign(me, { id, rkP: 'rkcg/' + id, twP: 'twcg' }); }
+      else { const uid = d.au && await whoIs(cleanTxt(d.au, 3000)); if (uid && !await banned(this.env, uid)) Object.assign(me, { id: uid, rkP: 'rk/' + uid, twP: 'tw' }); }
+      if (!me.id) return;
+      const [r, ch] = await Promise.all([db(this.env, '/' + me.rkP).catch(() => null), this.champ(me.twP)]);
+      const wk = weekOf(Date.now()), tw = await db(this.env, '/' + me.twP + '/' + wk + '/' + me.id).catch(() => null); me.twT = tw && tw.p | 0;
+      me.rk = r && Number.isFinite(r.r) ? r.r : RK0; me.cr = ch === me.id; this.send(me, { t: 'rk', r: me.rk, id: me.id, twT: me.twT, wk }); if (this.phase === 'lobby') this.lobby();
+    } catch (e) {}
+  }
+  // last week's winner wears the crown this week
+  champ(tw) { const k = tw + (weekOf(Date.now()) - 7); this.ch = this.ch || {};
+    return this.ch[k] || (this.ch[k] = db(this.env, '/' + tw + '/' + (weekOf(Date.now()) - 7), { headers: {} }).then(j => { let b = null, bp = 0; for (const [id, v] of Object.entries(j || {})) if (v && (v.p | 0) > bp) { bp = v.p | 0; b = id; } return b; }).catch(() => null)); }
+  // a realm falling: trusted when it is your own, or when two screens saw it; the end: when two screens agree, or the only human reports it
+  report(me, d) {
+    const R = this.res || (this.res = { out: {}, ends: {}, ks: {} }), H = this.players.length;
+    if (Array.isArray(d.ks)) d.ks.slice(0, H).forEach((v, i) => { v = Math.max(0, Math.min(500, v | 0)); const m = R.ks[i + 1] || (R.ks[i + 1] = {}); (m[v] || (m[v] = new Set())).add(me.pid); });
+    if (d.t === 'out') { const pid = d.pid | 0; if (pid < 1 || pid > H) return; const o = R.out[pid] || (R.out[pid] = { by: new Set(), at: Date.now() }); o.by.add(me.pid); if (pid === me.pid || o.by.size >= 2) o.ok = true;
+      if (H >= 2 && Object.values(R.out).filter(x => x.ok).length >= H - 1) this.rkElo(); return; }
+    const al = Array.isArray(d.al) ? d.al.map(x => x | 0).filter(x => x >= 1 && x <= H).slice(0, 60) : [], key = (d.w | 0) + ':' + al.join(','), e = R.ends[key] || (R.ends[key] = new Set());
+    e.add(me.pid); if (!R.endOk && (e.size >= 2 || H === 1)) { R.endOk = { w: d.w | 0, al }; this.rkElo(); this.rkTw(); }
+  }
+  // the players in order: alive at the end first (by land), then the fallen, the last to fall (or leave) placed highest
+  rkOrder() { const R = this.res || { out: {}, ks: {} }, E = R.endOk, P = this.all0 || this.players, al = E ? E.al : [];
+    const sc = p => { const i = al.indexOf(p.pid); if (i >= 0) return 1e15 - i; const o = R.out[p.pid]; if (o && o.ok) return o.at; if (p.gone && p.leftAt && !E) return p.leftAt; return E ? (o ? o.at : 0) : 1e14; };
+    return P.slice().sort((a, b) => sc(b) - sc(a)); }
+  kills(pid) { const R = this.res || { ks: {} }, m = R.ks[pid] || {}, H = (this.all0 || this.players).length; let b = 0; for (const [v, set] of Object.entries(m)) if ((set.size >= 2 || H === 1) && +v > b) b = +v; return b; }
+  // Elo between the real players only (bots never count): each pair is a win for the one placed higher
+  rkElo() { if (this.eloDone || !this.went) return; this.eloDone = true; const O = this.rkOrder(), H = O.length; if (H < 2) return;
+    const job = Promise.all(O.map((p, i) => { if (!p.rkP) return null; const Rp = p.rk || RK0; let s = 0, e = 0;
+      O.forEach((q, j) => { if (q === p) return; s += i < j ? 1 : 0; e += 1 / (1 + Math.pow(10, ((q.rk || RK0) - Rp) / 400)); });
+      const r = Math.max(0, Math.round(Rp + RK_K * (s - e) / (H - 1))); p.rk = r; this.send(p, { t: 'rk', r });
+      return db(this.env, '/' + p.rkP, { method: 'PATCH', body: JSON.stringify({ r, n: p.name, g: { '.sv': { increment: 1 } }, t: { '.sv': 'timestamp' } }) }).catch(() => 0); }));
+    if (this.state.waitUntil) this.state.waitUntil(job); }
+  // the week's points: a win 10, otherwise a top-3 place among 4+ real players 5, and 1 for each realm you toppled
+  rkTw() { if (this.twDone || !this.went) return; this.twDone = true; const O = this.rkOrder(), H = O.length, E = (this.res || {}).endOk, wk = weekOf(Date.now());
+    const job = Promise.all(O.map((p, i) => { if (!p.twP) return null; const win = E && E.w === p.pid, pts = (win ? 10 : H >= 4 && i < 3 ? 5 : 0) + this.kills(p.pid); if (pts <= 0) return null;
+      p.twT = (p.twT | 0) + pts; this.send(p, { t: 'rk', tw: pts, twT: p.twT, wk });
+      return db(this.env, '/' + p.twP + '/' + wk + '/' + p.id, { method: 'PATCH', body: JSON.stringify({ p: { '.sv': { increment: pts } }, w: { '.sv': { increment: win ? 1 : 0 } }, n: p.name, t: { '.sv': 'timestamp' } }) }).catch(() => 0); }));
+    if (this.state.waitUntil) this.state.waitUntil(job); }
+  stop() { if (this.phase === 'play' && this.went) { this.rkElo(); this.rkTw(); } if (this.lobT) clearInterval(this.lobT); if (this.timer) clearInterval(this.timer); if (this.startT) clearTimeout(this.startT); this.timer = this.startT = null; this.phase = 'over'; for (const p of this.players) try { p.sock.close(1000, 'over'); } catch (e) {} this.players = []; }
 }

@@ -210,12 +210,12 @@ function collapseNation(g,O,o,s){
   if(O.alive)killNation(g,O,o,s.x,s.y);
 }
 function killNation(g,O,by,x,y){
-  if(!O.alive)return;O.alive=false;
+  if(!O.alive)return;O.alive=false;O.deadAt=g.tick;
   // the victor takes in what is left of the fallen army, its marching columns included
   let left=O.troops;for(const k of g.attacks)if(k.a===O.id){left+=k.troops;k.troops=0;}const B=g.nations[by],tr=B&&B.alive?Math.floor(left*(O.minor?1:.6)):0;O.troops=0;
   // a fallen tribe hands over its whole army and a random purse: 50 to 300 gold, mostly small (200+ about 1 in 16)
   const gd=B&&B.alive?Math.round(O.minor?50+250*g.rng()**8:O.gold*.5):0;
-  if(B){B.gold+=gd;B.st.kills++;B.troops+=tr;}O.gold=0;if(x==null&&B&&B.cap){x=B.cap.x;y=B.cap.y;}
+  if(B){B.gold+=gd;B.st.kills++;if(!O.minor)B.st.rk=(B.st.rk|0)+1;B.troops+=tr;}O.gold=0;if(x==null&&B&&B.cap){x=B.cap.x;y=B.cap.y;}
   for(const s of g.structs)if(!s.dead&&s.owner===O.id)killStruct(g,s);
   for(const n of g.nations)if(n){n.ally[O.id]=0;O.ally[n.id]=0;}
   emit(g,'dead',{d:O.id,a:by,tr,gd,x:x|0,y:y|0});

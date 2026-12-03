@@ -138,10 +138,19 @@ function pubTick(){const L=document.querySelectorAll('.pubt');const now=Date.now
   if(NET.srv&&NET.on&&NET.started&&NET.tok&&G&&G.o.mp&&G.started&&!G.over&&NET.ws&&Date.now()-(NET.lastF||0)>4000)pubRe();
   if(NET.srv&&NET.spawnEnd&&G&&G.o.mp&&!G.started){const left=NET.spawnEnd-now;if(left<=1500&&UI.spawnPick!=null&&UI.phase==='spawn')spawnGo();hint(t(UI.phase==='spawn'?'mpSpawnT':'mpWaitT',Math.max(0,Math.ceil(left/1000))),true);}}
 setInterval(pubTick,1000);
-function pubJoin(kind,slot){if(NET.on)return;if(!('WebSocket'in window))return err('old');loading(true);
+// who you are, for ranked and the tournament: your sign-in token (site) or your CrazyGames user token; the server checks it
+function rkTok(){const T=new Promise(res=>setTimeout(()=>res(null),4000));
+  if(CG){try{const U=window.CrazyGames&&CrazyGames.SDK&&CrazyGames.SDK.user;if(!U||!UI.cgUser)return Promise.resolve(null);return Promise.race([Promise.resolve(U.getUserToken()).then(k=>k?{cg:String(k)}:null).catch(()=>null),T]);}catch(e){return Promise.resolve(null);}}
+  if(!cloudOn())return Promise.resolve(null);return Promise.race([lbAuth().then(f=>f&&f.tok?{au:f.tok}:null).catch(()=>null),T]);}
+// public battles report what every screen saw (a human realm falling, the end) so the server can rank players from results that agree
+function rkEv(g,e){const H=(g.o.players||[]).length,ks=[];for(let i=1;i<=H;i++){const n=g.nations[i];ks.push(n&&n.st?n.st.rk|0:0);}
+  if(e.t==='dead'&&e.d>=1&&e.d<=H)NET.up&&NET.up.send({t:'out',pid:e.d,ks});
+  else if(e.t==='over'){const al=[];for(let i=1;i<=H;i++){const n=g.nations[i];if(n&&n.alive)al.push(i);}al.sort((a,b)=>g.nations[b].tiles-g.nations[a].tiles||a-b);NET.up&&NET.up.send({t:'end',w:e.w|0,al,ks});}}
+function pubJoin(kind,slot){if(NET.on)return;if(!('WebSocket'in window))return err('old');loading(true);rkTok().then(id=>pubJoin2(kind,slot,id));}
+function pubJoin2(kind,slot,id){
   const url=(CG?'wss://sijalwar.com':location.origin.replace(/^http/,'ws'))+'/api/pub?kind='+kind+'&slot='+slot+'&v='+encodeURIComponent(window.SIJAL_FAKE_VER||PUB_VER);
   pubSock(url,()=>{Object.assign(NET,{on:true,host:false,srv:true,started:false,code:'',players:[],url,fr:0,tok:'',reTry:0,pubKind:kind,pubSlot:slot});
-    NET.up.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||PUB_VER},mySkin()));});
+    NET.up.send(Object.assign({t:'hi',name:myName(),fac:UI.prof.fac,v:window.SIJAL_FAKE_VER||PUB_VER},mySkin(),id||{}));});
 }
 // one socket to the game's room; if it drops during a battle, reconnect and catch up on the frames that were missed
 function pubSock(url,onOpen){let ws;try{ws=new WebSocket(url);}catch(e){loading(false);return err('host');}NET.ws=ws;
@@ -156,6 +165,7 @@ function pubSock(url,onOpen){let ws;try{ws=new WebSocket(url);}catch(e){loading(
     else if(d.t==='full'||d.t==='started')netFail('full');
     else if(d.t==='ver')netFail('ver');
     else if(d.t==='pong'){NET.ping=Math.round(performance.now()-d.ts);const e=$('#myPing');if(e)e.outerHTML=pingTag(NET.ping,'myPing');}
+    else if(d.t==='rk'){const p=UI.prof;if(d.r!=null){const old=p.rk;p.rk=d.r|0;saveProf();if(old!=null&&d.r!==old)toast('🏅 '+t('rkNew',d.r,(d.r>old?'+':'')+(d.r-old)),'prop',5000);}if(d.id)p.rkId=String(d.id);if(d.twT!=null){p.twT=d.twT|0;p.twK=d.wk|0;}if(d.tw)toast('🏆 '+t('twGot',d.tw),'prop',5000);saveProf();}
     else if(d.t==='desync'&&!NET.warned){NET.warned=true;toast(t('mpDesync'),'bad',6000);}};
   ws.onclose=()=>{clearTimeout(to);if(NET.ws!==ws)return;
     if(!(NET.on&&NET.srv)){loading(false);return;}if(G&&G.over)return;
@@ -305,7 +315,7 @@ function lobbySkin(ty,id){const p=UI.prof;if(id&&!owns(p,ty,id))return;const S=p
 function renderLobby(){
   cgRoom('open');
   if(NET.srv){const P=NET.pubInfo||{};$('#net').innerHTML=`<h2>${P.big?'👑 ':''}${esc(NET.room||'')}</h2><p class="keys">${t('pingHost')}: ${pingTag(NET.ping,'myPing')}</p><div class="code" dir="ltr" id="pubCount">${mmss((P.startAt||0)-Date.now())}</div><p class="keys">${t('pubWait')}</p>${P.realms?`<p class="keys">⚔️ ${t('pubRealms',P.realms)}</p>`:''}
-    <h3>👥 <span dir="ltr">${NET.players.length}/${P.max||''}</span></h3><div class="pls">${NET.players.map((p,i)=>`<div class="pl"><i style="background:rgb(${PAL[i%PAL.length]})"></i><b>${p.badge?BADGE:''}${esc(p.name)}</b></div>`).join('')}</div>${lobbySkins()}${CG?`<div class="row"><button class="btn ok" data-a="cgInvite">🔗 ${t('cgInvite')}</button></div>`:''}<div class="row"><button class="btn" data-a="leave">${t('leave')}</button></div>`;return;}
+    <h3>👥 <span dir="ltr">${NET.players.length}/${P.max||''}</span></h3><div class="pls">${NET.players.map((p,i)=>`<div class="pl"><i style="background:rgb(${PAL[i%PAL.length]})"></i><b>${p.cr?'<span class="crw">👑</span>':''}${p.badge?BADGE:''}${esc(p.name)}</b>${p.rk?tierTag(p.rk):''}</div>`).join('')}</div>${lobbySkins()}${CG?`<div class="row"><button class="btn ok" data-a="cgInvite">🔗 ${t('cgInvite')}</button></div>`:''}<div class="row"><button class="btn" data-a="leave">${t('leave')}</button></div>`;return;}
   const web=/^https?:/.test(location.protocol)&&!CG,link=web?location.href.split('#')[0]+'#'+NET.code:'';
   $('#net').innerHTML=`<h2>${esc(NET.host?roomName():NET.room||t('lobby'))}</h2>${NET.host?'':`<p class="keys">${t('pingHost')}: ${pingTag(NET.ping,'myPing')}</p>`}<div class="code" dir="ltr">${NET.code}</div>${link?`<p class="keys" style="user-select:text;-webkit-user-select:text" dir="ltr">${esc(link)}</p>`:''}
   <p class="keys">${t(NET.host?'lobbyHost':'lobbyWait')}</p>${NET.host?`<p class="keys"><b>${t(NET.pub?'roomPub':'roomPriv')}</b></p>`:''}<h3>${t('players',NET.players.length)} ${NET.host?'/ '+maxP():''}</h3>
