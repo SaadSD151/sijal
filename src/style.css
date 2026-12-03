@@ -1087,3 +1087,4 @@ body.cg{display:block!important}body.cg .made.beta{display:none!important}body.c
 .mob #rushT{left:auto;transform:none;inset-inline-end:max(10px,env(safe-area-inset-right,0px));top:var(--rushY,100px);font-size:16px;padding:3px 10px}
 @keyframes rushM{50%{transform:scale(1.12)}}
 .mob #rushT.lo{animation-name:rushM}
+.shareb{display:block;width:100%;margin:10px 0 4px;font-size:18px}
