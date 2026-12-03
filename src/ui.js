@@ -131,7 +131,9 @@ function show(name){if(name)radClose();{const ap=document.getElementById('app');
 // the loading screen: a title, a bar and a percentage (the bar shows only when there is real progress to report)
 function loading(on){const l=$('#load');l.hidden=!on;if(!l.querySelector('.lbar'))l.innerHTML='<div class="lbx"><span></span><div class="lbar"><i></i></div><b></b></div>';l.querySelector('span').textContent=t('loading');if(on)loadPct(null);}
 function loadPct(p){const l=$('#load');if(!l||!l.querySelector('.lbar'))return;const has=p!=null;l.querySelector('.lbar').style.visibility=has?'visible':'hidden';l.querySelector('i').style.width=(has?Math.round(p*100):0)+'%';l.querySelector('b').textContent=has?Math.round(p*100)+'%':'';}
-const mtabs=cur=>`<nav class="bnav">${[['menu','tMenu','🏠'],['store','stoT','💎'],['pass','bp','🎖️'],['skins','tSkins','🎨']].map(([k,l,ic])=>`<button class="${cur===k?'on':''}" data-a="${k}"><i>${ic}</i><span>${t(l)}</span></button>`).join('')}</nav>`;
+const MTABS=()=>[['menu','tMenu','🏠'],['online','online','🌐'],['daily','chHub','🏆'],CG?null:['store','stoT','💎'],['account','account','👤']].filter(Boolean);
+// the phone gets a tab bar for the main places; the computer keeps its own bar
+const mtabs=cur=>UI.mob?`<nav class="bnav mnav">${MTABS().map(([k,l,ic])=>`<button class="${cur===k?'on':''}" data-a="${k}"><i>${ic}</i><span>${t(l)}</span></button>`).join('')}</nav>`:`<nav class="bnav">${[['menu','tMenu','🏠'],['store','stoT','💎'],['pass','bp','🎖️'],['skins','tSkins','🎨']].map(([k,l,ic])=>`<button class="${cur===k?'on':''}" data-a="${k}"><i>${ic}</i><span>${t(l)}</span></button>`).join('')}</nav>`;
 function renderMenu(){bwLoad();rkLoad();twLoad();occTheme();setTimeout(pollSend,1500);
   if(!document.getElementById('swdefs')){const d=document.createElement('div');d.id='swdefs';d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
     d.innerHTML=`<svg width="0" height="0"><defs>
@@ -154,11 +156,11 @@ function renderMenu(){bwLoad();rkLoad();twLoad();occTheme();setTimeout(pollSend,
     <div class="tbi">${UI.admin?`<button class="ibn adm" data-a="admin" aria-label="${UI.owner?t('owner'):t('admin')}">${UI.owner?'👑':'🛠️'}</button>`:''}<button class="ibn" data-a="how" aria-label="${t('how')}">❓</button><button class="ibn" data-a="news" aria-label="${t('news')}">🔔</button><button class="ibn" data-a="settings" aria-label="${t('settings')}">⚙️</button></div></div>
   <div class="logo"><div class="l1">${t('title')}</div><div class="l2">${t('sub')}</div></div>
   <div class="home">
-    ${occCard(p)}${pollCard(p)}
+    ${occCard(p)||twCard(1)}${pollCard(p)}
     <button class="hero" data-a="quick"><span class="sx" aria-hidden="true"><svg class="a" viewBox="0 0 40 160"><use href="#swd"/></svg><svg class="b" viewBox="0 0 40 160"><use href="#swd"/></svg><em></em></span><span class="hb"><b>${t('quick')}</b><small>${t('h_quick')}</small></span><span class="play">▶ ${t('h_play')}</span></button>
-    <div class="mrow2">${twCard()}<button class="rushb" data-a="rush"><i>⏱️</i><span class="twm"><b>${t('rush')}</b><small>${t('h_rush')}</small></span></button></div>
+    <div class="mrow2">${drBox(p)}<button class="rushb" data-a="rush"><i>⏱️</i><span class="twm"><b>${t('rush')}</b><small>${t('h_rush')}</small></span></button></div>
     <div class="mtiles">${tile('online','🌐',t('online'),t('h_onl'))}${tile('daily','🏆',t('chHub'),t('chTile',chDoneCount())+(dStreakNow(p)?' · 🔥'+dStreakNow(p):''),chDoneCount()>=6?'dn':'')}${tile('custom','🛠️',t('custom'),t('h_cus'))}</div>
-    <div class="lnk"><button data-a="board">🏆 ${t('lb')}</button><button data-a="suggest">💬 ${t('d_sug')}</button><button class="ls" data-a="supMenu">💜 ${t('d_sup')}</button><button data-a="social">📱 ${t('d_follow')}</button><button data-a="tutStart">🎓 ${t('tutBtn')}</button>${isStandalone()?'':`<button data-a="install">📲 ${t('insBtn')}</button>`}<button data-a="hist">📜 ${t('hiT')}</button></div>
+    <div class="lnk"><button data-a="board">📊 ${t('lb')}</button>${occNow()?`<button data-a="tw">🏟️ ${t('twT')}</button>`:''}<button data-a="hist">📜 ${t('hiT')}</button><button class="lmore" data-a="more">⋯ ${t('more')}</button></div>
   </div>
   <div class="mf"><span class="made">${t('made')}</span><span class="made beta">${t('beta')}</span><span class="legal"><button data-a="legal:terms">${t('lgTerms')}</button>·<button data-a="legal:privacy">${t('lgPriv')}</button>·<span>© 2026 ${UI.lang==='ar'?'سِجال':'Sijal'}</span></span></div>${mtabs('menu')}`;
 }
@@ -287,7 +289,7 @@ function chState(){const p=UI.prof,d=dayKey(),k=weekKey();if(!p.ch||p.ch.d!==d)p
 function chDoneCount(){const{ch}=chState(),p=UI.prof,T=chToday();return T.filter(id=>id==='race'?p.dailyDone===dayKey():ch.done[id]==='w').length;}
 function renderChallenges(){const p=UI.prof,{ch,wk}=chState(),W=chWeek(),wLeft=WK_TRIES-wk.n,dDone=p.dailyDone===dayKey();
   const stat=v=>v==='w'?`<em class="chw">✓ ${t('chWon')}</em>`:v==='l'?`<em class="chl">✗ ${t('chUsed')}</em>`:'';
-  $('#help').innerHTML=`<h2>🏆 ${t('chHub')}</h2>
+  $('#help').innerHTML=`${UI.mob?mtabs('daily'):''}<h2>🏆 ${t('chHub')}</h2>
   <div class="chwk"><div class="chwh"><span>👑 ${t('chWeekT')}</span><small>⏳ ${t('chWeekLeft',weekLeft())}</small></div>
     <b>${t('ch_weekN')}</b><p>${t('ch_weekD',t('dm_'+W.mod)||'',t('types')[W.type])}</p>
     <div class="chrw"><span>🎁 +${fmt(WK_XP)} XP</span><span>🪙 +${fmt(WK_XP)}</span><span>🗺️ ${t('sizes')[2]} · ${t('diffs')[2]}</span></div>
@@ -335,14 +337,15 @@ function gfxLv(){const v=UI.prof.gfx;return v==null?(UI.mob?1:2):v;}
 function applyGfx(){R.q=gfxLv();try{resize();}catch(e){}}
 function renderSettings(){
   const p=UI.prof,vm=p.volM==null?70:p.volM,vs=p.volS==null?70:p.volS;
-  $('#help').innerHTML=`<h2>${t('settings')}</h2><div class="opts" style="grid-template-columns:minmax(0,1fr);width:min(460px,100%)">
-  ${CG?`<div><h3>${t('accName')}</h3><input id="inName" class="cin" maxlength="15" value="${esc(p.name)}" placeholder="${t('defName')}" autocomplete="off"><div class="row namer"><button class="btn sm" id="nameUndo" data-a="nameUndo" disabled>${t('nameUndo')}</button><button class="btn sm ok" id="nameSave" data-a="nameSave" disabled>${t('nameSave')}</button></div><p class="good" id="nameMsg"></p></div>`:''}
-  <div><h3>${t('volM')}</h3><div class="rng"><input type="range" id="volM" min="0" max="100" step="5" value="${vm}" aria-label="${t('volM')}"><b id="volMv">${vm}</b></div></div>
-  <div><h3>${t('volS')}</h3><div class="rng"><input type="range" id="volS" min="0" max="100" step="5" value="${vs}" aria-label="${t('volS')}"><b id="volSv">${vs}</b></div></div>
-  <div><h3>${t('langName')}</h3><div class="chips" style="justify-content:flex-start"><button class="chip${UI.lang==='ar'?' on':''}" data-a="lang:ar">العربية</button><button class="chip${UI.lang==='en'?' on':''}" data-a="lang:en">English</button></div></div>
-  <div><h3>${t('gfx')}</h3><div class="chips" style="justify-content:flex-start">${t('gfxs').map((x,i)=>`<button class="chip${gfxLv()===i?' on':''}" data-a="gfx:${i}">${x}</button>`).join('')}</div><div class="gfxp">${[0,1,2].map(i=>`<button class="${gfxLv()===i?'on':''}" data-a="gfx:${i}"><img src="${gfxPreview(i)}" alt="${t('gfxs')[i]}"><span>${t('gfxs')[i]}</span></button>`).join('')}</div><div class="gfxd">${t('gfxD')[gfxLv()]}</div></div>
-  <div><h3>${t('smT')}</h3><div class="chips" style="justify-content:flex-start"><button class="chip${p.smooth?'':' on'}" data-a="smooth:0">${t('smOff')}</button><button class="chip${p.smooth?' on':''}" data-a="smooth:1">${t('smOn')}</button></div><div class="gfxd">${t('smD')}</div></div>
-  <div><h3>${t('iface')}</h3><div class="chips" style="justify-content:flex-start">${t('ifs').map((x,i)=>`<button class="chip${p.ui===i?' on':''}" data-a="ifc:${i}">${x}</button>`).join('')}</div></div></div>
+  const st=UI.setTab||'snd',T=[['snd','🔊',t('stSnd')],['gfx','🖥️',t('stGfx')],['game','🎮',t('stGame')],['acc','👤',t('account')]];
+  $('#help').innerHTML=`<h2>${t('settings')}</h2><div class="actabs settabs">${T.map(([k,ic,l])=>`<button class="${st===k?'on':''}" data-a="setTab:${k}">${ic} ${l}</button>`).join('')}</div><div class="opts sett st-${st}" style="grid-template-columns:minmax(0,1fr);width:min(460px,100%)">
+  ${CG?`<div data-st="acc"><h3>${t('accName')}</h3><input id="inName" class="cin" maxlength="15" value="${esc(p.name)}" placeholder="${t('defName')}" autocomplete="off"><div class="row namer"><button class="btn sm" id="nameUndo" data-a="nameUndo" disabled>${t('nameUndo')}</button><button class="btn sm ok" id="nameSave" data-a="nameSave" disabled>${t('nameSave')}</button></div><p class="good" id="nameMsg"></p></div>`:''}
+  <div data-st="snd"><h3>${t('volM')}</h3><div class="rng"><input type="range" id="volM" min="0" max="100" step="5" value="${vm}" aria-label="${t('volM')}"><b id="volMv">${vm}</b></div></div>
+  <div data-st="snd"><h3>${t('volS')}</h3><div class="rng"><input type="range" id="volS" min="0" max="100" step="5" value="${vs}" aria-label="${t('volS')}"><b id="volSv">${vs}</b></div></div>
+  <div data-st="game"><h3>${t('langName')}</h3><div class="chips" style="justify-content:flex-start"><button class="chip${UI.lang==='ar'?' on':''}" data-a="lang:ar">العربية</button><button class="chip${UI.lang==='en'?' on':''}" data-a="lang:en">English</button></div></div>
+  <div data-st="gfx"><h3>${t('gfx')}</h3><div class="chips" style="justify-content:flex-start">${t('gfxs').map((x,i)=>`<button class="chip${gfxLv()===i?' on':''}" data-a="gfx:${i}">${x}</button>`).join('')}</div><div class="gfxp">${[0,1,2].map(i=>`<button class="${gfxLv()===i?'on':''}" data-a="gfx:${i}"><img src="${gfxPreview(i)}" alt="${t('gfxs')[i]}"><span>${t('gfxs')[i]}</span></button>`).join('')}</div><div class="gfxd">${t('gfxD')[gfxLv()]}</div></div>
+  <div data-st="gfx"><h3>${t('smT')}</h3><div class="chips" style="justify-content:flex-start"><button class="chip${p.smooth?'':' on'}" data-a="smooth:0">${t('smOff')}</button><button class="chip${p.smooth?' on':''}" data-a="smooth:1">${t('smOn')}</button></div><div class="gfxd">${t('smD')}</div></div>
+  <div data-st="game"><h3>${t('iface')}</h3><div class="chips" style="justify-content:flex-start">${t('ifs').map((x,i)=>`<button class="chip${p.ui===i?' on':''}" data-a="ifc:${i}">${x}</button>`).join('')}</div></div>${CG?'':`<div data-st="acc"><h3>👤 ${t('account')}</h3><p class="keys">${t('stAccD')}</p><button class="btn ok" data-a="account">👤 ${t('account')}</button></div>`}</div>
   <div class="row"><button class="btn big" data-a="setBack">${t('ok')}</button></div>`;
 }
 // ── play time and the online leaderboard ──
@@ -519,11 +522,11 @@ const twLeft=ms=>{const m=Math.max(0,Math.floor(ms/6e4)),d=Math.floor(m/1440),h=
 function twLoad(force){if(!cloudOn()||!/^https?:/.test(location.protocol))return;const k=twKey();if(!force&&UI.tw&&UI.tw.k===k&&Date.now()-UI.tw.at<6e4)return;UI.tw=Object.assign(UI.tw&&UI.tw.k===k?UI.tw:{rows:null},{k,at:Date.now()});
   const rows=w=>fetch(LB_DB+'/'+TWN+'/'+w+'.json?orderBy=%22p%22&limitToLast=100').then(r=>r.ok?r.json():null).then(j=>Object.entries(j||{}).map(([id,v])=>Object.assign({id},v)).filter(r=>r&&(r.p|0)>0).sort((a,b)=>(b.p|0)-(a.p|0)||(a.t|0)-(b.t|0)));
   Promise.all([rows(k),UI.champK===k?null:rows(k-7)]).then(([a,b])=>{UI.tw.rows=a;if(b){UI.champK=k;UI.champ=b[0]?b[0].id:null;UI.champN=b[0]?b[0].n:'';}
-    const e=$('#twc');if(e)e.outerHTML=twCard();if(UI.screen==='help'&&$('#help .twb'))renderTw();}).catch(()=>{});}
-function twCard(){const T=UI.tw,k=twKey(),me=myRkId(),rows=T&&T.k===k&&T.rows||[],i=me?rows.findIndex(r=>r.id===me):-1,pts=i>=0?rows[i].p|0:(UI.prof.twK===k?UI.prof.twT|0:0);
-  return`<button class="twc" id="twc" data-a="tw"><i>🏆</i><span class="twm"><b>${t('twT')}</b><small>${i>=0?t('twPos',i+1)+' · ':''}${t('twPts',pts)} · ⏳ ${twLeft(twEnd(k)-Date.now())}</small></span></button>`;}
+    const e=$('#twc');if(e)e.outerHTML=twCard(!!e.dataset.big);if(UI.screen==='help'&&$('#help .twb'))renderTw();}).catch(()=>{});}
+function twCard(big){const T=UI.tw,k=twKey(),me=myRkId(),rows=T&&T.k===k&&T.rows||[],i=me?rows.findIndex(r=>r.id===me):-1,pts=i>=0?rows[i].p|0:(UI.prof.twK===k?UI.prof.twT|0:0);
+  return`<button class="twc${big?' twbig':''}" id="twc" data-big="${big?1:''}" data-a="tw"><i>🏟️</i><span class="twm"><b>${t('twT')}</b><small>${i>=0?t('twPos',i+1)+' · ':''}${t('twPts',pts)} · ⏳ ${twLeft(twEnd(k)-Date.now())}</small></span></button>`;}
 function renderTw(){const T=UI.tw,k=twKey(),me=myRkId(),rows=T&&T.k===k?T.rows:null;
-  $('#help').innerHTML=`<h2 class="twb">🏆 ${t('twT')}</h2><p class="keys">⏳ ${t('twEnds',twLeft(twEnd(k)-Date.now()))}</p><p class="keys">${t('twRules')}</p>${UI.champ?`<p class="best">👑 ${t('twChamp',esc(cleanName(UI.champN||'')))}</p>`:''}
+  $('#help').innerHTML=`<h2 class="twb">🏟️ ${t('twT')}</h2><p class="keys">⏳ ${t('twEnds',twLeft(twEnd(k)-Date.now()))}</p><p class="keys">${t('twRules')}</p>${UI.champ?`<p class="best">👑 ${t('twChamp',esc(cleanName(UI.champN||'')))}</p>`:''}
   ${!cloudOn()?`<p class="keys">${t('lbOff')}</p>`:rows==null?`<p class="keys">${t('lbLoad')}</p>`:`<div class="lbt"><div class="lh"><span>#</span><span>${t('lbName')}</span><span>${t('wins')}</span><span>${t('twPtsH')}</span><span></span></div>${rows.map((r,i)=>`<div class="${r.id===me?'me':''}"><span>${i+1}</span><span>${r.id===UI.champ?'<span class="crw">👑</span>':''}${esc(cleanName(r.n||''))}</span><span>${r.w|0}</span><span>${r.p|0}</span><span></span></div>`).join('')}</div>${rows.length?'':`<p class="keys">${t('twEmpty')}</p>`}`}
   ${CG&&!UI.cgUser?`<p class="keys">${t('rkCgOff')}</p>`:''}<div class="row"><button class="btn" data-a="menu">${t('back')}</button><button class="btn big ok" data-a="online">🌐 ${t('online')}</button></div>`;}
 // ── invite friends: your link, how many came, and the rewards (title at 1, frame at 3, map skin at 10) ──
@@ -567,6 +570,19 @@ function occAdm(card){const C=UI.occCfg||{},now=Date.now();
 function occPut(id,v){loading(true);admReq('/occ/'+id+'.json',{method:'PUT',body:JSON.stringify(v)}).then(()=>{loading(false);(UI.occCfg||(UI.occCfg={}))[id]=v;toast('✅','prop',1500);renderAdmin();occTheme();}).catch(()=>{loading(false);err('admRules');});}
 function occSave(id){const f=($('#ocF_'+id)||{}).value||'',to=($('#ocT_'+id)||{}).value||'',c=Object.assign({},(UI.occCfg||{})[id]||{});if(f&&to){c.from=f;c.to=to;}else{delete c.from;delete c.to;}occPut(id,c);}
 function occToggle(id){const c=Object.assign({},(UI.occCfg||{})[id]||{});c.off=c.off?null:1;occPut(id,c);}
+// ── the daily reward box: once a day, a little more for every day in a row (up to 7), with a countdown to the next one ──
+const drGift=n=>50+25*Math.min(6,Math.max(0,n-1)),drNext=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)-d;};
+function drBox(p){const ok=p.drDay!==dayKey(),n=ok?(p.drDay===dPrev(dayKey())?(p.drN|0)+1:1):(p.drN|0);
+  return ok?`<button class="drb ok" id="drb" data-a="drGet"><i>🎁</i><span class="twm"><b>${t('drT')}</b><small>${t('drGet',drGift(n))}${n>1?' · 🔥'+n:''}</small></span></button>`
+    :`<div class="drb" id="drb"><i>🎁</i><span class="twm"><b>${t('drT')}</b><small>${t('drNext')} <span class="drt" dir="ltr">${mmss(drNext()).replace(/^(\d+):/,(m,a)=>Math.floor(a/60)+':'+String(a%60).padStart(2,'0')+':')}</span>${n>1?' · 🔥'+n:''}</small></span></div>`;}
+function drClaim(){const p=UI.prof,k=dayKey();if(p.drDay===k)return;const n=p.drDay===dPrev(k)?(p.drN|0)+1:1,g=drGift(n);p.drDay=k;p.drN=n;addStat('xp',g);saveProf();lbPush();sfx('era');stat('dr');toast('🎁 '+t('drGot',g),'prop',3500);const e=$('#drb');if(e)e.outerHTML=drBox(p);}
+setInterval(()=>{const e=document.querySelector('.drt');if(e){const s=Math.floor(drNext()/1000);if(s<=1){if(UI.screen==='menu')renderMenu();return;}e.textContent=Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}},1000);
+// ── "More": the less used things in one sheet ──
+function moreOpen(){moreClose();const d=document.createElement('div');d.id='more';
+  const it=[['tutStart','🎓',t('tutBtn')],['suggest','💬',t('d_sug')],['supMenu','💜',t('d_sup')],['social','📱',t('d_follow')],isStandalone()?null:['install','📲',t('insBtn')],UI.mob?['pass','🎖️',t('bp')]:null,UI.mob?['skins','🎨',t('tSkins')]:null,['tw','🏟️',t('twT')],['news','🔔',t('news')],['how','❓',t('how')]].filter(Boolean);
+  d.innerHTML=`<button class="mbg" data-a="moreX" aria-label="close"></button><div class="msh pn"><div class="shg"></div><h3>⋯ ${t('more')}</h3><div class="mgrid">${it.map(([a,ic,l])=>`<button data-a="${a}"><i>${ic}</i><span>${l}</span></button>`).join('')}</div></div>`;
+  document.body.appendChild(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.stopPropagation();const a=b.dataset.a;moreClose();if(a!=='moreX')act(a);}});}
+function moreClose(){const d=$('#more');if(d)d.remove();}
 function profCard(r,pos,back){
   const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0,ago=r.t?Math.max(0,Math.round((Date.now()-r.t)/6e4)):null;
   const seen=ago==null?'—':ago<2?t('hiNow'):ago<60?t('hiMin',ago):ago<1440?t('hiHr',Math.round(ago/60)):t('hiDay',Math.round(ago/1440));
@@ -682,7 +698,7 @@ function renderAccount(){
     <div class="acbox"><h3>🖼️ ${t('lkT')}</h3><small class="keys" style="margin:0">${t('lkD')}</small><div class="lkg">${(()=>{const T=lvTier(L.lv),cur=p.lvLook==null||p.lvLook>=T?T:p.lvLook;return Array.from({length:T+1},(_,k)=>T-k).map(k=>`<button class="${cur===k?'on':''}" data-a="lvLook:${k===T?'':k}">${lvFrame(lvTierMin(k)<=L.lv?L.lv:L.lv,54,p.avatar|0,k)}<small>${k===T?t('lkNow'):t('lvS',lvTierMin(k))}</small></button>`).join('');})()}</div></div>
     <div class="acbox lvset"><span>${t('lvShowT')}</span><div class="chips"><button class="chip${!p.hideLv?' on':''}" data-a="lvShow:1">${t('lvShow1')}</button><button class="chip${p.hideLv?' on':''}" data-a="lvShow:0">${t('lvShow0')}</button></div></div>`;
   }else body=`<div class="acbox">${accPanel()}</div>`;
-  $('#help').innerHTML=`<div class="acw"><h2>${t('account')}</h2>${head}${tabs}<div class="acbody">${body}</div><div class="row"><button class="btn big" data-a="menu">${t('back')}</button></div></div>`;
+  $('#help').innerHTML=`${UI.mob?mtabs('account'):''}<div class="acw"><h2>${t('account')}</h2>${head}${tabs}<div class="acbody">${body}</div><div class="row"><button class="btn big" data-a="menu">${t('back')}</button></div></div>`;
 }
 function renderNews(latest){
   // one update per day: everything released on the same date shows as a single entry, numbered by the day's first version
@@ -1598,7 +1614,7 @@ function act(a){
   // the tap that opened the circle (or switched its page) must not also press the button that appeared under the finger
   if(k.startsWith('rad')&&UI.rad&&performance.now()-(UI.rad.at||0)<400)return;
   switch(k){
-    case'quick':UI.prof.rush=0;renderQuick();show('help');break;case'rush':UI.prof.rush=1;renderQuick();show('help');break;case'tw':renderTw();show('help');twLoad(1);break;case'invShare':invShare();break;case'occGo':occGo();break;case'occSave':occSave(v);break;case'occOff':occToggle(v);break;case'go':startMatch({});break;case'goQ':startMatch({quick:true});break;case'cfm':placeAt(UI.pend);break;case'cfx':setMode(null);break;case'again':if(NET.on)return toMenu();startMatch({same:true});break;
+    case'quick':UI.prof.rush=0;renderQuick();show('help');break;case'rush':UI.prof.rush=1;renderQuick();show('help');break;case'tw':renderTw();show('help');twLoad(1);break;case'invShare':invShare();break;case'more':moreOpen();break;case'moreX':moreClose();break;case'drGet':drClaim();break;case'setTab':UI.setTab=v;renderSettings();break;case'occGo':occGo();break;case'occSave':occSave(v);break;case'occOff':occToggle(v);break;case'go':startMatch({});break;case'goQ':startMatch({quick:true});break;case'cfm':placeAt(UI.pend);break;case'cfx':setMode(null);break;case'again':if(NET.on)return toMenu();startMatch({same:true});break;
     case'online':renderNet();show('net');break;case'joinR':netJoin(v);break;case'rematch':netRematch();break;case'lobbyBack':renderLobby();show('net');break;case'pub':p.pub=v==='1';if(NET.on&&NET.host){NET.pub=p.pub;if(NET.pub)regSend();else regUnreg();}renderSetup();break;case'hostRoom':netHost();break;case'join':netJoin(($('#inCode')||{}).value);break;case'netStart':hostStart();break;case'leave':netClose();renderMenu();show('menu');break;case'daily':renderChallenges();show('help');break;case'dailyGo':if(p.dailyDone===dayKey()){renderDaily();break;}startMatch({daily:true});break;
     case'custom':UI.setupMode='solo';renderSetup();show('setup');break;case'hostSetup':UI.setupMode='host';renderSetup();show('setup');break;case'menu':renderMenu();show('menu');setTimeout(accHint,900);setTimeout(tutAsk,700);break;case'toMenu':toMenu();break;
     case'how':UI.helpBack=UI.screen;renderHelp();show('help');break;case'helpBack':show(UI.helpBack==='pause'?'pause':'menu');break;

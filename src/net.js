@@ -301,7 +301,7 @@ function regDraw(){
   e.innerHTML=!LOBBY.ok?`<p class="keys">${t('roomsWait')}</p>`:!L.length?`<p class="keys">${t('roomsNone')}</p>`:L.map(r=>`<div class="room"><div><b>${esc(cleanName(r.name))}</b><small>${esc(t('types')[r.type]||(t('rtypes')||{})[r.type]||'')} · ${esc(t('sizes')[r.size]||'')} · ${esc(t('diffs')[r.diff]||'')}</small></div><span>${r.n|0}/${(r.m|0)||16}</span><button class="btn sm ok" data-a="joinR:${esc(r.code)}"${(r.n|0)>=((r.m|0)||16)?' disabled':''}>${(r.n|0)>=((r.m|0)||16)?t('e_full'):t('join')}</button>${pingTag(PING[r.code]?PING[r.code].ms:null)}</div>`).join('');
 }
 function renderNet(){
-  $('#net').innerHTML=`<h2>${t('online')}</h2>${pubHtml()}<p class="keys">${t('netNote')}</p>
+  $('#net').innerHTML=`${UI.mob?mtabs('online'):''}<h2>${t('online')}</h2>${pubHtml()}<p class="keys">${t('netNote')}</p>
   <div class="opts" style="grid-template-columns:minmax(0,1fr);width:min(420px,100%)"><label class="fld"><h3>${t('code')}</h3><input id="inCode" maxlength="5" value="${esc(UI.joinCode||'')}" placeholder="ABCDE" autocomplete="off" style="text-transform:uppercase;letter-spacing:.3em;text-align:center" dir="ltr"></label></div>
   <div class="row"><button class="btn" data-a="menu">${t('back')}</button><button class="btn" data-a="hostSetup">${t('hostRoom')}</button><button class="btn big" data-a="join">${t('join')}</button></div>
   <p id="diag" class="keys diag"></p><div class="rmh"><h3>${t('rooms')}</h3><button class="btn sm" data-a="roomsRef">🔄 ${t('roomsRef')}</button></div><div id="rooms" class="rooms"></div>`;

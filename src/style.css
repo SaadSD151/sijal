@@ -1117,3 +1117,25 @@ body.occ-hilal .hero{border-color:rgba(230,207,122,.6)}body.occ-hilal .logo .l1{
 .occr .apn small{display:block;color:var(--dim)}.occr em.ok{color:#5fe08f;font-style:normal;font-size:12px}
 .pbg-saudi{border-color:#3fbf7a!important;background:radial-gradient(circle at 50% 28%,rgba(63,191,122,.42),rgba(3,30,16,.96) 72%)!important;box-shadow:0 0 24px rgba(63,191,122,.35)!important}
 .pbg-hilal{border-color:#e6cf7a!important;background:radial-gradient(circle at 50% 28%,rgba(230,207,122,.32),rgba(8,14,36,.97) 72%)!important;box-shadow:0 0 24px rgba(230,207,122,.3)!important}
+/* menu redesign: phone tab bar, banner slot, daily gift, "More" sheet, settings tabs, screen transitions */
+body.cg .bnav.mnav{display:flex!important}
+.mnav{width:calc(100% - 20px)}.mnav button span{font-size:11px}
+.twc.twbig{padding:14px 16px;border-radius:18px}.twc.twbig i{font-size:30px}.twc.twbig .twm b{font-size:19px}.twc.twbig .twm small{font-size:12.5px}
+.drb{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:16px;background:rgba(14,30,48,.8);border:1px solid rgba(255,255,255,.1);color:var(--parch);text-align:start}
+.drb i{font-style:normal;font-size:22px}.drb.ok{background:linear-gradient(90deg,rgba(40,120,70,.8),rgba(14,30,48,.8));border-color:rgba(110,220,150,.5);animation:drG 2.4s ease-in-out infinite}
+.drb.ok b{color:#c9ffd9}@keyframes drG{50%{box-shadow:0 0 18px rgba(110,220,150,.4)}}
+.lnk .lmore{font-weight:700}
+#more{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+#more .mbg{position:absolute;inset:0;background:rgba(0,0,0,.5);border:0}
+#more .msh{position:relative;width:min(520px,100%);padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;animation:shUp .2s ease-out}
+#app:not(.mob)~#more .msh{margin-bottom:auto;margin-top:auto;border-radius:20px}
+#more h3{margin:4px 0 10px;text-align:center}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:inherit;font:inherit;cursor:pointer}
+.mgrid button i{font-style:normal;font-size:24px}.mgrid button span{font-size:12.5px;text-align:center}
+@keyframes shUp{from{transform:translateY(40px);opacity:0}}
+.sett>[data-st]{display:none}.st-snd>[data-st=snd],.st-gfx>[data-st=gfx],.st-game>[data-st=game],.st-acc>[data-st=acc]{display:block}
+.settabs{margin:0 auto 12px;width:min(460px,100%)}
+.screen:not([hidden]){animation:scrIn .2s ease-out}
+@keyframes scrIn{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.screen:not([hidden]),#more .msh,.drb.ok{animation:none}}
+.settabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}.settabs button{white-space:nowrap;padding-inline:4px}.mob .settabs button{font-size:12.5px}

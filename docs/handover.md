@@ -77,7 +77,16 @@ The online stories are `onuke`, `oduo`, `oquad`, `ofall` and `oback`. The last c
 - Do not send the owner's voice recordings to outside services.
 - They care about usage: keep outputs short, open few images, use one session per task.
 
+## Added in December 2026 (plan steps 1-7)
+- 5-minute battle: `opt.rush` (`RUSH_*` in `src/core.js`); public room kind `q` every 3 minutes.
+- Share your battle: `repShare` / `repVert` in `src/ui.js` (site only).
+- Ranked + weekly tournament: the public room (`GameRoom` in `worker/index.js`) collects `out` / `end` reports from the clients, then writes `rk/<uid>` (`rkcg/<CrazyGames id>`) and `tw/<week>/<uid>` (`twcg`). The week key is the day number of its Saturday, Saudi time (`weekOf`).
+- Invites: `/api/invite`, `/api/inv-me`; counts in `invites/<uid>` and `invcg/<id>`.
+- Saudi occasions: `OCC` in `src/ui.js`; owner settings in `occ/<id>` (owner panel tab "Occasions").
+- Menu: phone tab bar (`mtabs`), banner slot, daily gift (`drBox`), "More" sheet, settings tabs.
+
 ## Still open
+- The owner must paste the new `firebase-rules.json` (it adds `rk`, `rkcg`, `tw`, `twcg`, `invites`, `invcg`, `invd`, `invdcg`, `occ`). Until then ranked, the tournament board, invites and occasion settings cannot be read.
 - The owner must paste the latest `firebase-rules.json` into Firebase. It has `lbcg` (the CrazyGames leaderboard) and `sug` (players' messages in the owner panel).
 - A friend should test a private CrazyGames room through the invite link.
 - Postponed: the night battle, team wars (2v2 / 3v3), moving the simulation to a Web Worker, and the menu redesign. The menu ideas are in the plan.
