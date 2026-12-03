@@ -132,7 +132,7 @@ function show(name){if(name)radClose();{const ap=document.getElementById('app');
 function loading(on){const l=$('#load');l.hidden=!on;if(!l.querySelector('.lbar'))l.innerHTML='<div class="lbx"><span></span><div class="lbar"><i></i></div><b></b></div>';l.querySelector('span').textContent=t('loading');if(on)loadPct(null);}
 function loadPct(p){const l=$('#load');if(!l||!l.querySelector('.lbar'))return;const has=p!=null;l.querySelector('.lbar').style.visibility=has?'visible':'hidden';l.querySelector('i').style.width=(has?Math.round(p*100):0)+'%';l.querySelector('b').textContent=has?Math.round(p*100)+'%':'';}
 const mtabs=cur=>`<nav class="bnav">${[['menu','tMenu','🏠'],['store','stoT','💎'],['pass','bp','🎖️'],['skins','tSkins','🎨']].map(([k,l,ic])=>`<button class="${cur===k?'on':''}" data-a="${k}"><i>${ic}</i><span>${t(l)}</span></button>`).join('')}</nav>`;
-function renderMenu(){bwLoad();rkLoad();twLoad();setTimeout(pollSend,1500);
+function renderMenu(){bwLoad();rkLoad();twLoad();occTheme();setTimeout(pollSend,1500);
   if(!document.getElementById('swdefs')){const d=document.createElement('div');d.id='swdefs';d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
     d.innerHTML=`<svg width="0" height="0"><defs>
       <linearGradient id="swSteel" x1="0" x2="1"><stop offset="0" stop-color="#7d8893"/><stop offset=".45" stop-color="#eef3f7"/><stop offset=".55" stop-color="#c3ccd4"/><stop offset="1" stop-color="#5d6772"/></linearGradient>
@@ -154,7 +154,7 @@ function renderMenu(){bwLoad();rkLoad();twLoad();setTimeout(pollSend,1500);
     <div class="tbi">${UI.admin?`<button class="ibn adm" data-a="admin" aria-label="${UI.owner?t('owner'):t('admin')}">${UI.owner?'👑':'🛠️'}</button>`:''}<button class="ibn" data-a="how" aria-label="${t('how')}">❓</button><button class="ibn" data-a="news" aria-label="${t('news')}">🔔</button><button class="ibn" data-a="settings" aria-label="${t('settings')}">⚙️</button></div></div>
   <div class="logo"><div class="l1">${t('title')}</div><div class="l2">${t('sub')}</div></div>
   <div class="home">
-    ${pollCard(p)}
+    ${occCard(p)}${pollCard(p)}
     <button class="hero" data-a="quick"><span class="sx" aria-hidden="true"><svg class="a" viewBox="0 0 40 160"><use href="#swd"/></svg><svg class="b" viewBox="0 0 40 160"><use href="#swd"/></svg><em></em></span><span class="hb"><b>${t('quick')}</b><small>${t('h_quick')}</small></span><span class="play">▶ ${t('h_play')}</span></button>
     <div class="mrow2">${twCard()}<button class="rushb" data-a="rush"><i>⏱️</i><span class="twm"><b>${t('rush')}</b><small>${t('h_rush')}</small></span></button></div>
     <div class="mtiles">${tile('online','🌐',t('online'),t('h_onl'))}${tile('daily','🏆',t('chHub'),t('chTile',chDoneCount())+(dStreakNow(p)?' · 🔥'+dStreakNow(p):''),chDoneCount()>=6?'dn':'')}${tile('custom','🛠️',t('custom'),t('h_cus'))}</div>
@@ -545,6 +545,28 @@ function invArrive(code){const p=UI.prof;if(!code||p.invBy||p.invSent||(p.games|
 function invSend(){const p=UI.prof;if(!p.invBy||p.invSent||!(p.games|0)||!/^https?:/.test(location.protocol))return;
   const go=b=>fetch(API+'/api/invite',{method:'POST',body:JSON.stringify(b)}).then(r=>r.json()).then(j=>{if(j&&(j.ok||j.why==='old'||j.why==='who')){p.invSent=1;saveProf();}}).catch(()=>{});
   if(CG)return cgTok().then(k=>k&&go({cg:k,inv:p.invBy}));if(!cloudOn())return;lbAuth().then(f=>go({tok:f.tok,inv:p.invBy})).catch(()=>{});}
+// ── Saudi occasions (site only): Founding Day, National Day, Ramadan, Eid al-Fitr, Eid al-Adha ──
+// each has a menu banner and colours, a battle on the Arab map, and a frame you can only win then; the owner can switch each one off or move its dates (occ/<id> {off, from, to})
+const OCC=[{id:'founding',ic:'🏰',g:[2,20,2,23],th:'green'},{id:'national',ic:'💚',g:[9,21,9,24],th:'green'},{id:'ramadan',ic:'🌙',h:[9,1,9,30],th:'hilal'},{id:'fitr',ic:'🎉',h:[10,1,10,4],th:'hilal'},{id:'adha',ic:'🐑',h:[12,9,12,13],th:'hilal'}];
+const OCC_PFS=['saudi','hilal'],OCC_FR={founding:'saudi',national:'saudi',ramadan:'hilal',fitr:'hilal',adha:'hilal'};
+function hijri(d){try{const P=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',day:'numeric',timeZone:'Asia/Riyadh'}).formatToParts(d);return{m:+P.find(x=>x.type==='month').value,d:+P.find(x=>x.type==='day').value};}catch(e){return null;}}
+function occOn(o,now){const c=(UI.occCfg||{})[o.id]||{},md=(m,d)=>m*100+d;if(c.off)return false;
+  if(c.from&&c.to){const a=Date.parse(c.from+'T00:00:00+03:00'),b=Date.parse(c.to+'T23:59:59+03:00');return now>=a&&now<=b;}
+  if(o.g){const R=new Date(now+3*3600e3),v=md(R.getUTCMonth()+1,R.getUTCDate());return v>=md(o.g[0],o.g[1])&&v<=md(o.g[2],o.g[3]);}
+  const h=hijri(new Date(now));if(!h)return false;const v=md(h.m,h.d);return v>=md(o.h[0],o.h[1])&&v<=md(o.h[2],o.h[3]);}
+const occNow=()=>CG?null:OCC.find(o=>occOn(o,Date.now()))||null;
+function occLoad(){if(CG||!cloudOn())return;fetch(LB_DB+'/occ.json').then(r=>r.ok?r.json():null).then(j=>{const k=JSON.stringify(j||{});if(k===JSON.stringify(UI.occCfg||{}))return;UI.occCfg=j||{};if(UI.screen==='menu')renderMenu();}).catch(()=>{});}
+function occTheme(){const o=occNow();document.body.classList.toggle('occ-green',!!o&&o.th==='green');document.body.classList.toggle('occ-hilal',!!o&&o.th==='hilal');}
+function occCard(p){const o=occNow();if(!o)return'';const got=owns(p,'pf',OCC_FR[o.id]);
+  return`<div class="occb occ-${o.th}"><div class="occh"><i>${o.ic}</i><div><b>${t('oc_'+o.id)}</b><small>${t('ocD_'+o.th)}</small></div></div><button class="btn ok" data-a="occGo">⚔️ ${t('ocPlay')}</button><small class="occf">${got?'✅ '+t('ocGot',t('sh_'+OCC_FR[o.id])):'🖼️ '+t('ocWin',t('sh_'+OCC_FR[o.id]))}</small></div>`;}
+function occGo(){const o=occNow();if(!o)return;startMatch({ch:{id:'occ_'+o.id,ic:o.ic,type:'arab',size:1,bots:18,diff:1,xp:800,winAt:.6,seed:(Math.random()*2**31)|0}});}
+function occWon(g){const m=/^occ_(\w+)$/.exec(g.o.ch||'');if(!m)return;const k=OCC_FR[m[1]];if(!k)return;const p=UI.prof;if(!(p.occW||{})[k]){(p.occW||(p.occW={}))[k]=1;saveProf();setTimeout(()=>toast('🖼️ '+t('ocNew',t('sh_'+k)),'prop',5000),1200);}}
+function occAdm(card){const C=UI.occCfg||{},now=Date.now();
+  return card('🇸🇦 '+t('ap_occ'),t('ap_occD'),`<div class="aplist">${OCC.map(o=>{const c=C[o.id]||{},on=occOn(o,now);return`<div class="apr occr"><span class="apn">${o.ic} <b>${t('oc_'+o.id)}</b> ${on?`<em class="ok">● ${t('ocLive')}</em>`:''}<small>${o.g?t('ocDefG',o.g[1]+'/'+o.g[0],o.g[3]+'/'+o.g[2]):t('ocDefH',o.h[1]+'/'+o.h[0],o.h[3]+'/'+o.h[2])}</small></span>
+    <span class="occin"><input type="date" id="ocF_${o.id}" value="${esc(c.from||'')}" aria-label="from"><input type="date" id="ocT_${o.id}" value="${esc(c.to||'')}" aria-label="to"><button class="btn sm" data-a="occSave:${o.id}">💾</button><button class="btn sm ${c.off?'warn':'ok'}" data-a="occOff:${o.id}">${c.off?t('ocOffB'):t('ocOnB')}</button></span></div>`;}).join('')}</div><p class="apd">${t('ap_occN')}</p>`);}
+function occPut(id,v){loading(true);admReq('/occ/'+id+'.json',{method:'PUT',body:JSON.stringify(v)}).then(()=>{loading(false);(UI.occCfg||(UI.occCfg={}))[id]=v;toast('✅','prop',1500);renderAdmin();occTheme();}).catch(()=>{loading(false);err('admRules');});}
+function occSave(id){const f=($('#ocF_'+id)||{}).value||'',to=($('#ocT_'+id)||{}).value||'',c=Object.assign({},(UI.occCfg||{})[id]||{});if(f&&to){c.from=f;c.to=to;}else{delete c.from;delete c.to;}occPut(id,c);}
+function occToggle(id){const c=Object.assign({},(UI.occCfg||{})[id]||{});c.off=c.off?null:1;occPut(id,c);}
 function profCard(r,pos,back){
   const rk=r.r!=null&&r.r<=rankOf({wins:r.w})?r.r:rankOf({wins:r.w}),L=r.lv|0,ago=r.t?Math.max(0,Math.round((Date.now()-r.t)/6e4)):null;
   const seen=ago==null?'—':ago<2?t('hiNow'):ago<60?t('hiMin',ago):ago<1440?t('hiHr',Math.round(ago/60)):t('hiDay',Math.round(ago/1440));
@@ -656,7 +678,7 @@ function renderAccount(){
   }else if(tab==='look'){
     body=`<div class="acbox">${!p.name?`<p class="nmask">✍️ ${t('nameAsk')}</p>`:''}<label class="fld${!p.name?' nmglow':''}"><h3>${t('accName')}</h3><input id="inName" maxlength="15" value="${esc(p.name)}" placeholder="${t('defName')}" autocomplete="off"></label><div class="row namer"><button class="btn sm" id="nameUndo" data-a="nameUndo" disabled>${t('nameUndo')}</button><button class="btn sm ok" id="nameSave" data-a="nameSave" disabled>${t('nameSave')}</button></div><p class="good" id="nameMsg"></p></div>
     <div class="acbox"><h3>${t('avPick')}</h3><div class="avg">${AVATARS.map((a,i)=>`<button class="${(p.avatar|0)===i?'on':''}" data-a="avPick:${i}" aria-label="picture ${i+1}">${avPic(i,52)}</button>`).join('')}</div></div>
-    <div class="acbox"><h3>✨ ${t('pfPickT')}</h3><div class="pfpick"><button class="${!p.pf?'on':''}" data-a="pfPick:"><div class="shpf">${lvFrame(L.lv,44,p.avatar|0)}</div><small>${t('skNone')}</small></button>${SHOP.concat(INV_REW).filter(([ty,id])=>ty==='pf'&&(!CG||owns(p,'pf',id))).map(([,id])=>{const o=owns(p,'pf',id);return`<button class="${p.pf===id?'on':''}${o?'':' lock'}" data-a="${o?'pfPick:'+id:'store'}"><div class="shpf pbg pbg-${id}">${lvFrame(L.lv,44,p.avatar|0)}</div><small>${o?t('sh_'+id):'🔒 '+t('pfInStore')}</small></button>`;}).join('')}</div></div>
+    <div class="acbox"><h3>✨ ${t('pfPickT')}</h3><div class="pfpick"><button class="${!p.pf?'on':''}" data-a="pfPick:"><div class="shpf">${lvFrame(L.lv,44,p.avatar|0)}</div><small>${t('skNone')}</small></button>${SHOP.concat(INV_REW,OCC_PFS.filter(k=>owns(p,'pf',k)).map(k=>['pf',k])).filter(([ty,id])=>ty==='pf'&&(!CG||owns(p,'pf',id))).map(([,id])=>{const o=owns(p,'pf',id);return`<button class="${p.pf===id?'on':''}${o?'':' lock'}" data-a="${o?'pfPick:'+id:'store'}"><div class="shpf pbg pbg-${id}">${lvFrame(L.lv,44,p.avatar|0)}</div><small>${o?t('sh_'+id):'🔒 '+t('pfInStore')}</small></button>`;}).join('')}</div></div>
     <div class="acbox"><h3>🖼️ ${t('lkT')}</h3><small class="keys" style="margin:0">${t('lkD')}</small><div class="lkg">${(()=>{const T=lvTier(L.lv),cur=p.lvLook==null||p.lvLook>=T?T:p.lvLook;return Array.from({length:T+1},(_,k)=>T-k).map(k=>`<button class="${cur===k?'on':''}" data-a="lvLook:${k===T?'':k}">${lvFrame(lvTierMin(k)<=L.lv?L.lv:L.lv,54,p.avatar|0,k)}<small>${k===T?t('lkNow'):t('lvS',lvTierMin(k))}</small></button>`).join('');})()}</div></div>
     <div class="acbox lvset"><span>${t('lvShowT')}</span><div class="chips"><button class="chip${!p.hideLv?' on':''}" data-a="lvShow:1">${t('lvShow1')}</button><button class="chip${p.hideLv?' on':''}" data-a="lvShow:0">${t('lvShow0')}</button></div></div>`;
   }else body=`<div class="acbox">${accPanel()}</div>`;
@@ -726,7 +748,7 @@ function passBuy(){
 const canBuy=p=>{const n=p.passT==null?-1:p.passT;return n<0?(p.xp|0)>=PASS_AT:n<PASS.length&&(p.xp|0)>=PASS_STEP;};
 // store items: bought with gems or coins; either way only the server records ownership (owned/<uid>)
 const COIN_RATE=100;
-const owns=(p,t,k)=>{if(t==='lux'||t==='pf'){const R=INV_REW.find(e=>e[0]===t&&e[1]===k);return R?(p.invN|0)>=R[2]:!!(p.owned||{})[t+'_'+k];}const L=lvInfo(lifeXp(p)).lv;for(const e of LVSK)if(e[1]===t&&e[2]===k)return L>=e[0];const n=passTier(p);for(let j=0;j<n;j++)if(PASS[j][0]===t&&PASS[j][1]===k)return true;return false;};
+const owns=(p,t,k)=>{if(t==='pf'&&OCC_PFS.includes(k))return!!(p.occW||{})[k];if(t==='lux'||t==='pf'){const R=INV_REW.find(e=>e[0]===t&&e[1]===k);return R?(p.invN|0)>=R[2]:!!(p.owned||{})[t+'_'+k];}const L=lvInfo(lifeXp(p)).lv;for(const e of LVSK)if(e[1]===t&&e[2]===k)return L>=e[0];const n=passTier(p);for(let j=0;j<n;j++)if(PASS[j][0]===t&&PASS[j][1]===k)return true;return false;};
 const hasPass=p=>UI.owner||(p.passT==null?-1:p.passT)>=0,hasBadge=p=>hasPass(p)&&!p.hideBadge;
 const BADGE='<span class="lgb" title="Season 0" aria-label="Season 0"></span>';
 function ownedSkins(p,ty){const n=passTier(p),L=lvInfo(lifeXp(p)).lv,o=PASS.slice(0,n).filter(e=>e[0]===ty).map(e=>e[1]);for(const e of LVSK)if(e[1]===ty&&L>=e[0])o.push(e[2]);return o;}
@@ -751,7 +773,7 @@ function renderPass(){
 function renderSkins(){
   const p=UI.prof,k=p.skin||{},n=passTier(p),LVN=lvInfo(lifeXp(p)).lv,sec=(ty,lab)=>{const L=PASS.slice(0,n).filter(e=>e[0]===ty).concat(LVSK.filter(e=>e[1]===ty&&LVN>=e[0]).map(e=>[e[1],e[2]]));return`<h3>${lab}</h3><div class="bpg free"><div class="bpc got${!k[ty]?' eq':''}"><div class="none">✕</div><b>${t('skNone')}</b><button class="btn sm${!k[ty]?'':' ok'}" data-a="skin:${ty}:">${!k[ty]?'✓ '+t('bpOn'):t('bpWear')}</button></div>${L.map(([,id])=>{const eq=k[ty]===id;return`<div class="bpc got${eq?' eq':''}"><img src="${skinPreview(ty,id)}" alt=""><b>${t('sk_'+id)}</b><button class="btn sm${eq?'':' ok'}" data-a="skin:${ty}:${eq?'':id}">${eq?'✓ '+t('bpOn'):t('bpWear')}</button></div>`;}).join('')}</div>`;};
   const bdg=hasPass(p)?`<h3>${t('bdgT')}</h3><div class="bdgrow"><span class="bdgshow">${BADGE}<b>${esc(p.name||t('defName'))}</b></span><div class="chips"><button class="chip${!p.hideBadge?' on':''}" data-a="badge:1">${t('bdgOn')}</button><button class="chip${p.hideBadge?' on':''}" data-a="badge:0">${t('bdgOff')}</button></div></div><p class="keys">${t('bdgNote')}</p>`:'';
-  const own=SHOP.concat(INV_REW).filter(([ty,id])=>owns(p,ty,id)),shop=own.length?`<h3>💎 ${t('skShop')}</h3><div class="bpg free">${own.map(([ty,id])=>{const on=ty==='lux'?k.lux===id:p.pf===id,pic=ty==='lux'?`<img src="${luxPreview(id)}" alt="">`:`<div class="shpf pbg pbg-${id}">${lvFrame(LVN,48,p.avatar|0)}</div>`;
+  const own=SHOP.concat(INV_REW,OCC_PFS.map(k=>['pf',k])).filter(([ty,id])=>owns(p,ty,id)),shop=own.length?`<h3>💎 ${t('skShop')}</h3><div class="bpg free">${own.map(([ty,id])=>{const on=ty==='lux'?k.lux===id:p.pf===id,pic=ty==='lux'?`<img src="${luxPreview(id)}" alt="">`:`<div class="shpf pbg pbg-${id}">${lvFrame(LVN,48,p.avatar|0)}</div>`;
     return`<div class="bpc got skshop${on?' eq':''}">${pic}<b>${t('sh_'+id)}</b><button class="btn sm${on?'':' ok'}" data-a="shWear:${ty}:${on?'':id}">${on?'✓ '+t('bpOn'):t('bpWear')}</button></div>`;}).join('')}</div>`:'';
   $('#help').innerHTML=`${mtabs('skins')}<h2>🎨 ${t('tSkins')}</h2>${bdg}${shop}${n||LVN>=25?`<p class="keys">${t('skNote')}</p>${sec('pat',t('bpPat'))}${sec('bld',t('bpBld'))}`:own.length?'':`<p class="keys">${t('skEmpty')}</p>`}`;
 }
@@ -944,7 +966,7 @@ function banShow(){let e=$('#banScr');if(!UI.banned){if(e)e.remove();return;}if(
 function renderAdmin(){
   const L=UI.admList,B=UI.admLb,p=UI.prof,S=UI.admSt,own=UI.owner,tab=UI.admTab||(own?'stats':'lb'),n=v=>(v|0).toLocaleString('en');
   const D=S&&S!=='err'?(S.d[sDay()]||{}):{},T=S&&S!=='err'?S.t:{};
-  const tabs=[own&&['stats','📊',t('ap_stats')],own&&['sup','💜',t('ap_sup')],['lb','🏆',t('ap_lb')],own&&['poll','🗳️',t('ap_poll')],own&&['bw','🚫',t('ap_bw')],own&&['shop','💎',t('ap_shop')],own&&['watch','🕵️',t('ap_watch')],['sug','💬',t('ap_sug')+(UI.admSugNew?' ('+UI.admSugNew+')':'')],own&&['adm','🛠️',t('ap_adm')],['msg','📢',t('ap_msg')],['me','⚙️',t('ap_me')]].filter(Boolean);
+  const tabs=[own&&['stats','📊',t('ap_stats')],own&&['sup','💜',t('ap_sup')],['lb','🏆',t('ap_lb')],own&&['poll','🗳️',t('ap_poll')],own&&['occ','🇸🇦',t('ap_occ')],own&&['bw','🚫',t('ap_bw')],own&&['shop','💎',t('ap_shop')],own&&['watch','🕵️',t('ap_watch')],['sug','💬',t('ap_sug')+(UI.admSugNew?' ('+UI.admSugNew+')':'')],own&&['adm','🛠️',t('ap_adm')],['msg','📢',t('ap_msg')],['me','⚙️',t('ap_me')]].filter(Boolean);
   const kpi=(ic,l,v)=>`<div class="apk"><span>${ic}</span><b>${v}</b><small>${l}</small></div>`;
   const head=`<div class="aph2"><div><h2>${own?'👑 '+t('owner'):'🛠️ '+t('admin')}</h2><p>${t('ap_sub')}</p></div><button class="btn sm" data-a="admSt">↻ ${t('stRef')}</button></div>
   ${own?`<div class="apks">${kpi('🟢',t('stNow'),S&&S!=='err'?n(S.on.now):'…')}${kpi('👤',t('ap_kToday'),n(D.uniq))}${kpi('⚔️',t('ap_kGames'),n(D.games))}${kpi('🔐',t('stAcc'),S&&S!=='err'&&S.acc!=null?n(S.acc):'…')}${kpi('💜',t('ap_kSup'),n(T.sup))}</div>`:''}
@@ -954,6 +976,7 @@ function renderAdmin(){
   if(tab==='stats')body=statsHtml();
   else if(tab==='sup')body=card('💳 '+t('ap_supAuto'),t('ap_supAutoD'),'')+card('💜 '+t('supAdm'),t('ap_supManD'),`<div class="apf"><input id="grUser" dir="ltr" placeholder="${t('ac_user')}" autocomplete="off" autocapitalize="none"><button class="btn ok" data-a="admGrant">${t('supGrant')}</button></div><p class="apd">${t('supAdmNote')}</p>`);
   else if(tab==='poll')body=pollHtml(card);
+  else if(tab==='occ')body=occAdm(card);
   else if(tab==='bw')body=bwHtml(card);
   else if(tab==='watch')body=watchHtml(card);
   else if(tab==='sug')body=sugHtml(card);
@@ -1153,6 +1176,7 @@ function showEnd(){
   g.xpDone=true;stat(g.o.cheats?'cheat':o.win?'wins':'loss');const cheat=!!g.o.cheats;
   // a daily win keeps the streak going: +150, +20 for every day in a row, and +500 every seventh day
   let dBonus=0;if(g.o.daily&&o.win&&!cheat){const k=g.o.daily;if(p.dLast!==k){p.dStreak=p.dLast===dPrev(k)?(p.dStreak|0)+1:1;p.dLast=k;}dBonus=150+Math.min(200,20*((p.dStreak|0)-1))+((p.dStreak|0)%7===0?500:0);stat('dwin');}
+  if(o.win&&!cheat)occWon(g);
   let chB=0;if(g.o.ch&&!cheat){const{ch,wk}=chState();if(o.win){chB=g.o.chXp|0;if(g.o.ch==='week'){wk.won=1;stat('wkwin');}else ch.done[g.o.ch]='w';stat('chwin');}else if(g.o.ch!=='week')ch.done[g.o.ch]='l';}
   const xp=cheat?0:(g.o.ch&&!o.win?0:Math.round((10+(o.win?60:0)+me.st.cities*4+me.st.kills*15)*(g.o.daily?1.5:g.o.xpm||1))+dBonus+chB);histAdd(g,o.win?'w':'l',xp,cheat?0:dBonus+chB);if(!cheat){addStat('xp',xp);addStat('games',1);if(o.win)addStat('wins',1);saveProf();setTimeout(()=>{if(canBuy(UI.prof))toast(t('bpHint'),'prop',4000);},1500);Promise.resolve(lbPush()).then(invSend,invSend);}
   let best=cheat?`<p class="keys">🧪 ${t('cheatEnd')}</p>`:g.o.ch?(o.win?`<p class="best">🏆 ${t('chEndWin',fmt(chB))}</p>`:`<p class="keys">${t('chEndLose')}</p>`):'';if(g.o.daily&&o.win){const b=p.daily[g.o.daily];if(!b||g.tick<b)p.daily={[g.o.daily]:g.tick};best=`<p class="best">${t('best',clock(p.daily[g.o.daily]))}</p><p class="dend">${t('dStreak',p.dStreak|0)}</p><p class="dend" id="dRank">⏳</p>`;
@@ -1574,7 +1598,7 @@ function act(a){
   // the tap that opened the circle (or switched its page) must not also press the button that appeared under the finger
   if(k.startsWith('rad')&&UI.rad&&performance.now()-(UI.rad.at||0)<400)return;
   switch(k){
-    case'quick':UI.prof.rush=0;renderQuick();show('help');break;case'rush':UI.prof.rush=1;renderQuick();show('help');break;case'tw':renderTw();show('help');twLoad(1);break;case'invShare':invShare();break;case'go':startMatch({});break;case'goQ':startMatch({quick:true});break;case'cfm':placeAt(UI.pend);break;case'cfx':setMode(null);break;case'again':if(NET.on)return toMenu();startMatch({same:true});break;
+    case'quick':UI.prof.rush=0;renderQuick();show('help');break;case'rush':UI.prof.rush=1;renderQuick();show('help');break;case'tw':renderTw();show('help');twLoad(1);break;case'invShare':invShare();break;case'occGo':occGo();break;case'occSave':occSave(v);break;case'occOff':occToggle(v);break;case'go':startMatch({});break;case'goQ':startMatch({quick:true});break;case'cfm':placeAt(UI.pend);break;case'cfx':setMode(null);break;case'again':if(NET.on)return toMenu();startMatch({same:true});break;
     case'online':renderNet();show('net');break;case'joinR':netJoin(v);break;case'rematch':netRematch();break;case'lobbyBack':renderLobby();show('net');break;case'pub':p.pub=v==='1';if(NET.on&&NET.host){NET.pub=p.pub;if(NET.pub)regSend();else regUnreg();}renderSetup();break;case'hostRoom':netHost();break;case'join':netJoin(($('#inCode')||{}).value);break;case'netStart':hostStart();break;case'leave':netClose();renderMenu();show('menu');break;case'daily':renderChallenges();show('help');break;case'dailyGo':if(p.dailyDone===dayKey()){renderDaily();break;}startMatch({daily:true});break;
     case'custom':UI.setupMode='solo';renderSetup();show('setup');break;case'hostSetup':UI.setupMode='host';renderSetup();show('setup');break;case'menu':renderMenu();show('menu');setTimeout(accHint,900);setTimeout(tutAsk,700);break;case'toMenu':toMenu();break;
     case'how':UI.helpBack=UI.screen;renderHelp();show('help');break;case'helpBack':show(UI.helpBack==='pause'?'pause':'menu');break;
@@ -1875,7 +1899,7 @@ function boot(){
   for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
   {let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<320&&!(e.target.closest&&e.target.closest('button,input,textarea,select,a')))e.preventDefault();lastT=n;},{passive:false});}
   document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&!(e.target.closest&&e.target.closest('#cv')))e.preventDefault();},{passive:false});
-  cgBoot();bindInput();renderMenu();show('menu');startDemo();setTimeout(lbPush,2500);setTimeout(adminCheck,3500);setTimeout(newsCheck,4500);setTimeout(nameGuard,3000);setInterval(newsCheck,120000);setInterval(anncShow,4000);requestAnimationFrame(frame);setInterval(musicTick,215);for(const ev of['pointerdown','touchstart','mousedown','touchend','pointerup','click','keydown'])document.addEventListener(ev,auInit,{passive:true,capture:true});
+  cgBoot();occLoad();bindInput();renderMenu();show('menu');startDemo();setTimeout(lbPush,2500);setTimeout(adminCheck,3500);setTimeout(newsCheck,4500);setTimeout(nameGuard,3000);setInterval(newsCheck,120000);setInterval(anncShow,4000);requestAnimationFrame(frame);setInterval(musicTick,215);for(const ev of['pointerdown','touchstart','mousedown','touchend','pointerup','click','keydown'])document.addEventListener(ev,auInit,{passive:true,capture:true});
   // try to start the music straight away; browsers only allow sound after the first touch, so if it is blocked, say so once
   try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!AU.ctx){const a=AU.ctx=new C();AU.out=a.createGain();AU.out.gain.value=.55;AU.out.connect(a.destination);AU.fx=a.createGain();AU.mus=a.createGain();AU.fx.connect(AU.out);AU.mus.connect(AU.out);applyVol();a.resume().catch(()=>{});
     setTimeout(()=>{if(false){const d=toast(t('tapSound'),'prop',0);if(d){const off=()=>{d.remove();for(const ev of['pointerdown','touchstart','keydown'])document.removeEventListener(ev,off,true);};for(const ev of['pointerdown','touchstart','keydown'])document.addEventListener(ev,off,true);}}},900);}}catch(e){}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().catch(()=>{});});

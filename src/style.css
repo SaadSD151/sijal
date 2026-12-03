@@ -1106,3 +1106,14 @@ body.cg{display:block!important}body.cg .made.beta{display:none!important}body.c
 .invr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.invr>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line2);text-align:center}
 .invr>div.got{border-color:#2f9c80;background:rgba(31,122,99,.2)}.invr i{font-style:normal;font-size:20px}.invr b{font-size:12.5px}.invr small{font-size:11px;color:var(--dim)}
 .pbg-recruit{border-color:#3fd1aa!important;background:radial-gradient(circle at 50% 28%,rgba(80,220,180,.38),rgba(4,30,24,.96) 72%)!important;box-shadow:0 0 24px rgba(63,209,170,.35),inset 0 0 28px rgba(80,220,180,.16)!important}
+/* Saudi occasions */
+.occb{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:18px;border:1px solid}
+.occb.occ-green{background:linear-gradient(135deg,rgba(0,108,53,.85),rgba(6,40,24,.9));border-color:#3fbf7a;box-shadow:0 0 22px rgba(63,191,122,.25)}
+.occb.occ-hilal{background:linear-gradient(135deg,rgba(28,47,94,.9),rgba(10,16,40,.92));border-color:#e6cf7a;box-shadow:0 0 22px rgba(230,207,122,.22)}
+.occh{display:flex;align-items:center;gap:10px}.occh i{font-style:normal;font-size:30px}.occh b{display:block;font-size:19px;color:#fff}.occh small{color:#e3f2e8;font-size:12.5px}.occf{color:#f4ecd0;font-size:12px;text-align:center}
+body.occ-green .hero{border-color:rgba(63,191,122,.6)}body.occ-green .logo .l1{text-shadow:0 0 18px rgba(63,191,122,.55)}
+body.occ-hilal .hero{border-color:rgba(230,207,122,.6)}body.occ-hilal .logo .l1{text-shadow:0 0 18px rgba(230,207,122,.5)}
+.occin{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.occin input{background:rgba(0,0,0,.3);color:inherit;border:1px solid var(--line2);border-radius:8px;padding:4px 6px}
+.occr .apn small{display:block;color:var(--dim)}.occr em.ok{color:#5fe08f;font-style:normal;font-size:12px}
+.pbg-saudi{border-color:#3fbf7a!important;background:radial-gradient(circle at 50% 28%,rgba(63,191,122,.42),rgba(3,30,16,.96) 72%)!important;box-shadow:0 0 24px rgba(63,191,122,.35)!important}
+.pbg-hilal{border-color:#e6cf7a!important;background:radial-gradient(circle at 50% 28%,rgba(230,207,122,.32),rgba(8,14,36,.97) 72%)!important;box-shadow:0 0 24px rgba(230,207,122,.3)!important}

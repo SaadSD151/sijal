@@ -242,6 +242,10 @@
     "invdcg": {
       ".read": false,
       ".write": false
+    },
+    "occ": {
+      ".read": true,
+      ".write": "auth != null && (auth.uid === 'iEZ50WCKXcXKddkd2kPMdZ65QxM2' || auth.token.email === 'saadsd@players.sijal.game')"
     }
   }
 }
