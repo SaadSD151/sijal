@@ -215,7 +215,7 @@ async function route(req, env) {
     // a public game: the player's socket goes to that game's room (one room per game and per game version); a plain GET reads how many joined
     if (u.pathname === '/api/pub') {
       if (!env.GAME) return json({ ok: false, why: 'setup' }, 503);
-      const kind = u.searchParams.get('kind') === 'b' ? 'b' : 's', slot = Math.floor(+u.searchParams.get('slot')), every = kind === 'b' ? BIG_EVERY : PUB_EVERY, now = Math.floor(Date.now() / every), v = String(u.searchParams.get('v') || '').replace(/[^a-z0-9]/gi, '').slice(0, 24);
+      const kind = pubKind(u.searchParams.get('kind')), slot = Math.floor(+u.searchParams.get('slot')), every = kind === 'b' ? BIG_EVERY : kind === 'q' ? Q_EVERY : PUB_EVERY, now = Math.floor(Date.now() / every), v = String(u.searchParams.get('v') || '').replace(/[^a-z0-9]/gi, '').slice(0, 24);
       if (!(slot >= now - 1 && slot <= now + 2) || !v) return json({ ok: false, why: 'slot' }, 400);
       // most players are in the Gulf: ask Cloudflare to create each game's room in the Middle East (a hint it follows when it can)
       const res = await env.GAME.get(env.GAME.idFromName(kind + slot + ':' + v), { locationHint: 'me' }).fetch(req);
@@ -231,19 +231,24 @@ async function route(req, env) {
 // The schedule comes from the clock (the game's src/net.js has the same function to list upcoming games):
 //  small games ('s'): a new one every 2 minutes, open for 2 minutes, 10 to 30 players, a random real-world region
 //  the big battle ('b'): every 20 minutes, open for 5 minutes, 50 players on the whole world map
-const PUB_EVERY = 120000, BIG_EVERY = 1200000, BIG_OPEN = 300000;
+const PUB_EVERY = 120000, BIG_EVERY = 1200000, BIG_OPEN = 300000, Q_EVERY = 180000;
+// the 5-minute battle uses the generated world shapes only: the real-world maps have a fixed, bigger size
+const Q_TYPES = ['continents', 'pangaea', 'islands', 'inner', 'twin', 'shores', 'crescent', 'straits', 'lakes'], qType = k => Q_TYPES[pubHash(k, 0x51ed270b) % Q_TYPES.length];
+const pubKind = k => k === 'b' || k === 'q' ? k : 's';
 const PUB_TYPES = ['europe', 'asia', 'africa', 'namerica', 'samerica', 'arab'];
 const PUB_SIZES = [[420, 264], [540, 340], [680, 428], [840, 528]];
 // (hashing uses 32-bit multiplies: a plain multiply of the slot number loses its low bits and made every game alike)
 const pubHash = (k, salt) => { let h = Math.imul(k | 0, 2654435761) ^ salt; h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return h >>> 0; };
 // each small game starts at a random moment inside its 2-minute step, and opens when the one before it starts (so lobbies last 1 to 3 minutes and never open together)
-const pubStart = k => k * PUB_EVERY + pubHash(k, 0x2545f491) % 60000;
+const pubStart = k => k * PUB_EVERY + pubHash(k, 0x2545f491) % 60000, qStart = k => k * Q_EVERY + pubHash(k, 0x7f4a7c15) % 60000;
 // maps: every 6 games go through all 6 regions in a shuffled order, and a group never starts with the map the last one ended on
 function pubPerm(b) { let h = pubHash(b, 0x1b873593); const r = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0) / 4294967296, a = [0, 1, 2, 3, 4, 5]; for (let i = 5; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function pubType(slot) { const b = Math.floor(slot / 6), a = pubPerm(b); if (a[0] === pubPerm(b - 1)[5]) [a[0], a[1]] = [a[1], a[0]]; return PUB_TYPES[a[slot - b * 6]]; }
 function pubCfg(kind, slot) {
   const h = pubHash(slot, kind === 'b' ? 0x6b43a9b5 : 0);
   if (kind === 'b') { const at = slot * BIG_EVERY + 45000; return { kind, slot, big: true, maxP: 50, type: 'world', size: 2, bots: 60, seed: h & 0x7fffffff, startAt: at, openAt: at - BIG_OPEN }; }
+  // the 5-minute battle: a small map, the clock and the faster pace live in the game itself (opt.rush)
+  if (kind === 'q') { const hq = pubHash(slot, 0x3c6ef372); return { kind, slot, big: false, rush: true, maxP: 10, type: qType(slot), size: 0, bots: 14, seed: hq & 0x7fffffff, startAt: qStart(slot), openAt: qStart(slot - 1) }; }
   return { kind, slot, big: false, maxP: 10 + (h % 5) * 5, type: pubType(slot), size: 2, bots: 25, seed: h & 0x7fffffff, startAt: pubStart(slot), openAt: pubStart(slot - 1) };
 }
 // lobby companions: bots with player-style names that join while the countdown runs (10 to 16 per game),
@@ -288,7 +293,7 @@ const cleanTxt = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u0
 export class GameRoom {
   constructor(state, env) { this.state = state; this.env = env; this.players = []; this.phase = 'lobby'; this.q = []; this.turn = 0; this.cfg = null; this.timer = null; this.sums = {}; }
   async fetch(req) {
-    const u = new URL(req.url), slot = Math.floor(+u.searchParams.get('slot')), kind = u.searchParams.get('kind') === 'b' ? 'b' : 's', ver = cleanTxt(u.searchParams.get('v'), 24);
+    const u = new URL(req.url), slot = Math.floor(+u.searchParams.get('slot')), kind = pubKind(u.searchParams.get('kind')), ver = cleanTxt(u.searchParams.get('v'), 24);
     if (!this.cfg) { this.cfg = pubCfg(kind, slot); this.ver = ver; this.cfg.intl = /cg$/.test(ver); }
     // which Cloudflare data centre this room runs in (asked once), so we can see how far it is from players
     if (!this.colo) this.colo = fetch('https://www.cloudflare.com/cdn-cgi/trace').then(r => r.text()).then(t => (t.match(/colo=(\w+)/) || [])[1] || '?').catch(() => '?');
@@ -298,7 +303,7 @@ export class GameRoom {
   }
   send(p, d) { try { p.sock.send(JSON.stringify(d)); } catch (e) { p.gone = true; } }
   all(d) { const m = JSON.stringify(d); for (const p of this.players) if (!p.gone) try { p.sock.send(m); } catch (e) { p.gone = true; } }
-  lobby() { const F = fakeNow(this.cfg, this.players.length); this.nf = F.length; const list = this.players.map(p => ({ name: p.name, fac: p.fac, badge: p.badge })).concat(F.map(f => ({ name: f.name, fac: '', badge: 0 }))); this.players.forEach((p, i) => this.send(p, { t: 'lobby', room: '', players: list, you: i, pub: { startAt: this.cfg.startAt, max: this.cfg.maxP, type: this.cfg.type, big: this.cfg.big, realms: this.cfg.bots + this.players.length } })); }
+  lobby() { const F = fakeNow(this.cfg, this.players.length); this.nf = F.length; const list = this.players.map(p => ({ name: p.name, fac: p.fac, badge: p.badge })).concat(F.map(f => ({ name: f.name, fac: '', badge: 0 }))); this.players.forEach((p, i) => this.send(p, { t: 'lobby', room: '', players: list, you: i, pub: { startAt: this.cfg.startAt, max: this.cfg.maxP, type: this.cfg.type, big: this.cfg.big, rush: !!this.cfg.rush, realms: this.cfg.bots + this.players.length } })); }
   onSock(s) {
     let me = { sock: s, gone: false, pid: 0, n: 0, win: 0 };
     s.addEventListener('message', ev => {
@@ -333,7 +338,7 @@ export class GameRoom {
     this.lobT = setInterval(() => { if (this.phase !== 'lobby') return clearInterval(this.lobT); if (fakeNow(this.cfg, this.players.length).length !== this.nf) this.lobby(); }, 2000); }
   start() {
     const P = this.players.filter(p => !p.gone); if (!P.length) return this.stop(); this.players = P; this.phase = 'play';
-    const c = this.cfg, real = c.type === 'world', sz = PUB_SIZES[c.size], opt = { w: sz[0], h: sz[1], seed: c.seed, type: c.type, bots: Math.max(6, c.bots - (real ? 0 : Math.floor(P.length / 2))), xpm: 1.25, minors: 'auto', diff: 1, mp: true, pub: 1,
+    const c = this.cfg, real = c.type === 'world', sz = PUB_SIZES[c.size], opt = { w: sz[0], h: sz[1], seed: c.seed, type: c.type, bots: Math.max(6, c.bots - (real ? 0 : Math.floor(P.length / 2))), xpm: 1.25, minors: 'auto', diff: 1, mp: true, pub: 1, rush: c.rush ? 1 : 0,
       players: P.map(p => ({ name: p.name, fac: p.fac, pat: p.pat, bld: p.bld, lux: p.lux, badge: p.badge, pass: p.pass })), names: fakeOf(c).map(f => f.name) };
     // a fixed time to pick a capital (longer on the world map, which takes a few seconds to load); then the battle starts and anyone who did not pick gets a random spot
     const SPAWN = c.big ? 35000 : 20000;

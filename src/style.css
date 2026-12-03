@@ -1073,3 +1073,17 @@ body.cg{display:block!important}body.cg .made.beta{display:none!important}body.c
 .pmeta{min-width:0;max-width:100%}.pmeta .rkt{min-width:0;overflow:hidden;text-overflow:ellipsis}.plv{flex:none}
 /* the level is in the gold pill, so the frame's own number is hidden here */
 .pchip .lvf>rect:last-of-type,.pchip .lvf>text:last-of-type{display:none}
+/* 5-minute battle: the menu button, the mode picker, the clock, the online card */
+.rushb{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:linear-gradient(90deg,rgba(120,40,30,.85),rgba(14,30,48,.8));border:1px solid rgba(255,170,90,.35);color:var(--parch);text-align:start}
+.rushb i{font-style:normal;font-size:24px}.rushb b{color:#ffd28a;font-size:16px;white-space:nowrap}.rushb small{flex:1;min-width:0;color:#d9c79c;font-size:12px;line-height:1.3}.rushb span{color:#ffd28a;font-weight:700}
+.rushb:active{transform:scale(.985)}
+.qkg.qkm{grid-template-columns:repeat(2,minmax(0,1fr))}
+#rushT{position:absolute;left:50%;transform:translateX(-50%);padding:4px 14px;border-radius:12px;font-size:18px;font-weight:700;color:#ffe7a6;pointer-events:none;z-index:5}
+#rushT.lo{color:#ff8a7a;animation:rushP 1s ease-in-out infinite}
+@keyframes rushP{50%{transform:translateX(-50%) scale(1.12)}}
+#app:not(.mob) #rushT{top:68px}
+#app:not(.mob) #rushT~#hint{top:112px}
+.pubc.rush{border-color:rgba(255,170,90,.45)}
+.mob #rushT{left:auto;transform:none;inset-inline-end:max(10px,env(safe-area-inset-right,0px));top:var(--rushY,100px);font-size:16px;padding:3px 10px}
+@keyframes rushM{50%{transform:scale(1.12)}}
+.mob #rushT.lo{animation-name:rushM}

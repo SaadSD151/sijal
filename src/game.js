@@ -245,7 +245,7 @@ function tileDelay(g,k,n,par){
   if(k.tx>=0&&par>=0){const W=g.W;dl*=1+(k.d?.75:.4)*(hyp(n%W-k.tx,((n/W)|0)-k.ty)-hyp(par%W-k.tx,((par/W)|0)-k.ty));}
   // an attack that outnumbers the defenders sweeps through: twice their army is 2.1x the pace, four times 3.2x, at most 4x
   if(r>1)dl/=Math.min(4,1+1.1*Math.log2(r));
-  return dl*(k.d?2.6:1)*(.7+g.rng()*.6)*g.sSpd*g.nations[k.a].mSpd;
+  return dl*(k.d?2.6:1)*(.7+g.rng()*.6)*g.sSpd*g.nations[k.a].mSpd*(g.o.rush?RUSH_SPD:1);
 }
 function tileCost(g,k,i,A,D){
   const t=g.M.ter[i],W=g.W,x=i%W,y=(i/W)|0;
@@ -681,8 +681,8 @@ function economy(g){
     if(!n.cap&&n.spawned&&now%10===0){let best=null;for(const c of g.structs)if(!c.dead&&c.type==='city'&&c.owner===n.id&&(!best||c.level>best.level))best=c;if(best){best.capital=true;n.cap=best;n.defDirty=true;}}
     const U=n.up||(n.up={sol:0,tank:0,air:0,nav:0,def:0});n.mSpd=(f.spd||1)*(now<n.blitz?.5:1)/(1+.12*U.air);n.mAtk=(1+.08*(n.era-1))*(now<n.blitz?1.25:1)*(1+.1*U.tank);n.mDef=(f.def||1)*(now<n.wall?2.5:1)*(now<n.collapse?.55:1)*(now<(n.traitor|0)?BETRAY_DEF:1)*(1+.1*(U.def|0));
     const x=clamp(n.troops/n.maxT,.04,2),xg=n.human||n.minor?x:Math.max(x,.2);let gr=x<1?n.maxT*GROW_PACE*.0046*xg*(1-xg):-(n.troops-n.maxT)*.02;
-    if(gr>0)gr*=(1+.15*(n.up?n.up.sol:0))*(f.grow||1)*g.sGrow*(n.human?1:g.diff.grow)*(n.minor?(g.tick<TRIBE_BOOM?1.3:.3):1)*(1-clamp((n.tiles/g.M.land-.2)*1.6,0,.6));
-    n.troops+=gr;n.gold+=n.income/TPS;
+    if(gr>0)gr*=(1+.15*(n.up?n.up.sol:0))*(f.grow||1)*g.sGrow*(n.human?1:g.diff.grow)*(n.minor?(g.tick<TRIBE_BOOM?1.3:.3):1)*(1-clamp((n.tiles/g.M.land-.2)*1.6,0,.6))*(g.o.rush?RUSH_GROW:1);
+    n.troops+=gr;n.gold+=n.income/TPS*(g.o.rush?RUSH_GOLD:1);
     // a tribe never stays under 1000 men: below that it musters back quickly
     if(n.minor&&n.troops<1000)n.troops=Math.min(1000,n.troops+40);
     // custom-battle cheats for the player (solo only, never online)
@@ -856,6 +856,8 @@ function checkOver(g){
   if(w)g.over={win:w.id===g.human,w:w.id,why};else if(hu&&!hu.alive&&!g.o.mp)g.over={win:false,w:0,why:'dead'};
   // a challenge against the clock: not won in time, it is lost
   if(!g.over&&g.o.limit&&g.tick>g.o.limit&&!g.o.mp)g.over={win:false,w:0,why:'time'};
+  // the 5-minute battle: when the clock (counted in ticks, the same on every screen) runs out, the realm with the most land wins
+  if(!g.over&&g.o.rush&&g.tick>=RUSH_T)g.over={win:top.id===g.human,w:top.id,why:'rush'};
   if(g.over)emit(g,'over',g.over);
 }
 function snapshot(g){

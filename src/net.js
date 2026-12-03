@@ -111,20 +111,23 @@ function netClose(){
 }
 function netFail(code){const was=NET.started;netClose();loading(false);if(was)toMenu();else{renderNet();show('net');}err(code);}
 // ── public games on the server (same schedule as worker/index.js pubCfg; the server's copy decides, this one lists them):
+//  the 5-minute battle every 3 minutes (kind q: small map, open 3 minutes, 10 players);
 //  a small game every 2 minutes (open 2 minutes, 10 to 30 players, a real-world region); the big battle every 20 minutes (open 5 minutes, 50 players, the whole world)
-const PUB_EVERY=120000,BIG_EVERY=1200000,BIG_OPEN=300000,PUB_TYPES=['europe','asia','africa','namerica','samerica','arab'];
-const pubHash=(k,salt)=>{let h=Math.imul(k|0,2654435761)^salt;h^=h>>>15;h=Math.imul(h,2246822519);h^=h>>>13;return h>>>0;},pubStart=k=>k*PUB_EVERY+pubHash(k,0x2545f491)%60000;
+const Q_TYPES=['continents','pangaea','islands','inner','twin','shores','crescent','straits','lakes'],qType=k=>Q_TYPES[pubHash(k,0x51ed270b)%Q_TYPES.length];
+const PUB_EVERY=120000,Q_EVERY=180000,BIG_EVERY=1200000,BIG_OPEN=300000,PUB_TYPES=['europe','asia','africa','namerica','samerica','arab'];
+const pubHash=(k,salt)=>{let h=Math.imul(k|0,2654435761)^salt;h^=h>>>15;h=Math.imul(h,2246822519);h^=h>>>13;return h>>>0;},pubStart=k=>k*PUB_EVERY+pubHash(k,0x2545f491)%60000,qStart=k=>k*Q_EVERY+pubHash(k,0x7f4a7c15)%60000;
 function pubPerm(b){let h=pubHash(b,0x1b873593);const r=()=>(h=Math.imul(h^(h>>>15),2246822519)>>>0)/4294967296,a=[0,1,2,3,4,5];for(let i=5;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function pubType(slot){const b=Math.floor(slot/6),a=pubPerm(b);if(a[0]===pubPerm(b-1)[5])[a[0],a[1]]=[a[1],a[0]];return PUB_TYPES[a[slot-b*6]];}
 function pubCfg(kind,slot){const h=pubHash(slot,kind==='b'?0x6b43a9b5:0);
   if(kind==='b'){const at=slot*BIG_EVERY+45000;return{kind,slot,big:true,maxP:50,type:'world',startAt:at,openAt:at-BIG_OPEN};}
+  if(kind==='q')return{kind,slot,big:false,rush:true,maxP:10,type:qType(slot),startAt:qStart(slot),openAt:qStart(slot-1)};
   return{kind,slot,big:false,maxP:10+(h%5)*5,type:pubType(slot),startAt:pubStart(slot),openAt:pubStart(slot-1)};}
 const pubName=ty=>REAL_MAPS[ty]?t('rtypes')[ty]:t('types')[ty]||ty,mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-function pubList(){const now=Date.now();let k=Math.floor(now/PUB_EVERY)-1;while(pubStart(k)<=now)k++;let m=Math.floor(now/BIG_EVERY);while(m*BIG_EVERY+45000<=now)m++;return[pubCfg('b',m),pubCfg('s',k),pubCfg('s',k+1)];}
+function pubList(){const now=Date.now();let k=Math.floor(now/PUB_EVERY)-1;while(pubStart(k)<=now)k++;let m=Math.floor(now/BIG_EVERY);while(m*BIG_EVERY+45000<=now)m++;let q=Math.floor(now/Q_EVERY)-1;while(qStart(q)<=now)q++;return[pubCfg('b',m),pubCfg('q',q),pubCfg('s',k),pubCfg('s',k+1)];}
 const PUBN={},PUBP={},PUBP2={};
 function pubHtml(){if(!/^https?:/.test(location.protocol))return'';const now=Date.now();
   return`<div class="pubh"><h3>🌍 ${t('pubT')}</h3><small>${t('pubD')}</small></div><div class="pubs">${pubList().map(c=>{const open=now>=c.openAt,id=c.kind+c.slot;
-    return`<div class="pubc${c.big?' big':''}"><img src="${worldThumb(c.type,1)}" alt=""><div><b>${c.big?'👑 '+t('pubBig')+' · ':''}${esc(pubName(c.type))}</b><small>👥 <span class="pubn" data-id="${id}" dir="ltr">${open?(PUBN[id]|0):0}/${c.maxP}</span> <span class="pubp" data-id="${id}">${PUBP[id]!=null?pingTag(PUBP[id]):''}</span></small></div>
+    return`<div class="pubc${c.big?' big':c.rush?' rush':''}"><img src="${worldThumb(c.type,1)}" alt=""><div><b>${c.big?'👑 '+t('pubBig')+' · ':c.rush?'⏱️ '+t('pubRush')+' · ':''}${esc(pubName(c.type))}</b><small>👥 <span class="pubn" data-id="${id}" dir="ltr">${open?(PUBN[id]|0):0}/${c.maxP}</span> <span class="pubp" data-id="${id}">${PUBP[id]!=null?pingTag(PUBP[id]):''}</span></small></div>
     <div class="pubr"><span class="pubt" data-at="${open?c.startAt:c.openAt}">${mmss((open?c.startAt:c.openAt)-now)}</span><small>${t(open?'pubStarts':'pubOpens')}</small></div>${open?`<button class="btn sm ok" data-a="pubJoin:${c.kind}:${c.slot}">${t('pubJoin')}</button>`:''}</div>`;}).join('')}</div>`;}
 // how many joined each open game: asked every 15 seconds, only while this list is on screen
 function pubCount(){if(UI.screen!=='net'||NET.on||!/^https?:/.test(location.protocol))return;const now=Date.now();
@@ -332,7 +335,7 @@ function cgInvite(){const g=cgG();if(!g)return;let link='';try{link=g.inviteLink
 // joining from an invite (when the game opens, or while it is open) and instant multiplayer from the CrazyGames page
 function cgJoinFrom(ip){if(!ip)return false;
   if(ip.roomId){if(NET.on)netClose();if(G&&!G.o.demo)toMenu();netJoin(String(ip.roomId));return true;}
-  if(ip.pub){const [kd,sl]=String(ip.pub).split(':');if(NET.on)netClose();if(G&&!G.o.demo)toMenu();pubJoin(kd==='b'?'b':'s',+sl);return true;}
+  if(ip.pub){const [kd,sl]=String(ip.pub).split(':');if(NET.on)netClose();if(G&&!G.o.demo)toMenu();pubJoin(kd==='b'||kd==='q'?kd:'s',+sl);return true;}
   return false;}
 function cgMulti(){const g=cgG();if(!g)return;try{
   if(g.addJoinRoomListener)g.addJoinRoomListener(ip=>{UI.prof.tutAsk=1;cgJoinFrom(ip);});

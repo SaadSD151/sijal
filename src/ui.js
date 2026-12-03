@@ -156,6 +156,7 @@ function renderMenu(){bwLoad();setTimeout(pollSend,1500);
   <div class="home">
     ${pollCard(p)}
     <button class="hero" data-a="quick"><span class="sx" aria-hidden="true"><svg class="a" viewBox="0 0 40 160"><use href="#swd"/></svg><svg class="b" viewBox="0 0 40 160"><use href="#swd"/></svg><em></em></span><span class="hb"><b>${t('quick')}</b><small>${t('h_quick')}</small></span><span class="play">▶ ${t('h_play')}</span></button>
+    <button class="rushb" data-a="rush"><i>⏱️</i><b>${t('rush')}</b><small>${t('h_rush')}</small><span>▶</span></button>
     <div class="mtiles">${tile('online','🌐',t('online'),t('h_onl'))}${tile('daily','🏆',t('chHub'),t('chTile',chDoneCount())+(dStreakNow(p)?' · 🔥'+dStreakNow(p):''),chDoneCount()>=6?'dn':'')}${tile('custom','🛠️',t('custom'),t('h_cus'))}</div>
     <div class="lnk"><button data-a="board">🏆 ${t('lb')}</button><button data-a="suggest">💬 ${t('d_sug')}</button><button class="ls" data-a="supMenu">💜 ${t('d_sup')}</button><button data-a="social">📱 ${t('d_follow')}</button><button data-a="tutStart">🎓 ${t('tutBtn')}</button>${isStandalone()?'':`<button data-a="install">📲 ${t('insBtn')}</button>`}<button data-a="hist">📜 ${t('hiT')}</button></div>
   </div>
@@ -312,7 +313,7 @@ function renderDaily(){
   dailyBoard(key).then(B=>{const e=$('#dBoard');if(e)e.innerHTML=boardHTML(B,key);});
 }
 // quick battle: more rivals on bigger maps and harder difficulties
-const quickBots=p=>clamp([14,20,52,68][p.size<0?1:p.size]+[0,2,4,6][p.diff|0],6,80);
+const rushXp=p=>1.25+XP_DIFF[p.diff|0],quickBots=p=>clamp([14,20,52,68][p.size<0?1:p.size]+[0,2,4,6][p.diff|0],6,80);
 // bonus XP for a bigger map and a harder game, added together
 const XP_SIZE=[0,.25,.5,1],XP_DIFF=[0,.25,.5,1],xpMul=p=>1+XP_SIZE[REAL_MAPS[p.type]?2:p.size<0?1:p.size]+XP_DIFF[p.diff|0],
   xpTag=(key,i)=>{const v=(key==='size'?XP_SIZE:XP_DIFF)[i];return v?`<small class="xpt">⭐ +${Math.round(v*100)}%</small>`:'';};
@@ -322,10 +323,12 @@ function renderQuick(){
   // a little map that grows with the size: 2x2 up to 5x5 squares
   const mapIc=i=>{const n=i+2,c=36/n;let r='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)r+=`<rect x="${2+x*c+1}" y="${2+y*c+1}" width="${c-2}" height="${c-2}" rx="${Math.max(1,c*.18)}"/>`;return`<svg viewBox="0 0 40 40" aria-hidden="true">${r}</svg>`;};
   const DIC=['🕊️','⚔️','🔥','💀'];
-  $('#help').innerHTML=`<div class="qk"><h2>⚡ ${t('quick')}</h2>
-    <div class="qks"><h3>🗺️ ${t('size')}</h3><div class="qkg">${SZ.map((nm,i)=>`<button class="qkc${i===p.size?' on':''}" data-a="set:size:${i}"><span class="qki">${mapIc(i)}</span><b>${nm}</b><small>👥 ${quickBots(Object.assign({},p,{size:i}))}</small>${xp(XP_SIZE[i])}</button>`).join('')}</div></div>
+  const RS=!!p.rush,qp=RS?Object.assign({},p,{size:0}):p;
+  $('#help').innerHTML=`<div class="qk"><h2>${RS?'⏱️ '+t('rush'):'⚡ '+t('quick')}</h2>
+    <div class="qks"><h3>🎮 ${t('rushMode')}</h3><div class="qkg qkm"><button class="qkc${RS?'':' on'}" data-a="set:rush:0"><span class="qke">⚔️</span><b>${t('rushOff')}</b><small>${t('rushOffD')}</small></button><button class="qkc${RS?' on':''}" data-a="set:rush:1"><span class="qke">⏱️</span><b>${t('rush')}</b><small>${t('rushD')}</small></button></div></div>
+    ${RS?'':`<div class="qks"><h3>🗺️ ${t('size')}</h3><div class="qkg">${SZ.map((nm,i)=>`<button class="qkc${i===p.size?' on':''}" data-a="set:size:${i}"><span class="qki">${mapIc(i)}</span><b>${nm}</b><small>👥 ${quickBots(Object.assign({},p,{size:i}))}</small>${xp(XP_SIZE[i])}</button>`).join('')}</div></div>`}
     <div class="qks"><h3>🎯 ${t('diff')}</h3><div class="qkg">${DF.map((nm,i)=>`<button class="qkc d${i}${i===(p.diff|0)?' on':''}" data-a="set:diff:${i}"><span class="qke">${DIC[i]}</span><b>${nm}</b>${xp(XP_DIFF[i])}</button>`).join('')}</div></div>
-    <div class="qksum"><span>👥 ${t('foes')}: <b>${quickBots(p)}</b></span><span>⭐ ${t('xpBon')}: <b>×${xpMul(p)}</b></span></div>
+    <div class="qksum"><span>👥 ${t('foes')}: <b>${quickBots(qp)}</b></span><span>⭐ ${t('xpBon')}: <b>×${RS?rushXp(p):xpMul(p)}</b></span></div>
     <div class="row qkr"><button class="btn" data-a="menu">${t('back')}</button><button class="btn big" data-a="goQ">⚔️ ${t('start')}</button></div></div>`;
 }
 function gfxLv(){const v=UI.prof.gfx;return v==null?(UI.mob?1:2):v;}
@@ -1053,6 +1056,7 @@ function startMatch(o){
   // quick battle: a different world shape every time
   const TY=Object.keys(TX.ar.types),RTY=Object.keys(REAL_MAPS);let qt=p.type;if(o.quick){do{const L=Math.random()<.33?RTY:TY;qt=L[(Math.random()*L.length)|0];}while(qt===UI.lastQType);UI.lastQType=qt;}
   const sz=Math.min(Math.max(p.size,0),3);let opt={w:SIZES[sz][0],h:SIZES[sz][1],seed:(Math.random()*2**31)|0,type:qt,bots:o.quick?quickBots(p):clamp(p.botsN|0,6,p.size===HUGE||p.type==='world'?200:80),xpm:xpMul(p),minors:o.quick?'auto':tribesN(),diff:p.diff,faction:p.fac};
+  if(o.quick&&p.rush){const q=Object.assign({},p,{size:0});if(REAL_MAPS[qt]){qt=TY[(Math.random()*TY.length)|0];UI.lastQType=qt;}Object.assign(opt,{type:qt,w:SIZES[0][0],h:SIZES[0][1],bots:quickBots(q),xpm:rushXp(p),rush:1});}
   opt.skin=mySkin();const ch=p.cheat||{};if(!o.quick&&!o.daily&&!o.same&&!NET.on&&CHEATS.some(k=>ch[k]))opt.cheats=Object.assign({},ch);
   if(o.ch){const c=o.ch;opt={skin:mySkin(),w:SIZES[c.size][0],h:SIZES[c.size][1],seed:c.seed,type:c.type,bots:c.bots,diff:c.diff,faction:p.fac,minors:'auto',xpm:1.5,mod:c.mod,limit:c.limit,winAt:c.winAt,ch:c.id,chXp:c.xp};}
   if(o.same&&UI.lastOpt&&UI.lastOpt.ch){renderChallenges();show('help');return;}
@@ -1112,7 +1116,7 @@ function showEnd(){
     if(!cheat){const k=g.o.daily,tk=g.tick;setTimeout(()=>dailySubmit(k,tk).then(()=>dailyBoard(k)).then(B=>{const e=$('#dRank');if(!e)return;const me=(p.fb||{}).uid,i=B?B.top.findIndex(x=>x.uid===me):-1;e.textContent=B?(i>=0?t('dRank',i+1,B.n):t('dCount',B.n)):'';}),300);}}
   saveProf();
   const why=o.why==='dead'?t('w_dead'):t('w_'+o.why,esc(natName(w))),st=[['⏱️',t('x_time'),clock(g.tick)],['🗺️',t('x_peak'),(me.st.peak/g.M.land*100).toFixed(0)+'%'],['🏙️',t('x_cities'),me.st.cities],['💀',t('x_kills'),me.st.kills]];
-  $('#end').innerHTML=`<div class="endbox pn ${o.win?'won':'lost'}"><div class="endhero"><i>${o.win?'🏆':'⚔️'}</i><h1>${t(o.win?'win':'lose')}</h1><p>${why}</p></div>${best}
+  $('#end').innerHTML=`<div class="endbox pn ${o.win?'won':'lost'}"><div class="endhero"><i>${o.win?'🏆':o.why==='rush'?'⏱️':'⚔️'}</i><h1>${t(o.win?'win':o.why==='rush'?'rushUp':'lose')}</h1><p>${why}</p></div>${best}
   ${xp>0?`<div class="endxp"><span>⭐ +${fmt(xp)} XP</span><span>🪙 +${fmt(xp)} ${t('x_xp')}</span></div>`:''}<div class="stats endst">${st.map(s=>`<div><i>${s[0]}</i><b>${s[2]}</b><small>${s[1]}</small></div>`).join('')}</div>
   <div class="repw"><div class="reph"><h3>🎬 ${t('replay')}</h3><button class="btn sm" data-a="repSave" id="repSave">⬇️ ${t('repSave')}</button></div><canvas id="rep" width="${g.W*2}" height="${g.H*2}"></canvas>
   <div class="repc"><button class="repb" data-a="repPlay" id="repPlay" aria-label="play">⏸</button><input type="range" id="repS" min="0" max="${Math.max(1,g.snaps.length-1)}" step="0.01" value="0" dir="ltr"><span id="repT" dir="ltr">0:00</span><div class="repsp">${[.5,1,2,4].map(v=>`<button class="${v===1?'on':''}" data-a="repSpd:${v}">${v}×</button>`).join('')}</div></div></div>
@@ -1152,7 +1156,7 @@ function buildHud(){
   <button id="bEra" class="era" data-a="era"></button><button id="bArmy" class="armyb" data-a="army">🎖️ ${t('ar_btn')}</button><div id="sS"></div>
   <div id="spd"><button data-a="sp:0" aria-label="pause">Ⅱ</button><button data-a="sp:1">1×</button><button data-a="sp:2">2×</button><button data-a="sp:3">3×</button></div>
   <button class="ib" id="bLb" data-a="lb" aria-label="${t('ranking')}"><img src="${R.url.crown}" alt=""></button></div>
-  <div id="hint" hidden></div><div id="amode" class="pn"></div><div id="fpick" class="pn" hidden></div><div id="feed"></div><div id="lb" class="pn"><h4>${t('ranking')}</h4><div id="lbr"></div></div><div id="atk"></div>
+  ${g.o.rush?`<div id="rushT" class="pn" dir="ltr">⏱️ <b>5:00</b></div>`:''}<div id="hint" hidden></div><div id="amode" class="pn"></div><div id="fpick" class="pn" hidden></div><div id="feed"></div><div id="lb" class="pn"><h4>${t('ranking')}</h4><div id="lbr"></div></div><div id="atk"></div>
   <div id="card" class="pn" hidden></div><div id="toasts"></div><div id="banner"></div><div id="tip" class="pn" hidden></div>
   <canvas id="mini" width="220" height="${Math.round(220*g.H/g.W)}"></canvas><button id="bHome" class="ib pn" data-a="home" aria-label="capital"><img src="${R.url.cap}" alt=""></button>
   <div id="bottom"><div id="ratio" class="pn"><span>${t('force')}</span><input type="range" id="rs" min="5" max="100" step="5" value="${Math.round(UI.ratio*100)}" aria-label="${t('force')}"><b id="rv"></b></div>
@@ -1171,6 +1175,7 @@ function hudUpdate(){
   // the army panel is rebuilt only when an age or a level changes; gold only updates the numbers and buttons in place, so a tap is never lost to a redraw
   {const p=$('#armyP');if(p&&!p.hidden){const me=G&&G.nations[G.human];if(me){const k=me.era+'|'+JSON.stringify(me.up);if(k!==UI.armyK){if(!(performance.now()<(UI.armyHold||0))){UI.armyK=k;renderArmy();}}else armyGold(me,p);}}}
   const g=G;if(!g||g.o.demo||!$('#sT'))return;const me=g.nations[g.human],now=g.tick,T=$('#sT'),Gd=$('#sG');
+  {const r=$('#rushT');if(r){const s=Math.max(0,Math.ceil((RUSH_T-(g.started?now:0))/TPS));r.querySelector('b').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');r.classList.toggle('lo',g.started&&s<=30);if(UI.mob){const tp=$('#top');if(tp)r.style.setProperty('--rushY',(tp.offsetTop+tp.offsetHeight+8)+'px');}}}
   T.querySelector('b').textContent=fmt(me.troops);T.querySelector('small').textContent='/ '+fmt(me.maxT);T.querySelector('u').style.width=clamp(me.troops/me.maxT*100,0,100)+'%';
   Gd.querySelector('b').textContent=fmt(me.gold);Gd.querySelector('small').textContent='+'+me.income.toFixed(0);
   const be=$('#bEra'),ek=me.era+'|'+(me.era<4&&me.gold>=eraCost(me));
@@ -1498,7 +1503,7 @@ function act(a){
   // the tap that opened the circle (or switched its page) must not also press the button that appeared under the finger
   if(k.startsWith('rad')&&UI.rad&&performance.now()-(UI.rad.at||0)<400)return;
   switch(k){
-    case'quick':renderQuick();show('help');break;case'go':startMatch({});break;case'goQ':startMatch({quick:true});break;case'cfm':placeAt(UI.pend);break;case'cfx':setMode(null);break;case'again':if(NET.on)return toMenu();startMatch({same:true});break;
+    case'quick':UI.prof.rush=0;renderQuick();show('help');break;case'rush':UI.prof.rush=1;renderQuick();show('help');break;case'go':startMatch({});break;case'goQ':startMatch({quick:true});break;case'cfm':placeAt(UI.pend);break;case'cfx':setMode(null);break;case'again':if(NET.on)return toMenu();startMatch({same:true});break;
     case'online':renderNet();show('net');break;case'joinR':netJoin(v);break;case'rematch':netRematch();break;case'lobbyBack':renderLobby();show('net');break;case'pub':p.pub=v==='1';if(NET.on&&NET.host){NET.pub=p.pub;if(NET.pub)regSend();else regUnreg();}renderSetup();break;case'hostRoom':netHost();break;case'join':netJoin(($('#inCode')||{}).value);break;case'netStart':hostStart();break;case'leave':netClose();renderMenu();show('menu');break;case'daily':renderChallenges();show('help');break;case'dailyGo':if(p.dailyDone===dayKey()){renderDaily();break;}startMatch({daily:true});break;
     case'custom':UI.setupMode='solo';renderSetup();show('setup');break;case'hostSetup':UI.setupMode='host';renderSetup();show('setup');break;case'menu':renderMenu();show('menu');setTimeout(accHint,900);setTimeout(tutAsk,700);break;case'toMenu':toMenu();break;
     case'how':UI.helpBack=UI.screen;renderHelp();show('help');break;case'helpBack':show(UI.helpBack==='pause'?'pause':'menu');break;
