@@ -5,3 +5,4 @@
 - Keep phone-only layout changes under `.mob` and computer-only ones under `#app:not(.mob)`.
 - The owner (saadsd) speaks Saudi Arabic; answer in it, short and clear.
 - CrazyGames copy: `node build.js` also writes `dist/crazygames/` and `dist/sijal-crazygames.zip` (window.SIJAL_HOST='cg': English first, no accounts/store/links out). The English game must never show Arabic: before handing over a new zip, serve `dist/crazygames` (and `dist/site`) on localhost and run `node tools/en-check.js http://localhost:PORT/`; it must say "no Arabic text".
+- To read a PDF, Word, Excel or PowerPoint file, convert it first with `markitdown <file>` (installed by the environment setup script); it costs far fewer tokens than reading the file directly.
