@@ -49,6 +49,8 @@ The site is «سِجال — حرب المدن» at sijalwar.com. The GitHub rep
 - Online games still run on sijalwar.com's servers. The room version ends in `cg` (`PUB_VER`).
 
 ## TikTok clips (`marketing/clips/`)
+
+**Hooks:** every new clip opens with one of the owner's 7 hooks in `marketing/hooks.md` (important). The outro says "ابحث عن «سجال» وتلقاها", not "link in bio".
 | Step | Command |
 |---|---|
 | 1. Film the story from the real game | `node record.js <story> <rawdir>` |
