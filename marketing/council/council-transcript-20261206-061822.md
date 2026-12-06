@@ -106,3 +106,27 @@ Anonymization map: A → Executor, B → Contrarian, C → Outsider, D → Expan
 
 ## Chairman's synthesis
 See the HTML report, same timestamp. The full text is below.
+
+### Follow-up round: web vs Roblox (owner asked mid-session)
+- **The Contrarian:**
+  - Put all effort into Roblox. The web version is the better product but stranded with no discovery.
+  - Freeze the web as a showcase, not a funnel, since every switch between platforms leaks players.
+  - Port sharing, then friend invites, then ranked.
+- **The Executor:**
+  - Roblox gets the effort. The web is "one brand, two doors": a landing page with a big "Play on Roblox" button, and the browser game still under it.
+  - Port invites, then occasions, then ranked, then the tournament. The web gets one bug-fix pass a month.
+- **The Expansionist:**
+  - Roblox gets the effort.
+  - The web serves as the TikTok demo (no install) and a tool for streamers.
+  - Share the identity, patterns and events across both. The tournament becomes the Roblox "Nation War" season.
+- **The Outsider:**
+  - Roblox gets the effort. The web is the demo and trailer.
+  - Use one name with a Latin spelling.
+  - Don't port ranked or the tournament until strangers finish matches and come back.
+- **The First Principles Thinker:**
+  - Roblox gets the effort. The web is the test lab: try features there and port only the winners.
+  - The two reach different audiences, so make them one brand, not a funnel.
+  - Keep one-tap sharing to make clips.
+
+## Chairman's synthesis (Arabic, as given to the owner)
+See council-report-20261206-061822.html. The text is the same.
