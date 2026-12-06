@@ -1,0 +1,9 @@
+{
+  "name": "sijal",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Sijal": { "$path": "src/shared" } },
+    "ServerScriptService": { "SijalServer": { "$path": "src/server/SijalServer.server.lua" } },
+    "StarterPlayer": { "StarterPlayerScripts": { "SijalClient": { "$path": "src/client/SijalClient.client.lua" } } }
+  }
+}
