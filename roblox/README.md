@@ -1,38 +1,57 @@
-# Sijal on Roblox (first version)
+# Sijal on Roblox (full version)
 
-A Roblox version of Sijal, written from scratch in Luau. The web game is not used here.
+A Roblox version of Sijal, written from scratch in Luau. The web game's code is not used here, but its rules are.
 
-**What it has:**
-- The Arab world map (380x205 tiles)
-- 30 bots plus the players
-- 12 seconds to pick a starting place, then a 5-minute war
-- Taking 80% of the land wins at once; otherwise the most land wins when time runs out
-- Tap a realm to attack it, or tap free land to expand. The 20/40/60/80% buttons set how many troops each tap sends
-- Arabic and English: Arabic if the player's language is Arabic, and the ع/EN button switches
-
-**Stage 2:**
-- Gold that grows with land and cities.
+**What it has (the same as the web game):**
+- The Arab world map (380x205 tiles) with terrain: plains, forest, desert, hills and mountains (harder ground costs more to take).
+- 26 bots, 40 small tribes, plus the players. 15 s to pick a civilization and a start, then a 5-minute war.
+- Win by:
+  - holding 80% of the land,
+  - having the most land when time runs out, or
+  - keeping the 🏛️ Victory monument standing for 60 s.
+- 6 civilizations, each with its own special power (⚡, 3 uses per match):
+  - Hawks: blitz.
+  - Bastion: wall.
+  - Merchants: bribe.
+  - Mariners: tsunami.
+  - Scholars: sky beam.
+  - Horde: levy.
+- 4 eras (⏫). Each era unlocks more buildings and missiles.
 - Buildings:
-  - 🏙️ City: more troops.
-  - 🏰 Fort: land near it costs 2.5x more to take.
-  - 🚀 Missile silo.
-  - 🛡️ Dome: stops one missile in its reach, then recharges for 12 s.
-- 💣 Rocket and ☢️ nuke: fired from the nearest ready silo, they burn the land where they hit.
-- Bots build too, and late in the match they fire at the leader.
-- The map picture only re-sends the part that changed (the frame-drop fix).
+  - City, fort, port, factory, coastal gun, missile silo.
+  - Dome: can be upgraded with ⬆️.
+  - Victory monument.
+- Missiles: rocket, nuke, doomsday bomb. The dome stops them.
+- ⛵ Sea landings from your ports. Coastal guns sink boats.
+- 🤝 Alliances (both sides must agree) and 😀 emojis over your realm.
+- Profile, saved in a DataStore:
+  - Level and XP.
+  - Wins, games and coins.
+  - A daily gift with a streak.
+  - Land patterns bought with coins.
+  - A top-10 wins board.
+- VIP game pass: gold name, double XP and coins. Coin packs are Developer Products.
+- The web game's sounds and music, Arabic and English (the ع/EN button), and a how-to-play window in the first game.
 
 **Files:**
-- `src/shared/Sim.lua`: the rules. Pure Lua, so it can be tested outside Roblox.
-- `src/shared/MapData.lua`: the map, made by `node roblox/tools/map.js` from `src/realmaps.js`.
-- `src/shared/Strings.lua`: on-screen words in Arabic and English.
-- `src/server/SijalServer.server.lua`: the match loop, the bots, and sending map changes to players.
-- `src/client/SijalClient.client.lua`: the screen. It draws the map into an EditableImage; drag moves the map, the wheel or a pinch zooms.
+- `src/shared/Sim.lua`: all the rules. Pure Lua, so it can be tested outside Roblox.
+- `src/shared/MapData.lua`: the map, made by `node roblox/tools/map.js`.
+- `src/shared/Strings.lua`: on-screen words.
+- `src/shared/Config.lua`: the ids the owner fills in (game pass, products, sounds). 0 = off.
+- `src/shared/Profile.lua`: levels, the daily gift, patterns.
+- `src/shared/SfxMap.lua` and `sounds/`: made by `node roblox/tools/sfx.js` from the web game's sounds.
+- `src/server/SijalServer.server.lua`: the match loop, bots, saving, purchases.
+- `src/client/SijalClient.client.lua`: the screen.
 - `sijal.rbxlx`: everything in one place file, made by `node roblox/tools/build.js`.
 
-**To try it:**
+**To set it up:**
 1. Open `sijal.rbxlx` in Roblox Studio and press Play.
-2. To test with several players: Test tab → Clients and Servers → Start.
+2. Sounds:
+   1. Upload the 5 files in `sounds/` (Creator Hub → Audio).
+   2. Paste their ids into `Config`.
+3. Saving: publish the place, then Game Settings → Security → Enable Studio Access to API Services.
+4. Sales:
+   1. Create the VIP pass and the coin products.
+   2. Paste their ids into `Config`.
 
-**Live editing (optional):** with Rojo installed, run `rojo serve` from this folder (`default.project.json`).
-
-**Note:** EditableImage in a published game may need the owner's account to be ID-verified (13+). Check this before publishing.
+**Note:** EditableImage in a published game may need the owner's account to be ID-verified (13+).

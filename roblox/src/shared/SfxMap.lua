@@ -1,0 +1,23 @@
+-- Where each sound effect sits inside sounds/sfx.ogg: {start, length} in seconds. Made by roblox/tools/sfx.js.
+return {
+	click = {0.1, 0.16},
+	err = {0.6, 0.26},
+	attack = {1.2, 0.49},
+	build = {2, 0.34},
+	coin = {2.6, 0.33},
+	boat = {3.2, 0.5},
+	launch = {4, 1.35},
+	boom = {5.6, 0.85},
+	nuke = {6.7, 2.65},
+	alert = {9.7, 0.48},
+	siren = {10.5, 1.3},
+	city = {12.1, 0.52},
+	cap = {12.9, 0.17},
+	era = {13.4, 0.72},
+	ult = {14.4, 0.6},
+	win = {15.3, 1.16},
+	lose = {16.8, 1.5},
+	win1 = {18.6, 0.48},
+	lose1 = {19.4, 0.66},
+	trade = {20.4, 0.52},
+}
