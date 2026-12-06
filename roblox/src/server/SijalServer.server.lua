@@ -113,7 +113,12 @@ Act.OnServerEvent:Connect(function(p, kind, a, b)
 		end
 	elseif kind == "attack" and typeof(a) == "number" and typeof(b) == "number" then
 		a = math.floor(a)
-		if a == 0 or s.nations[a] then Sim.attack(s, id, a, math.clamp(b, 0.05, 1)) end
+		if (a == 0 or s.nations[a]) and Sim.attack(s, id, a, math.clamp(b, 0.05, 1)) then
+			-- answer the tap now: the first tiles go out to everyone without waiting for the next tick
+			Sim.kick(s, id, a)
+			local d = encodeDelta()
+			if d then for q in pairs(ready) do Delta:FireClient(q, d) end end
+		end
 	end
 end)
 

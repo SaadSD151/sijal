@@ -312,6 +312,16 @@ local function botThink(s, n)
 	end
 end
 
+-- move one attack forward at once (used right after a player's tap, so the front moves without waiting for the next tick)
+function Sim.kick(s, a, d)
+	for idx, k in ipairs(s.attacks) do
+		if k.a == a and k.d == d then
+			if stepAttack(s, k, {}) then table.remove(s.attacks, idx) end
+			return
+		end
+	end
+end
+
 function Sim.tick(s)
 	s.tick = s.tick + 1
 	if s.phase ~= "play" then return end

@@ -313,6 +313,16 @@ local function botThink(s, n)
 	end
 end
 
+-- move one attack forward at once (used right after a player's tap, so the front moves without waiting for the next tick)
+function Sim.kick(s, a, d)
+	for idx, k in ipairs(s.attacks) do
+		if k.a == a and k.d == d then
+			if stepAttack(s, k, {}) then table.remove(s.attacks, idx) end
+			return
+		end
+	end
+end
+
 function Sim.tick(s)
 	s.tick = s.tick + 1
 	if s.phase ~= "play" then return end
@@ -526,7 +536,12 @@ Act.OnServerEvent:Connect(function(p, kind, a, b)
 		end
 	elseif kind == "attack" and typeof(a) == "number" and typeof(b) == "number" then
 		a = math.floor(a)
-		if a == 0 or s.nations[a] then Sim.attack(s, id, a, math.clamp(b, 0.05, 1)) end
+		if (a == 0 or s.nations[a]) and Sim.attack(s, id, a, math.clamp(b, 0.05, 1)) then
+			-- answer the tap now: the first tiles go out to everyone without waiting for the next tick
+			Sim.kick(s, id, a)
+			local d = encodeDelta()
+			if d then for q in pairs(ready) do Delta:FireClient(q, d) end end
+		end
 	end
 end)
 
@@ -702,18 +717,17 @@ for k, r in ipairs({0.2, 0.4, 0.6, 0.8}) do
 	ratioBtns[r] = b
 end
 
--- top left: language
+-- language, at the end of the bottom bar (the top left belongs to Roblox's own buttons)
 local langBtn = Instance.new("TextButton")
-langBtn.AnchorPoint = Vector2.new(0, 0)
-langBtn.Position = UDim2.new(0, 10, 0, 44)
-langBtn.Size = UDim2.fromOffset(44, 36)
+langBtn.Size = UDim2.fromOffset(44, 34)
 langBtn.Font = Enum.Font.GothamBold
 langBtn.TextSize = 18
 langBtn.TextColor3 = Color3.new(1, 1, 1)
-langBtn.BackgroundColor3 = Color3.fromRGB(8, 14, 26)
+langBtn.BackgroundColor3 = Color3.fromRGB(40, 52, 72)
 langBtn.BorderSizePixel = 0
+langBtn.LayoutOrder = 9
 do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = langBtn end
-langBtn.Parent = gui
+langBtn.Parent = bar
 langBtn.Activated:Connect(function() lang = (lang == "ar") and "en" or "ar" end)
 
 -- middle: the result
@@ -874,8 +888,29 @@ local function screenPos(input)
 	local inset = GuiService:GetGuiInset()
 	return input.Position.X, input.Position.Y + inset.Y
 end
+-- a ring where the finger landed, so a tap feels answered at once
+local function ripple(px, py, col)
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromOffset(px, py)
+	f.Size = UDim2.fromOffset(10, 10)
+	f.BackgroundTransparency = 1
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = f
+	local st = Instance.new("UIStroke"); st.Color = col or Color3.new(1, 1, 1); st.Thickness = 3; st.Parent = f
+	f.Parent = gui
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local k = (os.clock() - t0) / 0.35
+		if k >= 1 then conn:Disconnect(); f:Destroy(); return end
+		local r = 10 + 50 * k
+		f.Size = UDim2.fromOffset(r, r)
+		st.Transparency = k
+	end)
+end
 local function tap(px, py)
 	local i = tileAt(px, py)
+	if i and land[i] == 1 then ripple(px, py, (state.phase == "play" and owner[i] ~= 0 and owner[i] ~= myId) and Color3.fromRGB(255, 90, 90) or Color3.new(1, 1, 1)) end
 	if not i or land[i] ~= 1 then return end
 	if state.phase == "spawn" then
 		Act:FireServer("spawn", i)
@@ -962,7 +997,8 @@ RunService.RenderStepped:Connect(function()
 			local size = math.clamp(math.sqrt(n.tiles) * z * 0.22, 0, 34)
 			t.Visible = size >= 9
 			t.TextSize = math.max(9, size)
-			t.Text = (lang == "ar" and n.name or n.nameEn) .. "\n" .. short(n.troops)
+			local txt = (lang == "ar" and n.name or n.nameEn) .. "\n" .. short(n.troops)
+			if t.Text ~= txt then t.Text = txt end
 			t.Position = UDim2.fromOffset(ox + (n.cx + 0.5) * z, oy + (n.cy + 0.5) * z)
 			t.TextColor3 = (id == myId) and Color3.fromRGB(255, 231, 166) or Color3.new(1, 1, 1)
 			seen[id] = true
@@ -995,7 +1031,7 @@ RunService.RenderStepped:Connect(function()
 	for r, b in pairs(ratioBtns) do
 		b.BackgroundColor3 = (r == ratio) and Color3.fromRGB(201, 149, 45) or Color3.fromRGB(40, 52, 72)
 	end
-	bar.Visible = state.phase ~= "end"
+	for _, b in pairs(ratioBtns) do b.Visible = state.phase ~= "end" end
 
 	-- the strongest five
 	local L = {}
