@@ -1,3 +1,4 @@
+--!native
 -- Sijal for Roblox: the player's screen. Draws the map into an EditableImage, moves and zooms it,
 -- and sends taps to the server (pick a start, attack the realm you tap, expand into free land).
 local Players = game:GetService("Players")
@@ -13,7 +14,7 @@ local Sim = require(Shared:WaitForChild("Sim"))
 local MD = require(Shared:WaitForChild("MapData"))
 local STR = require(Shared:WaitForChild("Strings"))
 local net = RS:WaitForChild("SijalNet")
-local Full, Delta, Info, Act = net:WaitForChild("Full"), net:WaitForChild("Delta"), net:WaitForChild("Info"), net:WaitForChild("Act")
+local Full, Delta, Info, Act, Fx = net:WaitForChild("Full"), net:WaitForChild("Delta"), net:WaitForChild("Info"), net:WaitForChild("Act"), net:WaitForChild("Fx")
 
 local me = Players.LocalPlayer
 pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) end)
@@ -139,6 +140,39 @@ do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent
 langBtn.Parent = bar
 langBtn.Activated:Connect(function() lang = (lang == "ar") and "en" or "ar" end)
 
+-- above the bottom bar: build and fire. Tap a button, then tap the map
+local ICON = {city = "🏙️", fort = "🏰", silo = "🚀", dome = "🛡️", rocket = "💣", nuke = "☢️"}
+local KINDS = {"city", "fort", "silo", "dome", "rocket", "nuke"}
+local mode = nil
+local buildBar = panel(gui)
+buildBar.AnchorPoint = Vector2.new(0.5, 1)
+buildBar.Position = UDim2.new(0.5, 0, 1, -66)
+do
+	local l = Instance.new("UIListLayout")
+	l.FillDirection = Enum.FillDirection.Horizontal
+	l.Padding = UDim.new(0, 6)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = buildBar
+end
+local buildBtns = {}
+for k, t in ipairs(KINDS) do
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.fromOffset(62, 46)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 13
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.BorderSizePixel = 0
+	b.LayoutOrder = k
+	b.RichText = true
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
+	b.Parent = buildBar
+	b.Activated:Connect(function()
+		if mode == t then mode = nil; return end
+		mode = t
+	end)
+	buildBtns[t] = b
+end
+
 -- middle: the result
 local endBox = panel(gui)
 endBox.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -169,6 +203,7 @@ if not ok or not img then
 end
 
 local pix = buffer.create(N * 4)
+local rx0, ry0, rx1, ry1 = 1e9, 1e9, -1, -1
 -- the colour of free land: sand, a little greener in the north, with grain
 local base = {}
 for i = 1, N do
@@ -204,17 +239,35 @@ local function paint(i)
 		end
 		if o == myId and edge then r, g, b = 255, 255, 255 end
 	end
-	local k = (i - 1) * 4
-	buffer.writeu8(pix, k, math.clamp(math.floor(r), 0, 255))
-	buffer.writeu8(pix, k + 1, math.clamp(math.floor(g), 0, 255))
-	buffer.writeu8(pix, k + 2, math.clamp(math.floor(b), 0, 255))
-	buffer.writeu8(pix, k + 3, 255)
+	r = math.clamp(math.floor(r), 0, 255); g = math.clamp(math.floor(g), 0, 255); b = math.clamp(math.floor(b), 0, 255)
+	buffer.writeu32(pix, (i - 1) * 4, r + g * 256 + b * 65536 + 4278190080)
+	-- remember the box that changed, so only that part is sent to the picture
+	local x, y = (i - 1) % W, math.floor((i - 1) / W)
+	if x < rx0 then rx0 = x end
+	if x > rx1 then rx1 = x end
+	if y < ry0 then ry0 = y end
+	if y > ry1 then ry1 = y end
 end
 
 local dirty = true
 local function paintAll()
 	for i = 1, N do paint(i) end
 	dirty = true
+end
+-- send what changed to the picture: the changed box only, or the whole map if most of it changed
+local function flush()
+	if rx1 < rx0 then return end
+	local w, h = rx1 - rx0 + 1, ry1 - ry0 + 1
+	if w * h > N * 0.6 then
+		img:WritePixelsBuffer(Vector2.zero, Vector2.new(W, H), pix)
+	else
+		local part = buffer.create(w * h * 4)
+		for y = 0, h - 1 do
+			buffer.copy(part, y * w * 4, pix, ((ry0 + y) * W + rx0) * 4, w * 4)
+		end
+		img:WritePixelsBuffer(Vector2.new(rx0, ry0), Vector2.new(w, h), part)
+	end
+	rx0, ry0, rx1, ry1 = 1e9, 1e9, -1, -1
 end
 local function touch(i)
 	paint(i)
@@ -323,6 +376,9 @@ local function tap(px, py)
 	if not i or land[i] ~= 1 then return end
 	if state.phase == "spawn" then
 		Act:FireServer("spawn", i)
+	elseif state.phase == "play" and myId and mode then
+		if Sim.B[mode] then Act:FireServer("build", mode, i) else Act:FireServer("launch", mode, i) end
+		mode = nil
 	elseif state.phase == "play" and myId then
 		local o = owner[i]
 		if o == myId then return end
@@ -375,6 +431,79 @@ UIS.TouchPinch:Connect(function(points, scale, _, st)
 	end
 end)
 
+-- ── effects: missiles in the air, blasts, the dome stopping a missile ──
+local fxLayer = Instance.new("Frame")
+fxLayer.BackgroundTransparency = 1
+fxLayer.Size = UDim2.fromScale(1, 1)
+fxLayer.Parent = sea
+local flash = Instance.new("Frame")
+flash.Size = UDim2.fromScale(1, 1)
+flash.BackgroundColor3 = Color3.new(1, 1, 1)
+flash.BackgroundTransparency = 1
+flash.BorderSizePixel = 0
+flash.ZIndex = 5
+flash.Parent = gui
+local flashAt = -10
+local live = {}          -- things that follow the map: {kind, x, y, ...}
+local function dot(size, col)
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Size = UDim2.fromOffset(size, size)
+	f.BackgroundColor3 = col
+	f.BorderSizePixel = 0
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = f
+	f.Parent = fxLayer
+	return f
+end
+local function ring(x, y, r0, r1, col, dur, fill)
+	local f = dot(1, col)
+	f.BackgroundTransparency = fill and 0.35 or 1
+	local st = Instance.new("UIStroke"); st.Color = col; st.Thickness = 3; st.Parent = f
+	live[#live + 1] = {kind = "ring", f = f, st = st, x = x, y = y, r0 = r0, r1 = r1, t0 = os.clock(), dur = dur, fill = fill}
+end
+Fx.OnClientEvent:Connect(function(list)
+	for _, e in ipairs(list) do
+		local k = e[1]
+		if k == "launch" then
+			local nuke = e[2] == "nuke"
+			local m = dot(nuke and 11 or 7, nuke and Color3.fromRGB(255, 70, 50) or Color3.fromRGB(255, 170, 60))
+			local st = Instance.new("UIStroke"); st.Color = Color3.new(1, 1, 1); st.Thickness = nuke and 2 or 1; st.Parent = m
+			local aim = dot(1, Color3.fromRGB(255, 60, 60))
+			aim.BackgroundTransparency = 1
+			local ast = Instance.new("UIStroke"); ast.Color = Color3.fromRGB(255, 60, 60); ast.Thickness = 2; ast.Parent = aim
+			live[#live + 1] = {kind = "missile", f = m, aim = aim, aimSt = ast, sx = e[3], sy = e[4], tx = e[5], ty = e[6], t0 = os.clock(), dur = e[7], r = (Sim.M[e[2]] or Sim.M.rocket).r}
+			if e[8] == myId then say(T(e[2])) end
+		elseif k == "boom" then
+			local nuke = e[2] == "nuke"
+			ring(e[3], e[4], 0.5, e[5] * 1.4, nuke and Color3.fromRGB(255, 120, 40) or Color3.fromRGB(255, 190, 80), nuke and 1.1 or 0.6, true)
+			ring(e[3], e[4], e[5] * 0.5, e[5] * 2.2, Color3.new(1, 1, 1), nuke and 0.9 or 0.5, false)
+			if nuke then flashAt = os.clock() end
+		elseif k == "stop" then
+			ring(e[5], e[6], 1, Sim.B.dome.r, Color3.fromRGB(90, 190, 255), 0.7, false)
+			ring(e[3], e[4], 0.5, 4, Color3.fromRGB(150, 220, 255), 0.5, true)
+		elseif k == "err" then
+			say(T(e[2]))
+		end
+	end
+end)
+
+-- building icons
+local bTags = {}
+local function drawBuilds()
+	local list = state.builds or {}
+	for k, b in ipairs(list) do
+		local t = bTags[k]
+		if not t then t = mkText(labels, 16, false); t.AnchorPoint = Vector2.new(0.5, 0.5); t.TextStrokeTransparency = 1; bTags[k] = t end
+		local i = b[2] - 1
+		local x, y = i % W, math.floor(i / W)
+		t.Text = ICON[b[1]] or "?"
+		t.TextSize = math.clamp(z * 3.4, 10, 30)
+		t.Position = UDim2.fromOffset(ox + (x + 0.5) * z, oy + (y + 0.5) * z)
+		t.Visible = z * 3.4 >= 7
+	end
+	for k = #list + 1, #bTags do bTags[k].Visible = false end
+end
+
 -- ── every frame: the picture, the names, the clock ──
 local tags = {}
 local function short(v)
@@ -391,10 +520,10 @@ task.defer(fit)
 RunService.RenderStepped:Connect(function()
 	local v = view()
 	if v ~= lastSize then lastSize = v; if lastSize.X > 0 then fit() end end
-	if img and dirty and os.clock() - lastWrite > 0.05 then
+	if img and dirty and os.clock() - lastWrite > 0.08 then
 		dirty = false
 		lastWrite = os.clock()
-		img:WritePixelsBuffer(Vector2.zero, Vector2.new(W, H), pix)
+		flush()
 	end
 
 	-- names and troops over each realm
@@ -415,6 +544,39 @@ RunService.RenderStepped:Connect(function()
 	end
 	for id, t in pairs(tags) do if not seen[id] then t.Visible = false end end
 
+	-- effects follow the map
+	local now = os.clock()
+	local keep = {}
+	for _, e in ipairs(live) do
+		local k = (now - e.t0) / e.dur
+		if k >= 1 then
+			e.f:Destroy()
+			if e.aim then e.aim:Destroy() end
+		else
+			if e.kind == "ring" then
+				local r = (e.r0 + (e.r1 - e.r0) * k) * z * 2
+				e.f.Size = UDim2.fromOffset(r, r)
+				e.f.Position = UDim2.fromOffset(ox + (e.x + 0.5) * z, oy + (e.y + 0.5) * z)
+				e.st.Transparency = k
+				if e.fill then e.f.BackgroundTransparency = 0.3 + 0.7 * k end
+			else
+				-- an arc from the silo to the target
+				local x = e.sx + (e.tx - e.sx) * k
+				local y = e.sy + (e.ty - e.sy) * k
+				local lift = math.sqrt((e.tx - e.sx) ^ 2 + (e.ty - e.sy) ^ 2) * 0.3 * math.sin(math.pi * k)
+				e.f.Position = UDim2.fromOffset(ox + (x + 0.5) * z, oy + (y + 0.5 - lift) * z)
+				local ar = e.r * z * 2 * (1 + 0.15 * math.sin(now * 12))
+				e.aim.Size = UDim2.fromOffset(ar, ar)
+				e.aim.Position = UDim2.fromOffset(ox + (e.tx + 0.5) * z, oy + (e.ty + 0.5) * z)
+			end
+			keep[#keep + 1] = e
+		end
+	end
+	live = keep
+	flash.BackgroundTransparency = math.clamp(0.35 + (now - flashAt) * 1.6, 0.35, 1)
+	if now - flashAt > 0.5 then flash.BackgroundTransparency = 1 end
+	drawBuilds()
+
 	-- the clock and the message under it
 	local left = math.max(0, (state.left or 0) - (os.clock() - leftAt))
 	local mm, ss = math.floor(left / 60), math.floor(left % 60)
@@ -433,7 +595,7 @@ RunService.RenderStepped:Connect(function()
 
 	-- my troops and land
 	if mine and mine.alive then
-		statText.Text = "⚔️ " .. short(mine.troops) .. "   🗺️ " .. string.format("%.1f%%", mine.tiles / math.max(1, state.land) * 100)
+		statText.Text = "⚔️ " .. short(mine.troops) .. "   💰 " .. short(mine.gold or 0) .. "   🗺️ " .. string.format("%.1f%%", mine.tiles / math.max(1, state.land) * 100)
 	else
 		statText.Text = T("title")
 	end
@@ -441,6 +603,26 @@ RunService.RenderStepped:Connect(function()
 		b.BackgroundColor3 = (r == ratio) and Color3.fromRGB(201, 149, 45) or Color3.fromRGB(40, 52, 72)
 	end
 	for _, b in pairs(ratioBtns) do b.Visible = state.phase ~= "end" end
+
+	-- build buttons: price, greyed out when there is not enough gold, gold edge on the chosen one
+	buildBar.Visible = state.phase == "play" and mine ~= nil and mine.alive
+	if buildBar.Visible then
+		local have = {}
+		for _, b in ipairs(state.builds or {}) do if b[3] == myId then have[b[1]] = (have[b[1]] or 0) + 1 end end
+		for _, t in ipairs(KINDS) do
+			local price = Sim.B[t] and math.floor(Sim.B[t].cost * Sim.B[t].mul ^ (have[t] or 0)) or Sim.M[t].cost
+			local b = buildBtns[t]
+			b.Text = ICON[t] .. "\n" .. short(price)
+			local can = (mine.gold or 0) >= price
+			b.BackgroundColor3 = (mode == t) and Color3.fromRGB(201, 149, 45) or (can and Color3.fromRGB(40, 52, 72) or Color3.fromRGB(24, 28, 36))
+			b.TextTransparency = can and 0 or 0.45
+		end
+		if mode and os.clock() >= toastUntil then
+			toast.Text = T(mode) .. " · " .. (Sim.B[mode] and T("pickOwn") or T("pickTarget"))
+		end
+	else
+		mode = nil
+	end
 
 	-- the strongest five
 	local L = {}
@@ -469,5 +651,5 @@ RunService.RenderStepped:Connect(function()
 	end
 
 	langBtn.Text = T("lang")
-	toast.Visible = os.clock() < toastUntil
+	toast.Visible = os.clock() < toastUntil or (mode ~= nil and buildBar.Visible)
 end)

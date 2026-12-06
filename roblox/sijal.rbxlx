@@ -2,6 +2,7 @@
 <Item class="ReplicatedStorage" referent="RBX00000005"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000004"><Properties><string name="Name">Sijal</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">Sim</string><ProtectedString name="Source"><![CDATA[-- Sijal for Roblox: the game rules. Pure Lua (no Roblox calls), so it also runs in tests outside Roblox.
 -- Tiles are numbered 1..N, row by row: i = y*W + x + 1. owner[i] is 0 for no one, else a nation id (1..250).
 -- The server calls Sim.tick(s) 10 times a second; every tile that changes owner is added to s.changed.
+--!native
 local Sim = {}
 
 Sim.TPS = 10
@@ -46,7 +47,8 @@ end
 
 function Sim.new(md)
 	local W, H, land = Sim.decodeMap(md)
-	local s = {W = W, H = H, N = W * H, land = land, owner = {}, nations = {}, attacks = {}, changed = {}, tick = 0, landCount = 0, phase = "spawn", over = nil}
+	local s = {W = W, H = H, N = W * H, land = land, owner = {}, nations = {}, attacks = {}, changed = {}, tick = 0, landCount = 0, phase = "spawn", over = nil,
+		builds = {}, bAt = {}, missiles = {}, events = {}, bid = 0}
 	for i = 1, s.N do
 		s.owner[i] = 0
 		if land[i] == 1 then s.landCount = s.landCount + 1 end
@@ -73,6 +75,17 @@ local function setOwner(s, i, o)
 	end
 	s.owner[i] = o
 	s.changed[#s.changed + 1] = i
+	local b = s.bAt[i]
+	if b then
+		if p ~= 0 and b.type == "city" then s.nations[p].cities = s.nations[p].cities - 1 end
+		if o == 0 then
+			b.dead = true; s.bAt[i] = nil
+		else
+			b.owner = o
+			if b.type == "city" then s.nations[o].cities = s.nations[o].cities + 1 end
+		end
+		s.bdirty = true
+	end
 end
 Sim.setOwner = setOwner
 
@@ -97,7 +110,7 @@ function Sim.addNation(s, o)
 	if not id then return nil end
 	local c = Sim.COLORS[(id - 1) % #Sim.COLORS + 1]
 	local n = {id = id, name = o.name, nameEn = o.nameEn or o.name, bot = o.bot, uid = o.uid, r = c[1], g = c[2], b = c[3],
-		troops = 0, tiles = 0, sx = 0, sy = 0, alive = true, spawned = false, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1, next = 0}
+		troops = 0, gold = 400, cities = 0, built = 0, tiles = 0, sx = 0, sy = 0, alive = true, spawned = false, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1, next = 0}
 	s.nations[id] = n
 	return n
 end
@@ -161,16 +174,25 @@ function Sim.randomSpawn(s, n)
 end
 
 -- troops: a ceiling that grows with land, filled quickly (this is the fast 5-minute mode)
-function Sim.cap(n) return 3000 + n.tiles * 45 end
+function Sim.cap(n) return 3000 + n.tiles * 45 + n.cities * 6000 end
 
 -- the cost, in troops, of taking one tile
 -- a big realm pays more for each new tile, so one bot cannot run away with the map
-local function cost(s, a, d)
+local function cost(s, a, d, i)
 	local brake = 1 + 2.5 * s.nations[a].tiles / s.landCount
 	if d == 0 then return 3 * brake end
 	local n = s.nations[d]
 	local dens = n.troops / max(1, n.tiles)
-	return (4 + dens * 1.1) * brake
+	local c = (4 + dens * 1.1) * brake
+	-- land near a fort is much harder to take
+	if n.forts and #n.forts > 0 then
+		local W = s.W
+		local x, y = (i - 1) % W, floor((i - 1) / W)
+		for _, f in ipairs(n.forts) do
+			if (f.x - x) ^ 2 + (f.y - y) ^ 2 <= Sim.B.fort.r ^ 2 then c = c * 2.5; break end
+		end
+	end
+	return c
 end
 
 -- every tile of nation a that touches target d (0 = free land), searched inside a's box
@@ -251,7 +273,7 @@ local function stepAttack(s, k, nb)
 			local touch = false
 			for j = 1, c do if owner[nb[j]] == k.a then touch = true; break end end
 			if touch then
-				local price = cost(s, k.a, k.d)
+				local price = cost(s, k.a, k.d, i)
 				if k.troops < price then n.troops = n.troops + k.troops; return true end
 				k.troops = k.troops - price
 				if k.d ~= 0 then
@@ -313,6 +335,174 @@ local function botThink(s, n)
 	end
 end
 
+-- ── buildings and missiles ──
+-- cost grows with how many of that kind the realm already has; r = reach in tiles
+Sim.B = {
+	city  = {cost = 900,  mul = 1.45},
+	fort  = {cost = 600,  mul = 1.3, r = 7},
+	silo  = {cost = 2500, mul = 1.6},
+	dome  = {cost = 3500, mul = 1.6, r = 16, cd = 120},
+}
+Sim.M = {
+	rocket = {cost = 1500, r = 4, speed = 2.2},   -- speed in tiles per tick
+	nuke   = {cost = 6000, r = 11, speed = 1.4},
+}
+Sim.SILO_CD = 80
+
+function Sim.price(s, n, t)
+	local b = Sim.B[t]
+	local c = 0
+	for _, x in ipairs(s.builds) do
+		if not x.dead and x.owner == n.id and x.type == t then c = c + 1 end
+	end
+	return floor(b.cost * b.mul ^ c)
+end
+
+local function refreshBuilds(s)
+	for _, n in pairs(s.nations) do n.forts = {}; n.domes = {}; n.silos = {} end
+	local keep = {}
+	for _, b in ipairs(s.builds) do
+		if not b.dead then
+			keep[#keep + 1] = b
+			local n = s.nations[b.owner]
+			if b.type == "fort" then n.forts[#n.forts + 1] = b
+			elseif b.type == "dome" then n.domes[#n.domes + 1] = b
+			elseif b.type == "silo" then n.silos[#n.silos + 1] = b end
+		end
+	end
+	s.builds = keep
+	s.bdirty = false
+	s.bver = (s.bver or 0) + 1
+end
+Sim.refreshBuilds = refreshBuilds
+
+-- build on one of your own tiles, at least 3 tiles away from any other building
+function Sim.build(s, a, t, i)
+	local n = s.nations[a]
+	local B = Sim.B[t]
+	if not B or not n or not n.alive or s.phase ~= "play" then return false end
+	if s.owner[i] ~= a or s.land[i] ~= 1 then return false end
+	local W = s.W
+	local x, y = (i - 1) % W, floor((i - 1) / W)
+	for _, b in ipairs(s.builds) do
+		if not b.dead and (b.x - x) ^ 2 + (b.y - y) ^ 2 < 9 then return false end
+	end
+	local price = Sim.price(s, n, t)
+	if n.gold < price then return false end
+	n.gold = n.gold - price
+	s.bid = s.bid + 1
+	local b = {id = s.bid, type = t, owner = a, i = i, x = x, y = y, cd = 0}
+	s.builds[#s.builds + 1] = b
+	s.bAt[i] = b
+	if t == "city" then n.cities = n.cities + 1 end
+	n.built = n.built + 1
+	refreshBuilds(s)
+	return true
+end
+
+-- fire from the nearest ready silo
+function Sim.launch(s, a, t, i)
+	local n = s.nations[a]
+	local M = Sim.M[t]
+	if not M or not n or not n.alive or s.phase ~= "play" then return false end
+	if i < 1 or i > s.N or s.owner[i] == a then return false end
+	if n.gold < M.cost then return false end
+	local W = s.W
+	local tx, ty = (i - 1) % W, floor((i - 1) / W)
+	local best, bd = nil, 1e18
+	for _, b in ipairs(n.silos or {}) do
+		if not b.dead and b.cd <= s.tick then
+			local d = (b.x - tx) ^ 2 + (b.y - ty) ^ 2
+			if d < bd then bd = d; best = b end
+		end
+	end
+	if not best then return false end
+	n.gold = n.gold - M.cost
+	best.cd = s.tick + Sim.SILO_CD
+	local dur = max(10, floor(sqrt(bd) / M.speed))
+	local m = {a = a, type = t, sx = best.x, sy = best.y, tx = tx, ty = ty, i = i, t0 = s.tick, t1 = s.tick + dur}
+	s.missiles[#s.missiles + 1] = m
+	s.events[#s.events + 1] = {"launch", t, best.x, best.y, tx, ty, dur / Sim.TPS, a}
+	return true
+end
+
+local function explode(s, m)
+	local W, H = s.W, s.H
+	local R = Sim.M[m.type].r
+	local lost = {}
+	for dy = -R, R do
+		for dx = -R, R do
+			local x, y = m.tx + dx, m.ty + dy
+			if dx * dx + dy * dy <= R * R and x >= 0 and x < W and y >= 0 and y < H then
+				local j = y * W + x + 1
+				local o = s.owner[j]
+				if o ~= 0 and o ~= m.a then
+					-- the land burns: it belongs to no one, and the troops on it are lost
+					local v = s.nations[o]
+					v.troops = max(0, v.troops - v.troops / max(1, v.tiles) * 1.5)
+					lost[o] = true
+					setOwner(s, j, 0)
+				end
+			end
+		end
+	end
+	s.events[#s.events + 1] = {"boom", m.type, m.tx, m.ty, R}
+end
+
+local function stepMissiles(s)
+	if #s.missiles == 0 then return end
+	local keep = {}
+	for _, m in ipairs(s.missiles) do
+		if s.tick >= m.t1 then
+			-- a ready dome of anyone but the shooter, covering the target, stops it
+			local stop = nil
+			for _, n in pairs(s.nations) do
+				if n.alive and n.id ~= m.a and n.domes then
+					for _, d in ipairs(n.domes) do
+						if not d.dead and d.cd <= s.tick and (d.x - m.tx) ^ 2 + (d.y - m.ty) ^ 2 <= Sim.B.dome.r ^ 2 then stop = d; break end
+					end
+				end
+				if stop then break end
+			end
+			if stop then
+				stop.cd = s.tick + Sim.B.dome.cd
+				s.events[#s.events + 1] = {"stop", m.type, m.tx, m.ty, stop.x, stop.y}
+			else
+				explode(s, m)
+			end
+		else
+			keep[#keep + 1] = m
+		end
+	end
+	s.missiles = keep
+end
+
+-- bots spend their gold: cities first, a fort on a busy border, later a silo and the odd missile at the leader
+local function botSpend(s, n)
+	local late = s.tick / (Sim.ROUND * Sim.TPS)
+	local want = nil
+	if n.cities < 1 + floor(n.tiles / 900) then want = "city"
+	elseif late > 0.35 and #(n.silos or {}) == 0 and n.tiles > 1500 then want = "silo"
+	elseif random() < 0.15 then want = "fort" end
+	if want and n.gold >= Sim.price(s, n, want) then
+		for t = 1, 20 do
+			local x, y = n.x0 + random(0, max(0, n.x1 - n.x0)), n.y0 + random(0, max(0, n.y1 - n.y0))
+			if Sim.build(s, n.id, want, y * s.W + x + 1) then return end
+		end
+	end
+	if n.silos and #n.silos > 0 and late > 0.45 and random() < 0.3 then
+		local top = nil
+		for _, m in pairs(s.nations) do
+			if m.alive and m.id ~= n.id and (not top or m.tiles > top.tiles) then top = m end
+		end
+		if top and top.tiles > 0 then
+			local t = (n.gold >= Sim.M.nuke.cost and random() < 0.5) and "nuke" or "rocket"
+			local cx, cy = floor(top.sx / top.tiles), floor(top.sy / top.tiles)
+			Sim.launch(s, n.id, t, cy * s.W + cx + 1)
+		end
+	end
+end
+
 -- move one attack forward at once (used right after a player's tap, so the front moves without waiting for the next tick)
 function Sim.kick(s, a, d)
 	for idx, k in ipairs(s.attacks) do
@@ -332,8 +522,10 @@ function Sim.tick(s)
 			local c = Sim.cap(n)
 			if n.troops < c then n.troops = n.troops + (c - n.troops) * 0.0025 + n.tiles * 0.01 end
 			if n.troops > c then n.troops = c end
+			n.gold = n.gold + 0.5 + n.tiles * 0.004 + n.cities * 0.3
 		end
 	end
+	stepMissiles(s)
 	local nb = {}
 	local keep = {}
 	for _, k in ipairs(s.attacks) do
@@ -348,9 +540,11 @@ function Sim.tick(s)
 	for _, n in pairs(s.nations) do
 		if n.bot and n.alive and n.spawned and s.tick >= n.next then
 			botThink(s, n)
+			botSpend(s, n)
 			n.next = s.tick + random(12, 35)
 		end
 	end
+	if s.bdirty then refreshBuilds(s) end
 	-- the end: one realm holds most of the land, or the clock runs out
 	local top = nil
 	for _, n in pairs(s.nations) do
@@ -398,6 +592,10 @@ return {
 		top = "الأقوى",
 		noImg = "ما قدرنا نرسم الخريطة على هذا الجهاز",
 		lang = "EN",
+		gold = "ذهب",
+		city = "مدينة", fort = "حصن", silo = "منصة صواريخ", dome = "قبة", rocket = "صاروخ", nuke = "نووي",
+		pickOwn = "اختر مكان داخل أرضك", pickTarget = "اختر الهدف", noGold = "ما عندك ذهب كافي",
+		needSilo = "تحتاج منصة صواريخ جاهزة", cant = "ما ينفع هنا", stopped = "القبة صدّته! 🛡️",
 	},
 	en = {
 		title = "Sijal",
@@ -418,6 +616,10 @@ return {
 		top = "Top",
 		noImg = "Could not draw the map on this device",
 		lang = "ع",
+		gold = "Gold",
+		city = "City", fort = "Fort", silo = "Missile silo", dome = "Dome", rocket = "Rocket", nuke = "Nuke",
+		pickOwn = "Pick a spot inside your land", pickTarget = "Pick the target", noGold = "Not enough gold",
+		needSilo = "You need a ready missile silo", cant = "Not here", stopped = "The dome stopped it! 🛡️",
 	},
 }
 ]]></ProtectedString></Properties></Item></Item></Item>
@@ -441,7 +643,7 @@ local function remote(name)
 	r.Parent = net
 	return r
 end
-local Full, Delta, Info, Act = remote("Full"), remote("Delta"), remote("Info"), remote("Act")
+local Full, Delta, Info, Act, Fx = remote("Full"), remote("Delta"), remote("Info"), remote("Act"), remote("Fx")
 net.Parent = RS
 
 local BOTS = 30          -- bots in every match, on top of the players
@@ -480,14 +682,18 @@ local function info()
 		if n.spawned or s.phase == "spawn" then
 			list[#list + 1] = {
 				id = n.id, name = n.name, nameEn = n.nameEn, r = n.r, g = n.g, b = n.b, uid = n.uid or 0,
-				troops = math.floor(n.troops), tiles = n.tiles, alive = n.alive,
+				troops = math.floor(n.troops), gold = math.floor(n.gold), tiles = n.tiles, alive = n.alive,
 				cx = n.tiles > 0 and n.sx / n.tiles or 0, cy = n.tiles > 0 and n.sy / n.tiles or 0,
 			}
 		end
 	end
 	local left
 	if s.phase == "play" then left = Sim.ROUND - s.tick / Sim.TPS else left = math.max(0, phaseEnd - os.clock()) end
-	return {phase = s.phase, left = left, land = s.landCount, list = list, over = s.over}
+	local builds = {}
+	for _, b in ipairs(s.builds) do
+		if not b.dead then builds[#builds + 1] = {b.type, b.i, b.owner} end
+	end
+	return {phase = s.phase, left = left, land = s.landCount, list = list, over = s.over, builds = builds}
 end
 
 local function addPlayer(p)
@@ -533,6 +739,25 @@ Act.OnServerEvent:Connect(function(p, kind, a, b)
 		a = math.floor(a)
 		if a >= 1 and a <= s.N and s.phase == "spawn" and not n.spawned then
 			Sim.spawn(s, n, a)
+		end
+	elseif (kind == "build" or kind == "launch") and typeof(a) == "string" and typeof(b) == "number" then
+		b = math.floor(b)
+		if b < 1 or b > s.N then return end
+		local okd
+		if kind == "build" then okd = Sim.B[a] and Sim.build(s, id, a, b) else okd = Sim.M[a] and Sim.launch(s, id, a, b) end
+		if okd then
+			if kind == "build" then Info:FireAllClients(info()) end
+		else
+			-- tell the player why nothing happened
+			local why = "cant"
+			if kind == "build" and Sim.B[a] and s.owner[b] == id and n.gold < Sim.price(s, n, a) then why = "noGold"
+			elseif kind == "build" and s.owner[b] ~= id then why = "pickOwn"
+			elseif kind == "launch" and Sim.M[a] then
+				local rdy = false
+				for _, x in ipairs(n.silos or {}) do if not x.dead and x.cd <= s.tick then rdy = true end end
+				if not rdy then why = "needSilo" elseif n.gold < Sim.M[a].cost then why = "noGold" end
+			end
+			Fx:FireClient(p, {{"err", why}})
 		end
 	elseif kind == "attack" and typeof(a) == "number" and typeof(b) == "number" then
 		a = math.floor(a)
@@ -580,6 +805,11 @@ RunService.Heartbeat:Connect(function(dt)
 		if d then
 			for p in pairs(ready) do Delta:FireClient(p, d) end
 		end
+		if #s.events > 0 then
+			local ev = s.events
+			s.events = {}
+			for p in pairs(ready) do Fx:FireClient(p, ev) end
+		end
 	end
 	if acc > step * 3 then acc = 0 end
 	if infoAcc >= 0.5 then
@@ -589,7 +819,8 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 ]]></ProtectedString></Properties></Item></Item>
-<Item class="StarterPlayer" referent="RBX0000000A"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000009"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000008"><Properties><string name="Name">SijalClient</string><ProtectedString name="Source"><![CDATA[-- Sijal for Roblox: the player's screen. Draws the map into an EditableImage, moves and zooms it,
+<Item class="StarterPlayer" referent="RBX0000000A"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000009"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000008"><Properties><string name="Name">SijalClient</string><ProtectedString name="Source"><![CDATA[--!native
+-- Sijal for Roblox: the player's screen. Draws the map into an EditableImage, moves and zooms it,
 -- and sends taps to the server (pick a start, attack the realm you tap, expand into free land).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -604,7 +835,7 @@ local Sim = require(Shared:WaitForChild("Sim"))
 local MD = require(Shared:WaitForChild("MapData"))
 local STR = require(Shared:WaitForChild("Strings"))
 local net = RS:WaitForChild("SijalNet")
-local Full, Delta, Info, Act = net:WaitForChild("Full"), net:WaitForChild("Delta"), net:WaitForChild("Info"), net:WaitForChild("Act")
+local Full, Delta, Info, Act, Fx = net:WaitForChild("Full"), net:WaitForChild("Delta"), net:WaitForChild("Info"), net:WaitForChild("Act"), net:WaitForChild("Fx")
 
 local me = Players.LocalPlayer
 pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) end)
@@ -730,6 +961,39 @@ do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent
 langBtn.Parent = bar
 langBtn.Activated:Connect(function() lang = (lang == "ar") and "en" or "ar" end)
 
+-- above the bottom bar: build and fire. Tap a button, then tap the map
+local ICON = {city = "🏙️", fort = "🏰", silo = "🚀", dome = "🛡️", rocket = "💣", nuke = "☢️"}
+local KINDS = {"city", "fort", "silo", "dome", "rocket", "nuke"}
+local mode = nil
+local buildBar = panel(gui)
+buildBar.AnchorPoint = Vector2.new(0.5, 1)
+buildBar.Position = UDim2.new(0.5, 0, 1, -66)
+do
+	local l = Instance.new("UIListLayout")
+	l.FillDirection = Enum.FillDirection.Horizontal
+	l.Padding = UDim.new(0, 6)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = buildBar
+end
+local buildBtns = {}
+for k, t in ipairs(KINDS) do
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.fromOffset(62, 46)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 13
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.BorderSizePixel = 0
+	b.LayoutOrder = k
+	b.RichText = true
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
+	b.Parent = buildBar
+	b.Activated:Connect(function()
+		if mode == t then mode = nil; return end
+		mode = t
+	end)
+	buildBtns[t] = b
+end
+
 -- middle: the result
 local endBox = panel(gui)
 endBox.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -760,6 +1024,7 @@ if not ok or not img then
 end
 
 local pix = buffer.create(N * 4)
+local rx0, ry0, rx1, ry1 = 1e9, 1e9, -1, -1
 -- the colour of free land: sand, a little greener in the north, with grain
 local base = {}
 for i = 1, N do
@@ -795,17 +1060,35 @@ local function paint(i)
 		end
 		if o == myId and edge then r, g, b = 255, 255, 255 end
 	end
-	local k = (i - 1) * 4
-	buffer.writeu8(pix, k, math.clamp(math.floor(r), 0, 255))
-	buffer.writeu8(pix, k + 1, math.clamp(math.floor(g), 0, 255))
-	buffer.writeu8(pix, k + 2, math.clamp(math.floor(b), 0, 255))
-	buffer.writeu8(pix, k + 3, 255)
+	r = math.clamp(math.floor(r), 0, 255); g = math.clamp(math.floor(g), 0, 255); b = math.clamp(math.floor(b), 0, 255)
+	buffer.writeu32(pix, (i - 1) * 4, r + g * 256 + b * 65536 + 4278190080)
+	-- remember the box that changed, so only that part is sent to the picture
+	local x, y = (i - 1) % W, math.floor((i - 1) / W)
+	if x < rx0 then rx0 = x end
+	if x > rx1 then rx1 = x end
+	if y < ry0 then ry0 = y end
+	if y > ry1 then ry1 = y end
 end
 
 local dirty = true
 local function paintAll()
 	for i = 1, N do paint(i) end
 	dirty = true
+end
+-- send what changed to the picture: the changed box only, or the whole map if most of it changed
+local function flush()
+	if rx1 < rx0 then return end
+	local w, h = rx1 - rx0 + 1, ry1 - ry0 + 1
+	if w * h > N * 0.6 then
+		img:WritePixelsBuffer(Vector2.zero, Vector2.new(W, H), pix)
+	else
+		local part = buffer.create(w * h * 4)
+		for y = 0, h - 1 do
+			buffer.copy(part, y * w * 4, pix, ((ry0 + y) * W + rx0) * 4, w * 4)
+		end
+		img:WritePixelsBuffer(Vector2.new(rx0, ry0), Vector2.new(w, h), part)
+	end
+	rx0, ry0, rx1, ry1 = 1e9, 1e9, -1, -1
 end
 local function touch(i)
 	paint(i)
@@ -914,6 +1197,9 @@ local function tap(px, py)
 	if not i or land[i] ~= 1 then return end
 	if state.phase == "spawn" then
 		Act:FireServer("spawn", i)
+	elseif state.phase == "play" and myId and mode then
+		if Sim.B[mode] then Act:FireServer("build", mode, i) else Act:FireServer("launch", mode, i) end
+		mode = nil
 	elseif state.phase == "play" and myId then
 		local o = owner[i]
 		if o == myId then return end
@@ -966,6 +1252,79 @@ UIS.TouchPinch:Connect(function(points, scale, _, st)
 	end
 end)
 
+-- ── effects: missiles in the air, blasts, the dome stopping a missile ──
+local fxLayer = Instance.new("Frame")
+fxLayer.BackgroundTransparency = 1
+fxLayer.Size = UDim2.fromScale(1, 1)
+fxLayer.Parent = sea
+local flash = Instance.new("Frame")
+flash.Size = UDim2.fromScale(1, 1)
+flash.BackgroundColor3 = Color3.new(1, 1, 1)
+flash.BackgroundTransparency = 1
+flash.BorderSizePixel = 0
+flash.ZIndex = 5
+flash.Parent = gui
+local flashAt = -10
+local live = {}          -- things that follow the map: {kind, x, y, ...}
+local function dot(size, col)
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Size = UDim2.fromOffset(size, size)
+	f.BackgroundColor3 = col
+	f.BorderSizePixel = 0
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = f
+	f.Parent = fxLayer
+	return f
+end
+local function ring(x, y, r0, r1, col, dur, fill)
+	local f = dot(1, col)
+	f.BackgroundTransparency = fill and 0.35 or 1
+	local st = Instance.new("UIStroke"); st.Color = col; st.Thickness = 3; st.Parent = f
+	live[#live + 1] = {kind = "ring", f = f, st = st, x = x, y = y, r0 = r0, r1 = r1, t0 = os.clock(), dur = dur, fill = fill}
+end
+Fx.OnClientEvent:Connect(function(list)
+	for _, e in ipairs(list) do
+		local k = e[1]
+		if k == "launch" then
+			local nuke = e[2] == "nuke"
+			local m = dot(nuke and 11 or 7, nuke and Color3.fromRGB(255, 70, 50) or Color3.fromRGB(255, 170, 60))
+			local st = Instance.new("UIStroke"); st.Color = Color3.new(1, 1, 1); st.Thickness = nuke and 2 or 1; st.Parent = m
+			local aim = dot(1, Color3.fromRGB(255, 60, 60))
+			aim.BackgroundTransparency = 1
+			local ast = Instance.new("UIStroke"); ast.Color = Color3.fromRGB(255, 60, 60); ast.Thickness = 2; ast.Parent = aim
+			live[#live + 1] = {kind = "missile", f = m, aim = aim, aimSt = ast, sx = e[3], sy = e[4], tx = e[5], ty = e[6], t0 = os.clock(), dur = e[7], r = (Sim.M[e[2]] or Sim.M.rocket).r}
+			if e[8] == myId then say(T(e[2])) end
+		elseif k == "boom" then
+			local nuke = e[2] == "nuke"
+			ring(e[3], e[4], 0.5, e[5] * 1.4, nuke and Color3.fromRGB(255, 120, 40) or Color3.fromRGB(255, 190, 80), nuke and 1.1 or 0.6, true)
+			ring(e[3], e[4], e[5] * 0.5, e[5] * 2.2, Color3.new(1, 1, 1), nuke and 0.9 or 0.5, false)
+			if nuke then flashAt = os.clock() end
+		elseif k == "stop" then
+			ring(e[5], e[6], 1, Sim.B.dome.r, Color3.fromRGB(90, 190, 255), 0.7, false)
+			ring(e[3], e[4], 0.5, 4, Color3.fromRGB(150, 220, 255), 0.5, true)
+		elseif k == "err" then
+			say(T(e[2]))
+		end
+	end
+end)
+
+-- building icons
+local bTags = {}
+local function drawBuilds()
+	local list = state.builds or {}
+	for k, b in ipairs(list) do
+		local t = bTags[k]
+		if not t then t = mkText(labels, 16, false); t.AnchorPoint = Vector2.new(0.5, 0.5); t.TextStrokeTransparency = 1; bTags[k] = t end
+		local i = b[2] - 1
+		local x, y = i % W, math.floor(i / W)
+		t.Text = ICON[b[1]] or "?"
+		t.TextSize = math.clamp(z * 3.4, 10, 30)
+		t.Position = UDim2.fromOffset(ox + (x + 0.5) * z, oy + (y + 0.5) * z)
+		t.Visible = z * 3.4 >= 7
+	end
+	for k = #list + 1, #bTags do bTags[k].Visible = false end
+end
+
 -- ── every frame: the picture, the names, the clock ──
 local tags = {}
 local function short(v)
@@ -982,10 +1341,10 @@ task.defer(fit)
 RunService.RenderStepped:Connect(function()
 	local v = view()
 	if v ~= lastSize then lastSize = v; if lastSize.X > 0 then fit() end end
-	if img and dirty and os.clock() - lastWrite > 0.05 then
+	if img and dirty and os.clock() - lastWrite > 0.08 then
 		dirty = false
 		lastWrite = os.clock()
-		img:WritePixelsBuffer(Vector2.zero, Vector2.new(W, H), pix)
+		flush()
 	end
 
 	-- names and troops over each realm
@@ -1006,6 +1365,39 @@ RunService.RenderStepped:Connect(function()
 	end
 	for id, t in pairs(tags) do if not seen[id] then t.Visible = false end end
 
+	-- effects follow the map
+	local now = os.clock()
+	local keep = {}
+	for _, e in ipairs(live) do
+		local k = (now - e.t0) / e.dur
+		if k >= 1 then
+			e.f:Destroy()
+			if e.aim then e.aim:Destroy() end
+		else
+			if e.kind == "ring" then
+				local r = (e.r0 + (e.r1 - e.r0) * k) * z * 2
+				e.f.Size = UDim2.fromOffset(r, r)
+				e.f.Position = UDim2.fromOffset(ox + (e.x + 0.5) * z, oy + (e.y + 0.5) * z)
+				e.st.Transparency = k
+				if e.fill then e.f.BackgroundTransparency = 0.3 + 0.7 * k end
+			else
+				-- an arc from the silo to the target
+				local x = e.sx + (e.tx - e.sx) * k
+				local y = e.sy + (e.ty - e.sy) * k
+				local lift = math.sqrt((e.tx - e.sx) ^ 2 + (e.ty - e.sy) ^ 2) * 0.3 * math.sin(math.pi * k)
+				e.f.Position = UDim2.fromOffset(ox + (x + 0.5) * z, oy + (y + 0.5 - lift) * z)
+				local ar = e.r * z * 2 * (1 + 0.15 * math.sin(now * 12))
+				e.aim.Size = UDim2.fromOffset(ar, ar)
+				e.aim.Position = UDim2.fromOffset(ox + (e.tx + 0.5) * z, oy + (e.ty + 0.5) * z)
+			end
+			keep[#keep + 1] = e
+		end
+	end
+	live = keep
+	flash.BackgroundTransparency = math.clamp(0.35 + (now - flashAt) * 1.6, 0.35, 1)
+	if now - flashAt > 0.5 then flash.BackgroundTransparency = 1 end
+	drawBuilds()
+
 	-- the clock and the message under it
 	local left = math.max(0, (state.left or 0) - (os.clock() - leftAt))
 	local mm, ss = math.floor(left / 60), math.floor(left % 60)
@@ -1024,7 +1416,7 @@ RunService.RenderStepped:Connect(function()
 
 	-- my troops and land
 	if mine and mine.alive then
-		statText.Text = "⚔️ " .. short(mine.troops) .. "   🗺️ " .. string.format("%.1f%%", mine.tiles / math.max(1, state.land) * 100)
+		statText.Text = "⚔️ " .. short(mine.troops) .. "   💰 " .. short(mine.gold or 0) .. "   🗺️ " .. string.format("%.1f%%", mine.tiles / math.max(1, state.land) * 100)
 	else
 		statText.Text = T("title")
 	end
@@ -1032,6 +1424,26 @@ RunService.RenderStepped:Connect(function()
 		b.BackgroundColor3 = (r == ratio) and Color3.fromRGB(201, 149, 45) or Color3.fromRGB(40, 52, 72)
 	end
 	for _, b in pairs(ratioBtns) do b.Visible = state.phase ~= "end" end
+
+	-- build buttons: price, greyed out when there is not enough gold, gold edge on the chosen one
+	buildBar.Visible = state.phase == "play" and mine ~= nil and mine.alive
+	if buildBar.Visible then
+		local have = {}
+		for _, b in ipairs(state.builds or {}) do if b[3] == myId then have[b[1]] = (have[b[1]] or 0) + 1 end end
+		for _, t in ipairs(KINDS) do
+			local price = Sim.B[t] and math.floor(Sim.B[t].cost * Sim.B[t].mul ^ (have[t] or 0)) or Sim.M[t].cost
+			local b = buildBtns[t]
+			b.Text = ICON[t] .. "\n" .. short(price)
+			local can = (mine.gold or 0) >= price
+			b.BackgroundColor3 = (mode == t) and Color3.fromRGB(201, 149, 45) or (can and Color3.fromRGB(40, 52, 72) or Color3.fromRGB(24, 28, 36))
+			b.TextTransparency = can and 0 or 0.45
+		end
+		if mode and os.clock() >= toastUntil then
+			toast.Text = T(mode) .. " · " .. (Sim.B[mode] and T("pickOwn") or T("pickTarget"))
+		end
+	else
+		mode = nil
+	end
 
 	-- the strongest five
 	local L = {}
@@ -1060,7 +1472,7 @@ RunService.RenderStepped:Connect(function()
 	end
 
 	langBtn.Text = T("lang")
-	toast.Visible = os.clock() < toastUntil
+	toast.Visible = os.clock() < toastUntil or (mode ~= nil and buildBar.Visible)
 end)
 ]]></ProtectedString></Properties></Item></Item></Item>
 </roblox>

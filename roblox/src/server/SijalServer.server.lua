@@ -18,7 +18,7 @@ local function remote(name)
 	r.Parent = net
 	return r
 end
-local Full, Delta, Info, Act = remote("Full"), remote("Delta"), remote("Info"), remote("Act")
+local Full, Delta, Info, Act, Fx = remote("Full"), remote("Delta"), remote("Info"), remote("Act"), remote("Fx")
 net.Parent = RS
 
 local BOTS = 30          -- bots in every match, on top of the players
@@ -57,14 +57,18 @@ local function info()
 		if n.spawned or s.phase == "spawn" then
 			list[#list + 1] = {
 				id = n.id, name = n.name, nameEn = n.nameEn, r = n.r, g = n.g, b = n.b, uid = n.uid or 0,
-				troops = math.floor(n.troops), tiles = n.tiles, alive = n.alive,
+				troops = math.floor(n.troops), gold = math.floor(n.gold), tiles = n.tiles, alive = n.alive,
 				cx = n.tiles > 0 and n.sx / n.tiles or 0, cy = n.tiles > 0 and n.sy / n.tiles or 0,
 			}
 		end
 	end
 	local left
 	if s.phase == "play" then left = Sim.ROUND - s.tick / Sim.TPS else left = math.max(0, phaseEnd - os.clock()) end
-	return {phase = s.phase, left = left, land = s.landCount, list = list, over = s.over}
+	local builds = {}
+	for _, b in ipairs(s.builds) do
+		if not b.dead then builds[#builds + 1] = {b.type, b.i, b.owner} end
+	end
+	return {phase = s.phase, left = left, land = s.landCount, list = list, over = s.over, builds = builds}
 end
 
 local function addPlayer(p)
@@ -111,6 +115,25 @@ Act.OnServerEvent:Connect(function(p, kind, a, b)
 		if a >= 1 and a <= s.N and s.phase == "spawn" and not n.spawned then
 			Sim.spawn(s, n, a)
 		end
+	elseif (kind == "build" or kind == "launch") and typeof(a) == "string" and typeof(b) == "number" then
+		b = math.floor(b)
+		if b < 1 or b > s.N then return end
+		local okd
+		if kind == "build" then okd = Sim.B[a] and Sim.build(s, id, a, b) else okd = Sim.M[a] and Sim.launch(s, id, a, b) end
+		if okd then
+			if kind == "build" then Info:FireAllClients(info()) end
+		else
+			-- tell the player why nothing happened
+			local why = "cant"
+			if kind == "build" and Sim.B[a] and s.owner[b] == id and n.gold < Sim.price(s, n, a) then why = "noGold"
+			elseif kind == "build" and s.owner[b] ~= id then why = "pickOwn"
+			elseif kind == "launch" and Sim.M[a] then
+				local rdy = false
+				for _, x in ipairs(n.silos or {}) do if not x.dead and x.cd <= s.tick then rdy = true end end
+				if not rdy then why = "needSilo" elseif n.gold < Sim.M[a].cost then why = "noGold" end
+			end
+			Fx:FireClient(p, {{"err", why}})
+		end
 	elseif kind == "attack" and typeof(a) == "number" and typeof(b) == "number" then
 		a = math.floor(a)
 		if (a == 0 or s.nations[a]) and Sim.attack(s, id, a, math.clamp(b, 0.05, 1)) then
@@ -156,6 +179,11 @@ RunService.Heartbeat:Connect(function(dt)
 		local d = encodeDelta()
 		if d then
 			for p in pairs(ready) do Delta:FireClient(p, d) end
+		end
+		if #s.events > 0 then
+			local ev = s.events
+			s.events = {}
+			for p in pairs(ready) do Fx:FireClient(p, ev) end
 		end
 	end
 	if acc > step * 3 then acc = 0 end

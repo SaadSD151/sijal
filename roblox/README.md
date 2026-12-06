@@ -10,6 +10,17 @@ A Roblox version of Sijal, written from scratch in Luau. The web game is not use
 - Tap a realm to attack it, or tap free land to expand. The 20/40/60/80% buttons set how many troops each tap sends
 - Arabic and English: Arabic if the player's language is Arabic, and the ع/EN button switches
 
+**Stage 2:**
+- Gold that grows with land and cities.
+- Buildings:
+  - 🏙️ City: more troops.
+  - 🏰 Fort: land near it costs 2.5x more to take.
+  - 🚀 Missile silo.
+  - 🛡️ Dome: stops one missile in its reach, then recharges for 12 s.
+- 💣 Rocket and ☢️ nuke: fired from the nearest ready silo, they burn the land where they hit.
+- Bots build too, and late in the match they fire at the leader.
+- The map picture only re-sends the part that changed (the frame-drop fix).
+
 **Files:**
 - `src/shared/Sim.lua`: the rules. Pure Lua, so it can be tested outside Roblox.
 - `src/shared/MapData.lua`: the map, made by `node roblox/tools/map.js` from `src/realmaps.js`.

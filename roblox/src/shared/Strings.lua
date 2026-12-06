@@ -19,6 +19,10 @@ return {
 		top = "الأقوى",
 		noImg = "ما قدرنا نرسم الخريطة على هذا الجهاز",
 		lang = "EN",
+		gold = "ذهب",
+		city = "مدينة", fort = "حصن", silo = "منصة صواريخ", dome = "قبة", rocket = "صاروخ", nuke = "نووي",
+		pickOwn = "اختر مكان داخل أرضك", pickTarget = "اختر الهدف", noGold = "ما عندك ذهب كافي",
+		needSilo = "تحتاج منصة صواريخ جاهزة", cant = "ما ينفع هنا", stopped = "القبة صدّته! 🛡️",
 	},
 	en = {
 		title = "Sijal",
@@ -39,5 +43,9 @@ return {
 		top = "Top",
 		noImg = "Could not draw the map on this device",
 		lang = "ع",
+		gold = "Gold",
+		city = "City", fort = "Fort", silo = "Missile silo", dome = "Dome", rocket = "Rocket", nuke = "Nuke",
+		pickOwn = "Pick a spot inside your land", pickTarget = "Pick the target", noGold = "Not enough gold",
+		needSilo = "You need a ready missile silo", cant = "Not here", stopped = "The dome stopped it! 🛡️",
 	},
 }
