@@ -160,7 +160,7 @@ function renderMenu(){bwLoad();rkLoad();twLoad();occTheme();setTimeout(pollSend,
     <button class="hero" data-a="quick"><span class="sx" aria-hidden="true"><svg class="a" viewBox="0 0 40 160"><use href="#swd"/></svg><svg class="b" viewBox="0 0 40 160"><use href="#swd"/></svg><em></em></span><span class="hb"><b>${t('quick')}</b><small>${t('h_quick')}</small></span><span class="play">▶ ${t('h_play')}</span></button>
     <div class="mrow2">${drBox(p)}<button class="rushb" data-a="rush"><i>⏱️</i><span class="twm"><b>${t('rush')}</b><small>${t('h_rush')}</small></span></button></div>
     <div class="mtiles">${tile('online','🌐',t('online'),t('h_onl'))}${tile('daily','🏆',t('chHub'),t('chTile',chDoneCount())+(dStreakNow(p)?' · 🔥'+dStreakNow(p):''),chDoneCount()>=6?'dn':'')}${tile('custom','🛠️',t('custom'),t('h_cus'))}</div>
-    <div class="lnk"><button data-a="board">📊 ${t('lb')}</button>${occNow()?`<button data-a="tw">🏟️ ${t('twT')}</button>`:''}<button data-a="hist">📜 ${t('hiT')}</button><button class="lmore" data-a="more">⋯ ${t('more')}</button></div>
+    <div class="lnk"><button data-a="board">📊 ${t('lb')}</button>${occNow()?`<button data-a="tw">🏟️ ${t('twT')}</button>`:''}<button data-a="hist">📜 ${t('hiT')}</button>${CG?'':`<a class="lab" href="lab/">🧪 ${t('lab')}</a>`}<button class="lmore" data-a="more">⋯ ${t('more')}</button></div>
   </div>
   <div class="mf"><span class="made">${t('made')}</span><span class="made beta">${t('beta')}</span><span class="legal"><button data-a="legal:terms">${t('lgTerms')}</button>·<button data-a="legal:privacy">${t('lgPriv')}</button>·<span>© 2026 ${UI.lang==='ar'?'سِجال':'Sijal'}</span></span></div>${mtabs('menu')}`;
 }
