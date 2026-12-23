@@ -60,7 +60,7 @@ dt{font-weight:600}dd{margin:0}
 .row p{margin:0 0 12px;max-width:62ch}.row p:last-child,.row ol:last-child,.row ul:last-child{margin-bottom:0}
 ul,ol{margin:0 0 12px;padding-inline-start:22px}li{margin-bottom:6px}
 .score{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:14px}
-.score i{flex:1 1 260px;max-width:396px;height:16px;border-radius:4px;background:repeating-linear-gradient(to left,transparent 0 calc(100%/99),var(--plate) calc(100%/99) calc(100%/66)),linear-gradient(to left,#c43d2f 0 calc(100%/66),#2d8a55 calc(100%/66))}
+.score i{flex:1 1 260px;max-width:396px;height:16px;border-radius:4px;background:repeating-linear-gradient(to left,transparent 0 calc(100%/100.5),var(--plate) calc(100%/100.5) calc(100%/67)),linear-gradient(to left,#c43d2f 0 calc(400%/67),#2d8a55 calc(400%/67))}
 .score b{font-size:19px}
 code{direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;font:14px/1.7 Consolas,monospace;background:var(--shell);border-radius:6px;padding:2px 7px}
 footer{padding-block:32px 44px;font-size:14px;color:var(--soft)}
@@ -121,10 +121,11 @@ footer{padding-block:32px 44px;font-size:14px;color:var(--soft)}
   <h2>قبل ما تنزّله</h2>
 
   <div class="row"><h3>نتيجة الفحص</h3><div>
-    <div class="score"><i aria-hidden="true"></i><b>اشتبه فيه 1 من 66</b></div>
-    <p>فحصنا الملف في VirusTotal، وهو موقع يمرر الملف على عشرات برامج الحماية. 65 منها ما لقت شي، وواحد اشتبه فيه، وهو Malwarebytes.</p>
-    <p>الاسم اللي عطاه يبدأ بـ<code>MachineLearning/Anomalous</code>، يعني اشتباه آلي لأن الملف غير مألوف، مو تعرّف على فيروس معروف. نعتقد إنه اشتباه خاطئ، والقرار لك.</p>
-    <p><a href="https://www.virustotal.com/gui/file/6e03008fd06523a71f70b38e4f277418284cea1c8ed7442d48cdc168e16e4e42" target="_blank" rel="noopener">شف نتيجة الفحص في VirusTotal</a></p>
+    <div class="score"><i aria-hidden="true"></i><b>اشتبه فيه 4 من 67</b></div>
+    <p>فحصنا البرنامج نفسه <code>PadGlow.exe</code> في VirusTotal، وهو موقع يمرر الملف على عشرات برامج الحماية. 63 منها ما لقت شي، و4 اشتبهت فيه: Malwarebytes وCrowdStrike وTrapmine وSecureAge.</p>
+    <p>أول ثلاثة نتيجتهم تخمين آلي، وSecureAge ما ذكر السبب. ولا واحد منهم سمّى فيروس معروف. نعتقد إنه اشتباه خاطئ لأن البرنامج جديد وما عليه توقيع رقمي، والقرار لك.</p>
+    <p><a href="https://www.virustotal.com/gui/file/d2159606a059aa250d783223ba88f4903a7e47a43811f79cf25982d9cc5a7b8c" target="_blank" rel="noopener">شف نتيجة فحص البرنامج في VirusTotal</a></p>
+    <p><a href="https://www.virustotal.com/gui/file/6e03008fd06523a71f70b38e4f277418284cea1c8ed7442d48cdc168e16e4e42" target="_blank" rel="noopener">نتيجة الملف المضغوط: 1 من 66</a></p>
     <p class="small">النتيجة من ديسمبر 2026، وممكن تتغير. المعتمد هو اللي تشوفه في الرابط.</p>
   </div></div>
 
