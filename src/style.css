@@ -1125,6 +1125,7 @@ body.cg .bnav.mnav{display:flex!important}
 .drb i{font-style:normal;font-size:22px}.drb.ok{background:linear-gradient(90deg,rgba(40,120,70,.8),rgba(14,30,48,.8));border-color:rgba(110,220,150,.5);animation:drG 2.4s ease-in-out infinite}
 .drb.ok b{color:#c9ffd9}@keyframes drG{50%{box-shadow:0 0 18px rgba(110,220,150,.4)}}
 .lnk .lmore{font-weight:700}
+.habub{display:block;width:100%;max-width:550px;margin:0 auto;border:0;border-radius:14px}
 .lnk .lab{font-weight:700;color:#d3f58c;border-color:rgba(158,226,48,.6);background:rgba(58,92,12,.75)}
 .mob .lnk{gap:6px 5px}.mob .lnk button,.mob .lnk a{padding:7px;gap:3px;font-size:12px}
 #more{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}

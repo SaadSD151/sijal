@@ -161,6 +161,7 @@ function renderMenu(){bwLoad();rkLoad();twLoad();occTheme();setTimeout(pollSend,
     <div class="mrow2">${drBox(p)}<button class="rushb" data-a="rush"><i>⏱️</i><span class="twm"><b>${t('rush')}</b><small>${t('h_rush')}</small></span></button></div>
     <div class="mtiles">${tile('online','🌐',t('online'),t('h_onl'))}${tile('daily','🏆',t('chHub'),t('chTile',chDoneCount())+(dStreakNow(p)?' · 🔥'+dStreakNow(p):''),chDoneCount()>=6?'dn':'')}${tile('custom','🛠️',t('custom'),t('h_cus'))}</div>
     <div class="lnk"><button data-a="board">📊 ${t('lb')}</button>${occNow()?`<button data-a="tw">🏟️ ${t('twT')}</button>`:''}<button data-a="hist">📜 ${t('hiT')}</button>${CG?'':`<a class="lab" href="lab/">🧪 ${t('lab')}</a>`}<button class="lmore" data-a="more">⋯ ${t('more')}</button></div>
+    ${CG?'':`<iframe class="habub" title="Habub: The Red Storm" src="https://itch.io/embed/5767116?border_width=0&amp;bg_color=EBCF9F&amp;fg_color=1C130E&amp;link_color=B8442B&amp;border_color=4a413c" width="550" height="165" loading="lazy"></iframe>`}
   </div>
   <div class="mf"><span class="made">${t('made')}</span><span class="made beta">${t('beta')}</span><span class="legal"><button data-a="legal:terms">${t('lgTerms')}</button>·<button data-a="legal:privacy">${t('lgPriv')}</button>·<span>© 2026 ${UI.lang==='ar'?'سِجال':'Sijal'}</span></span></div>${mtabs('menu')}`;
 }
